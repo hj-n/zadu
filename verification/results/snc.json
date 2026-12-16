@@ -1,7 +1,7 @@
 {
   "metric_id": "steadiness_cohesiveness",
   "zadu": "0.5.4",
-  "revision": "6c44d2b01c9cc917ce5f3b459c3468bb071dc130",
+  "revision": "4d69b0d1d400b5b9ce4753bbcaea7405bd833027",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
