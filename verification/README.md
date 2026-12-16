@@ -103,6 +103,14 @@ Run `python -m verification.lean_dsc` to replay the [evidence](lean/DSC/evidence
 Run `python -m pytest -q verification/test_dsc.py` for tie conventions,
 class sizes and the Label T&C comparison.
 
+## Pearson correlation proof
+
+The [Pearson project](lean/PR/README.md) proves that all six nearest
+neighbors can change while pairwise distance correlation approaches 1.
+Run `python -m verification.lean_pr` to replay the [evidence](lean/PR/evidence.json)
+and `python -m pytest -q verification/test_pr.py` to check the formula,
+neighbor identities and separation boundary.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

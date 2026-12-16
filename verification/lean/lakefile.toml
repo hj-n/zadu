@@ -36,3 +36,6 @@ name = "KL"
 
 [[lean_lib]]
 name = "DSC"
+
+[[lean_lib]]
+name = "PR"

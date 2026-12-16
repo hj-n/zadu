@@ -30,5 +30,32 @@
     "expected": {
       "pearson_r": 0.5002141531591977
     }
+  },
+  {
+    "dataset": "pr_gap_10",
+    "params": {},
+    "id": "pr_gap_10",
+    "expected": {
+      "pearson_r": 0.8780487804878049
+    },
+    "gap": 10
+  },
+  {
+    "dataset": "pr_gap_100",
+    "params": {},
+    "id": "pr_gap_100",
+    "expected": {
+      "pearson_r": 0.9990753155485691
+    },
+    "gap": 100
+  },
+  {
+    "dataset": "pr_gap_1000",
+    "params": {},
+    "id": "pr_gap_1000",
+    "expected": {
+      "pearson_r": 0.9999910755282506
+    },
+    "gap": 1000
   }
 ]

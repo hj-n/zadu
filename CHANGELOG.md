@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove that Pearson correlation of pair distances can approach 1 while
+  every observation changes its nearest neighbor. Include the six-point example.
 - Prove the sharp two-class Distance Consistency bound. Show how preserving
   every pair score can leave Label T&C perfect while overall DSC falls to zero.
 - Bound density KL using TopoAE DTM and show when their rankings differ.

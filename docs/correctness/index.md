@@ -27,7 +27,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
-| [`pr`](../measures/pearson-r.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-12 |
+| [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `not_run` | 12 | 8.88e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
@@ -206,6 +206,14 @@ the all-class score from 1/2 to 0.
 Run `python -m verification.lean_dsc` to audit both proofs and compare
 exact centers, successful rows and scores on 19 cases. Eleven of these
 use the released convention and run through both NumPy entry points.
+
+## Pearson Correlation
+
+The [six-point example](../measures/pearson-r.md#can-every-nearest-neighbor-change)
+has no preserved nearest neighbors even as the correlation approaches 1.
+Lean proves this for all sufficiently large separations at any chosen
+positive tolerance. Run `python -m verification.lean_pr` to audit the proof,
+check the geometry of seven inputs and compare both released paths.
 
 ## Reproduce the checks
 

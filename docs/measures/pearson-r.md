@@ -28,7 +28,43 @@ their zero distance.
 Use [normalized Stress](stress.md) when the size of the distance errors matters.
 Use [Spearman correlation](spearman-rho.md) for monotone association.
 
+## Can every nearest neighbor change?
+
+Yes. Even a correlation arbitrarily close to 1 can coexist with zero
+nearest-neighbor overlap. Take six points on a line with L > 5. Each
+column tracks the same observation before and after projection.
+
+| Row ID | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Input | 0 | 1 | 3 | L | L + 1 | L + 3 |
+| Projection | 0 | 3 | 1 | L | L + 3 | L + 1 |
+| Nearest row in the input | 1 | 0 | 1 | 4 | 3 | 4 |
+| Nearest row in the projection | 2 | 2 | 0 | 5 | 5 | 3 |
+
+Every nearest neighbor is unique. The two triples move farther apart
+as L increases, while the changes within each triple stay the same.
+For these 15 pairs, the correlation is exactly
+
+```text
+r = 1 − 80 / (9(L − 2)² + 80).
+```
+
+| L | Pearson correlation | Rows retaining their nearest neighbor |
+| ---: | ---: | ---: |
+| 10 | 0.878049 | 0/6 |
+| 100 | 0.999075 | 0/6 |
+| 1000 | 0.999991 | 0/6 |
+
+For any ε > 0, every L > max(5, 80/ε) gives 1 − ε < r < 1.
+When local relationships matter, check neighbor identities directly
+alongside the correlation.
+
 ## Verification
+
+The [Lean proof](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/PR)
+derives the formula from the six coordinates and checks the unique
+nearest neighbor of every row. The three examples above also run through
+both released NumPy entry points.
 
 The reference computes centered products of explicit pair lists. It includes
 coincident rows, uniform scaling and layouts with reordered pairs.

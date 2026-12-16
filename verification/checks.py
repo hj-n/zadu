@@ -122,7 +122,13 @@ def check(alias, case, path, tol, *, exact=None):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
-    if alias == "kl_div":
+    if alias == "pr":
+        from .lean_pr import recorded_targets, score_error
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        error = score_error(scores["pearson_r"], exact, tol)
+    elif alias == "kl_div":
         from .lean_kl_div import recorded_targets, score_error
 
         if exact is None:

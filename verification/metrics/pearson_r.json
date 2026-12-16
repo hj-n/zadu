@@ -42,7 +42,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference computes centered products of explicit pair lists. It includes coincident rows, uniform scaling and layouts with reordered pairs.",
+    "reference": "Lean and Python compare squared pair lengths and all nearest row IDs. Rational intervals bound Pearson correlation. The three six-point cases additionally match the proved formula exactly.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -51,6 +51,26 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/PR",
+    "evidence": "lean/PR/evidence.json",
+    "domain": "Six aligned rows on the real line with separation parameter L > 5. Use every unordered pair exactly once and exclude each row from its own nearest-neighbor search.",
+    "scope": "For every positive epsilon, all sufficiently large L give Pearson correlation strictly between 1 minus epsilon and 1 while every unique nearest neighbor changes.",
+    "theorems": {
+      "P2": [
+        "PR.upper_triangle",
+        "PR.pair_lengths",
+        "PR.unique_nearest",
+        "PR.changed",
+        "PR.means",
+        "PR.products",
+        "PR.energy_pos",
+        "PR.formula",
+        "PR.zero_overlap",
+        "PR.near_one"
+      ]
+    }
   }
 }
