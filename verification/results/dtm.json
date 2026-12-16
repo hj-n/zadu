@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_to_measure",
   "zadu": "0.5.4",
-  "revision": "5c7d51b93d9ac3280bf8e827a4f533a9271a62b1",
+  "revision": "dc0b88d09dca4b3dab60e4d39d4c09c462395d0b",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
