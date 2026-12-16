@@ -1,7 +1,7 @@
 {
   "metric_id": "mean_relative_rank_error",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "a6a28975c6df30cf89119b4f44ad60f6bfc25f20e754937d29b8321b00c3ddf5",
+  "source_sha256": "b6951e90d01a339c80cbc092d315c5c1f2a878369a0ec8b6d6bbbb19dfdb3f91",
   "theorems": {
     "P1": [
       "MRRE.normalization",

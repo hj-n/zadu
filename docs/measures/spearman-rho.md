@@ -29,7 +29,50 @@ global ranking per space. The per-anchor lists used in
 [T&C](trustworthiness-continuity.md) answer a different question. At least three
 rows and nonconstant distances in both spaces are required.
 
+## Can every nearest neighbor change?
+
+Yes. Spearman correlation can approach 1 even when every observation
+changes its nearest neighbor. Place g groups of three points on a line.
+For each group i, starting at zero, add 10i to the coordinates below.
+Each column follows the same observation before and after projection.
+
+| Position in group | A | B | C |
+| --- | ---: | ---: | ---: |
+| Input coordinate offset | 0 | 1 | 3 |
+| Projected coordinate offset | 0 | 3 | 1 |
+| Nearest input neighbor | B | A | B |
+| Nearest projected neighbor | C | C | A |
+
+Each point has a unique closest neighbor at distance 1 or 2. A point
+in another group is at least 7 units away. Different pairs can still
+have equal lengths, so the global ranking uses average ranks.
+
+| Observations | Spearman correlation | Rows retaining their nearest neighbor |
+| ---: | ---: | ---: |
+| 6 | 0.725136 | 0/6 |
+| 15 | 0.949045 | 0/15 |
+| 30 | 0.986416 | 0/30 |
+| 60 | 0.996493 | 0/60 |
+| 150 | 0.999428 | 0/150 |
+| 300 | 0.999856 | 0/300 |
+
+Why does the score rise? Pairs whose group indices differ by k have
+lengths between 10k − 3 and 10k + 3 in both spaces. These intervals
+never overlap for different k. Each pair can therefore change order
+only against other pairs in its own interval. As the number of groups
+grows, that interval contains a shrinking fraction of all pairs.
+
+The [Pearson example](pearson-r.md#can-every-nearest-neighbor-change)
+moves two triples farther apart. Once the distance ordering stabilizes,
+increasing their separation leaves Spearman correlation unchanged.
+Here the spacing stays fixed and the number of triples increases.
+
 ## Verification
+
+The [Lean proof](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/SRho)
+shows that for every ε > 0, all sufficiently large numbers of triples
+give 1 − ε < ρ < 1 with zero nearest-neighbor overlap. It accounts for
+equal distances throughout.
 
 For each distance the verifier counts strictly smaller and equal entries to obtain
 a midrank, then computes centered products. It includes repeated distances and

@@ -30,5 +30,41 @@
     "expected": {
       "spearman_rho": 0.5704056520984375
     }
+  },
+  {
+    "dataset": "srho_triples_2",
+    "params": {},
+    "id": "srho_triples_2",
+    "expected": {
+      "spearman_rho": 0.7251356238698011
+    },
+    "groups": 2
+  },
+  {
+    "dataset": "srho_triples_5",
+    "params": {},
+    "id": "srho_triples_5",
+    "expected": {
+      "spearman_rho": 0.9490445859872612
+    },
+    "groups": 5
+  },
+  {
+    "dataset": "srho_triples_10",
+    "params": {},
+    "id": "srho_triples_10",
+    "expected": {
+      "spearman_rho": 0.9864158734385459
+    },
+    "groups": 10
+  },
+  {
+    "dataset": "srho_triples_20",
+    "params": {},
+    "id": "srho_triples_20",
+    "expected": {
+      "spearman_rho": 0.996492651890343
+    },
+    "groups": 20
   }
 ]

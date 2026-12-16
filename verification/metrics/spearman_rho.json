@@ -53,7 +53,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "For each distance the verifier counts strictly smaller and equal entries to obtain a midrank, then computes centered products. It includes repeated distances and distinct rows at zero distance.",
+    "reference": "Lean and Python compare integer products of twice-centered average ranks and all nearest row IDs. The tolerance comparison uses exact signed squares.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -62,6 +62,40 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/SRho",
+    "evidence": "lean/SRho/evidence.json",
+    "domain": "Aligned triples on a line with spacing 10, average ranks on unordered pairs, unique nearest neighbors excluding self.",
+    "scope": "For every positive epsilon, all sufficiently large numbers of triples give Spearman correlation strictly between 1 minus epsilon and 1 while every nearest neighbor changes.",
+    "theorems": {
+      "P1": [
+        "SRho.local_maps",
+        "SRho.unique_nearest",
+        "SRho.changed",
+        "SRho.box_card",
+        "SRho.mem_edges",
+        "SRho.band",
+        "SRho.gap_order",
+        "SRho.perm_ok",
+        "SRho.centered",
+        "SRho.sum_rank",
+        "SRho.rank_perm",
+        "SRho.same_energy",
+        "SRho.rho_identity",
+        "SRho.error_pos",
+        "SRho.band_card",
+        "SRho.rank_shift",
+        "SRho.error_upper",
+        "SRho.mean_midrank",
+        "SRho.pearson_midrank",
+        "SRho.far_subset",
+        "SRho.long_rank",
+        "SRho.energy_lower",
+        "SRho.estimate",
+        "SRho.near_one"
+      ]
+    }
   }
 }

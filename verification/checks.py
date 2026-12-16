@@ -122,7 +122,13 @@ def check(alias, case, path, tol, *, exact=None):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
-    if alias == "pr":
+    if alias == "srho":
+        from .lean_srho import recorded_targets, score_error
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        error = score_error(scores["spearman_rho"], exact, tol)
+    elif alias == "pr":
         from .lean_pr import recorded_targets, score_error
 
         if exact is None:

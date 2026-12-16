@@ -1,7 +1,7 @@
 {
   "metric_id": "pearson_r",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "2f196e25fea05ecf9c0476a8be3e049b4c8983a19d3651b53dec50adf6e727e9",
+  "source_sha256": "723b94aac313a3bae81244d9a460f998cecfa9f8b6fb484d6a6e5e85516460bc",
   "theorems": {
     "P2": [
       "PR.upper_triangle",

@@ -111,6 +111,14 @@ Run `python -m verification.lean_pr` to replay the [evidence](lean/PR/evidence.j
 and `python -m pytest -q verification/test_pr.py` to check the formula,
 neighbor identities and separation boundary.
 
+## Spearman rank correlation proof
+
+The [Spearman project](lean/SRho/README.md) proves that global rank
+correlation can approach 1 while every nearest neighbor changes.
+Run `python -m verification.lean_srho` to replay the [evidence](lean/SRho/evidence.json)
+and `python -m pytest -q verification/test_srho.py` to check average
+ranks, signed comparisons and examples up to 300 observations.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

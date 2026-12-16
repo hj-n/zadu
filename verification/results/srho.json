@@ -1,7 +1,7 @@
 {
   "metric_id": "spearman_rho",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "f4c71b094a23cd8d9ce970034208aab62365951f",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "For each distance the verifier counts strictly smaller and equal entries to obtain a midrank, then computes centered products. It includes repeated distances and distinct rows at zero distance.",
+    "reference": "Lean and Python compare integer products of twice-centered average ranks and all nearest row IDs. The tolerance comparison uses exact signed squares.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -39,7 +39,7 @@
         "spearman_rho": -0.2584921310565987
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 5.468395983879766e-17
     },
     {
       "case": "permuted_1",
@@ -51,7 +51,7 @@
         "spearman_rho": -0.2584921310565987
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 5.468395983879766e-17
     },
     {
       "case": "preserved_2",
@@ -87,7 +87,7 @@
         "spearman_rho": 0.8972354465472708
       },
       "local_keys": [],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 5.0856481911978606e-18
     },
     {
       "case": "tied_3",
@@ -99,7 +99,7 @@
         "spearman_rho": 0.8972354465472709
       },
       "local_keys": [],
-      "max_abs_error": 2.220446049250313e-16
+      "max_abs_error": 1.0593665427131779e-16
     },
     {
       "case": "cloud_4",
@@ -111,7 +111,7 @@
         "spearman_rho": 0.5704056520984374
       },
       "local_keys": [],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 6.0149413560401e-17
     },
     {
       "case": "cloud_4",
@@ -123,8 +123,104 @@
         "spearman_rho": 0.5704056520984374
       },
       "local_keys": [],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 6.0149413560401e-17
+    },
+    {
+      "case": "srho_triples_2",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "scores": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "local_keys": [],
+      "max_abs_error": 4.1959604366484215e-17
+    },
+    {
+      "case": "srho_triples_2",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "scores": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "local_keys": [],
+      "max_abs_error": 4.1959604366484215e-17
+    },
+    {
+      "case": "srho_triples_5",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "scores": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1314374773250004e-17
+    },
+    {
+      "case": "srho_triples_5",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "scores": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1314374773250004e-17
+    },
+    {
+      "case": "srho_triples_10",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "scores": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "local_keys": [],
+      "max_abs_error": 6.156285051018651e-18
+    },
+    {
+      "case": "srho_triples_10",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "scores": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "local_keys": [],
+      "max_abs_error": 6.156285051018651e-18
+    },
+    {
+      "case": "srho_triples_20",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.996492651890343
+      },
+      "scores": {
+        "spearman_rho": 0.9964926518903431
+      },
+      "local_keys": [],
+      "max_abs_error": 9.330980800951339e-17
+    },
+    {
+      "case": "srho_triples_20",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.996492651890343
+      },
+      "scores": {
+        "spearman_rho": 0.9964926518903431
+      },
+      "local_keys": [],
+      "max_abs_error": 9.330980800951339e-17
     }
   ],
-  "max_abs_error": 2.220446049250313e-16
+  "max_abs_error": 1.1102230246251565e-16
 }

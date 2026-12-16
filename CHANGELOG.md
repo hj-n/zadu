@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove that Spearman correlation with average ranks can approach 1
+  even when every nearest neighbor changes. Show examples up to 300 rows.
 - Prove that Pearson correlation of pair distances can approach 1 while
   every observation changes its nearest neighbor. Include the six-point example.
 - Prove the sharp two-class Distance Consistency bound. Show how preserving

@@ -28,7 +28,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
-| [`srho`](../measures/spearman-rho.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
+| [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `not_run` | 12 | 8.88e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `not_run` | 4 | 2.22e-16 | 1e-12 |
@@ -214,6 +214,14 @@ has no preserved nearest neighbors even as the correlation approaches 1.
 Lean proves this for all sufficiently large separations at any chosen
 positive tolerance. Run `python -m verification.lean_pr` to audit the proof,
 check the geometry of seven inputs and compare both released paths.
+
+## Spearman Rank Correlation
+
+The [repeated triples](../measures/spearman-rho.md#can-every-nearest-neighbor-change)
+have average ranks for tied distances and unique nearest neighbors.
+Lean proves that the global rank correlation approaches 1 while every
+nearest neighbor changes. Run `python -m verification.lean_srho` to audit
+the proof and compare eight inputs through both NumPy entry points.
 
 ## Reproduce the checks
 
