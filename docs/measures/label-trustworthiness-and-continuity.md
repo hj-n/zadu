@@ -44,7 +44,47 @@ It is a reference-only calculation. For historical CH-btw results use
 `cvm="ch_btw"` with 0.5.4. The standard [Calinski–Harabasz score](internal-validation-measure.md)
 is a separate choice under `ivm`.
 
+## Joint score bounds
+
+With two classes, at least one of the two scores must equal 1. With
+three classes, at least one must reach 2/3. These constraints follow
+from the number of pairs that can contribute to each penalty.
+
+Let K ≥ 2 be the number of observed classes and P = K(K − 1)/2.
+If every pair score lies in [0, 1] in both spaces, then Label
+Trustworthiness (LT) and Label Continuity (LC) satisfy
+
+```text
+0 ≤ LT ≤ 1               0 ≤ LC ≤ 1
+LT + LC ≥ 1              max(LT, LC) ≥ ⌈P/2⌉ / P
+```
+
+Each pair contributes at most one unit of penalty and can affect only
+one direction. The total penalty across both directions is at most P.
+One direction therefore has at most ⌊P/2⌋ contributing pairs. When P
+is odd, the larger score must be strictly above 1/2.
+
+| Classes | Pairs | Lower bound on the larger score |
+| ---: | ---: | ---: |
+| 2 | 1 | 1 |
+| 3 | 3 | 2/3 |
+| 4 | 6 | 1/2 |
+| 5 | 10 | 1/2 |
+| 6 | 15 | 8/15 |
+
+For a three-class example, take two points per class on a line.
+Place A and B at (−1, 1) and C at (9, 11). In the projection,
+exchange the positions of B and C. Under strict DSC, the pair A–B
+gains one unit of separation and A–C loses one. B–C stays unchanged,
+so LT and LC both equal 2/3. In 0.5.4 the first label wins centroid
+ties. The same coordinates then give 5/6 in both directions.
+
 ## Verification
+
+Lean proves the joint bounds under the stated pair-score assumption.
+Run `python -m verification.lean_l_tnc` to audit the proof and replay
+the exact DSC cases. The proof leaves the individual validation measures
+outside its scope.
 
 The reference enumerates label pairs and reconstructs both directional means. It
 checks the centroid option and a fixed sequence of shuffled labels for the

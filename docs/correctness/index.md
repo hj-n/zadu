@@ -22,7 +22,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 14 | 1.41e-16 | 1e-14 |
-| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
+| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `not_run` | 8 | 8.33e-17 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `not_run` | 8 | 2.96e-16 | 1e-12 |
@@ -162,6 +162,15 @@ replaced. All scores must share the same rankings.
 Run `python -m verification.lean_ca_tnc` for both properties and the exact
 comparisons. Seven inputs exercise both released paths. The four additional
 reference inputs cover shared random priorities and larger neighborhoods.
+
+## Label Trustworthiness and Continuity
+
+The [Label T&C guide](../measures/label-trustworthiness-and-continuity.md#joint-score-bounds)
+explains how the number of class pairs limits the two scores jointly.
+Lean proves the bounds assuming every pair score lies in [0, 1].
+Run `python -m verification.lean_l_tnc` for the proof and ten exact
+DSC examples. The table counts twelve released DSC calls and two
+separate seeded CH-btw calls. Strict DSC and CH-A are reference only.
 
 ## Reproduce the checks
 

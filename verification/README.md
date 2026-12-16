@@ -68,6 +68,14 @@ Run `python -m verification.lean_ca_tnc` to audit the proofs, check
 [exact results](lean/CATNC/evidence.json) and compare the seven
 released inputs through both NumPy paths.
 
+## Label Trustworthiness and Continuity proof
+
+The [Label T&C project](lean/LTNC/README.md) proves the joint bounds
+for bounded class-pair inputs (P1). Run `python -m verification.lean_l_tnc`
+to check the [exact DSC cases](lean/LTNC/evidence.json) and compare
+both released paths. The proof assumes the range of the pair scores.
+The seeded CH-btw checks remain separate.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

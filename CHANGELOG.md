@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove joint bounds for Label Trustworthiness and Continuity when class-pair
+  scores lie in [0, 1]. Show how the number of classes limits the larger score.
 - Prove how class-aware scores recover ordinary T&C and when both
   class-aware scores equal one. Include a tie-free example where every
   nearest neighbor changes and Neighborhood Hit rises from zero to one.

@@ -63,5 +63,74 @@
       "label_trustworthiness": 1,
       "label_continuity": 1
     }
+  },
+  {
+    "dataset": "lt_binary",
+    "params": {
+      "cvm": "dsc"
+    },
+    "id": "lt_binary_dsc",
+    "expected": {
+      "label_trustworthiness": 1,
+      "label_continuity": 0.5
+    }
+  },
+  {
+    "dataset": "lt_binary",
+    "params": {
+      "cvm": "strict"
+    },
+    "id": "lt_binary_strict",
+    "expected": {
+      "label_trustworthiness": 1,
+      "label_continuity": 0.0
+    },
+    "profile": "reference_only"
+  },
+  {
+    "dataset": "lt_three",
+    "params": {
+      "cvm": "dsc"
+    },
+    "id": "lt_three_dsc",
+    "expected": {
+      "label_trustworthiness": 0.8333333333333334,
+      "label_continuity": 0.8333333333333334
+    }
+  },
+  {
+    "dataset": "lt_three",
+    "params": {
+      "cvm": "strict"
+    },
+    "id": "lt_three_strict",
+    "expected": {
+      "label_trustworthiness": 0.6666666666666667,
+      "label_continuity": 0.6666666666666667
+    },
+    "profile": "reference_only"
+  },
+  {
+    "dataset": "lt_four",
+    "params": {
+      "cvm": "dsc"
+    },
+    "id": "lt_four_dsc",
+    "expected": {
+      "label_trustworthiness": 0.7777777777777778,
+      "label_continuity": 0.8333333333333334
+    }
+  },
+  {
+    "dataset": "lt_six",
+    "params": {
+      "cvm": "strict"
+    },
+    "id": "lt_six_strict",
+    "expected": {
+      "label_trustworthiness": 0.7333333333333334,
+      "label_continuity": 0.7333333333333334
+    },
+    "profile": "reference_only"
   }
 ]

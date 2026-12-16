@@ -24,3 +24,6 @@ name = "ND"
 
 [[lean_lib]]
 name = "CATNC"
+
+[[lean_lib]]
+name = "LTNC"

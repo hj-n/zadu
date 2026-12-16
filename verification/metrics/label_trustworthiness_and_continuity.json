@@ -57,7 +57,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference enumerates label pairs and reconstructs both directional means. It checks the centroid option and a fixed sequence of shuffled labels for the dispersion option. Each check restores the incoming random state.",
+    "reference": "Lean and an independent Python calculation evaluate exact DSC fixtures under the released and strict tie policies. The released CH-btw option uses a separate numerical reference with fixed shuffles. CH-A is reference only.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -67,6 +67,20 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/LTNC",
+    "evidence": "lean/LTNC/evidence.json",
+    "domain": "K >= 2 observed classes. Each space gives a score in [0,1] to each unordered pair. Average over all P = K choose 2 pairs with equal weights.",
+    "scope": "Joint bounds for the directional aggregation over any linearly ordered field. The theorem assumes the score range. It does not establish that a specific class validation measure has this range.",
+    "theorems": {
+      "P1": [
+        "LTNC.pair_count",
+        "LTNC.loss_le_count",
+        "LTNC.count_budget",
+        "LTNC.joint_bounds"
+      ]
+    }
   }
 }

@@ -1,7 +1,7 @@
 {
   "metric_id": "label_trustworthiness_and_continuity",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "5887af02b78dc887168df151de22d8ede07c91ca",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference enumerates label pairs and reconstructs both directional means. It checks the centroid option and a fixed sequence of shuffled labels for the dispersion option. Each check restores the incoming random state.",
+    "reference": "Lean and an independent Python calculation evaluate exact DSC fixtures under the released and strict tie policies. The released CH-btw option uses a separate numerical reference with fixed shuffles. CH-A is reference only.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -30,7 +30,10 @@
   },
   "reference_only": [
     "cloud_5",
-    "centroids_6"
+    "centroids_6",
+    "lt_binary_strict",
+    "lt_three_strict",
+    "lt_six_strict"
   ],
   "comparisons": [
     {
@@ -45,7 +48,7 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 3.700743415417188e-17
     },
     {
       "case": "cloud_1",
@@ -59,7 +62,7 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 3.700743415417188e-17
     },
     {
       "case": "reverse_classes_2",
@@ -73,7 +76,7 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 3.700743415417188e-17
     },
     {
       "case": "reverse_classes_2",
@@ -87,7 +90,7 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 3.700743415417188e-17
     },
     {
       "case": "two_pairs_3",
@@ -144,6 +147,90 @@
       },
       "local_keys": [],
       "max_abs_error": 2.220446049250313e-16
+    },
+    {
+      "case": "lt_binary_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.5
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "lt_binary_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.5
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "lt_three_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "lt_three_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "lt_four_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.7777777777777778,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7777777777777778,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "lt_four_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.7777777777777778,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7777777777777778,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
     }
   ],
   "max_abs_error": 2.220446049250313e-16

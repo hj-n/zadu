@@ -1,0 +1,167 @@
+{
+  "metric_id": "label_trustworthiness_and_continuity",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "028c1bfe4f4b899d43a3de48dd42e0fa1d40dbe3c77fa2958e1b30d6a26cb8cc",
+  "theorems": {
+    "P1": [
+      "LTNC.pair_count",
+      "LTNC.loss_le_count",
+      "LTNC.count_budget",
+      "LTNC.joint_bounds"
+    ]
+  },
+  "dependencies": {
+    "LTNC.pair_count": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LTNC.loss_le_count": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LTNC.count_budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LTNC.joint_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "cloud_1",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "5/6",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "reverse_classes_2",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "1",
+        "5/6"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "two_pairs_3",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "centroids_6",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lt_binary_dsc",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1",
+        "1/2"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "lt_binary_strict",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1",
+        "0"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "lt_three_dsc",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "5/6",
+        "5/6"
+      ],
+      "sizes": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lt_three_strict",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "2/3",
+        "2/3"
+      ],
+      "sizes": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lt_four_dsc",
+      "lower": "1/2",
+      "pairs": 6,
+      "scores": [
+        "7/9",
+        "5/6"
+      ],
+      "sizes": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "lt_six_strict",
+      "lower": "8/15",
+      "pairs": 15,
+      "scores": [
+        "11/15",
+        "11/15"
+      ],
+      "sizes": [
+        4,
+        4
+      ]
+    }
+  ]
+}

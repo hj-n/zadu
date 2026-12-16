@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND and CA-T&C proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C and Label T&C proofs
 
 on:
   pull_request:
@@ -7,6 +7,10 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_l_tnc.py"
+      - "verification/test_l_tnc.py"
+      - "verification/metrics/label_trustworthiness_and_continuity.json"
+      - "verification/fixtures/l_tnc.json"
       - "verification/lean_ca_tnc.py"
       - "verification/test_ca_tnc.py"
       - "verification/metrics/class_aware_trustworthiness_continuity.json"
@@ -67,7 +71,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -80,3 +84,5 @@ jobs:
         run: python -m verification.lean_nd
       - name: Check CA-T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_ca_tnc
+      - name: Check Label T&C joint bounds and exact DSC cases
+        run: python -m verification.lean_l_tnc
