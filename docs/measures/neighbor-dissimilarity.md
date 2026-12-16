@@ -27,10 +27,34 @@ count the neighbors shared by i and j. Set the diagonal to zero.
 
 Compute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.
 
+## What zero means
+
+ND is zero exactly when every pair of distinct rows shares the same
+number of neighbors in both spaces. The identities of those neighbors
+can change completely.
+
+For example, consider the following aligned observations at `k=1`.
+
+| Row | Original coordinate | Projected coordinate | Original nearest row | Projected nearest row |
+| --- | ---: | ---: | --- | --- |
+| A | 0 | 0 | B | C |
+| B | 1 | 7 | A | D |
+| C | 7 | 1 | D | A |
+| D | 9 | 9 | C | B |
+
+All four nearest neighbors change. Each space consists of two mutual
+pairs, so no two distinct rows share a neighbor. Both shared-neighbor
+matrices have only zeros after clearing the diagonals. ND is exactly
+zero, with no ties in either space. To measure overlap between the
+actual neighbor lists, see [LCMC](local-continuity-meta-criteria.md).
+
 ## Verification
 
-The reference uses Python sets to form the union graph and count common neighbors.
-It evaluates both signs of the change separately.
+The [Lean proof and counterexample](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/ND)
+cover both the directed binary graph in equation (3) and the undirected
+union used by ZADU 0.5.4. The 2.0 reference uses the directed graph by
+default. The released API checks use the undirected union and require
+zero scores to match exactly.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/nd.json` in the source checkout

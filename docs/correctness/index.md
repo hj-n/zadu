@@ -23,7 +23,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
-| [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
+| [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P3)` | 12 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `not_run` | 8 | 8.33e-17 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `not_run` | 8 | 2.96e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `not_run` | 8 | 0 | 1e-14 |
@@ -136,6 +136,18 @@ coordinates and rank changes that preserve neighborhood membership.
 Run `python -m verification.lean_nh` to check the proofs and both Python
 entry points. See `verification/lean/NH/README.md` for the permutation
 experiment and the scope of the numerical comparisons.
+
+## Neighbor Dissimilarity
+
+The [ND guide](../measures/neighbor-dissimilarity.md#what-zero-means)
+shows how the score can be zero when every nearest neighbor changes.
+Lean proves the zero condition (P3) and checks the same four coordinates
+in directed and undirected modes. The released API uses the undirected
+union. Only that mode enters the numerical comparisons in the table.
+
+Run `python -m verification.lean_nd` to check the proof and replay the
+example. The verifier requires exact agreement on zero and uses the
+listed tolerance for nonzero results.
 
 ## Reproduce the checks
 

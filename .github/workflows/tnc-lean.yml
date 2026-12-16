@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC and NH proofs
+name: T&C, MRRE, LCMC, NH and ND proofs
 
 on:
   pull_request:
@@ -7,6 +7,10 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_nd.py"
+      - "verification/test_nd.py"
+      - "verification/metrics/neighbor_dissimilarity.json"
+      - "verification/fixtures/nd.json"
       - "verification/lean_nh.py"
       - "verification/test_nh.py"
       - "verification/metrics/neighborhood_hit.json"
@@ -58,7 +62,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -67,3 +71,5 @@ jobs:
         run: python -m verification.lean_lcmc
       - name: Check NH proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_nh
+      - name: Check the ND zero condition, counterexample and released paths
+        run: python -m verification.lean_nd

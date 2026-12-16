@@ -1,0 +1,139 @@
+{
+  "metric_id": "neighbor_dissimilarity",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "694dd399dbff2e9c90e89a413dbb5fad89329ecdd80c3015ac576889dc53a62b",
+  "theorems": {
+    "P3": [
+      "ND.zero_iff",
+      "ND.zero_iff_counts",
+      "ND.no_ties",
+      "ND.counterexample"
+    ]
+  },
+  "dependencies": {
+    "ND.zero_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.zero_iff_counts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.no_ties": [
+      "propext"
+    ],
+    "ND.counterexample": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "permuted_1",
+      "squared": "6"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "preserved_2",
+      "squared": "0"
+    },
+    {
+      "changed": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "tied_3",
+      "squared": "0"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "cloud_4",
+      "squared": "5"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "permuted_5",
+      "squared": "0"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "cloud_6",
+      "squared": "9/2"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "pairs_undirected",
+      "squared": "0"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "directed",
+      "id": "pairs_directed",
+      "squared": "0"
+    }
+  ]
+}

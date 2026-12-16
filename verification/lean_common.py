@@ -168,6 +168,8 @@ def verify_rank_metric(alias, target, spec, cases, source_hash, inputs, exact_ta
         path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     elif evidence != json.loads(path.read_text(encoding="utf-8")):
         raise ValueError("Run differs from recorded results")
-    print(f"Verified {len(formal['theorems'])} properties, {len(deps)} declarations")
+    count = len(formal["theorems"])
+    kind = "property" if count == 1 else "properties"
+    print(f"Verified {count} {kind}, {len(deps)} declarations")
     print(f"{len(answers)} exact comparisons and {len(results)} API checks passed")
     print(f"Max absolute error: {max(c['max_abs_error'] for c in results):.3g}")

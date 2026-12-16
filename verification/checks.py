@@ -122,7 +122,13 @@ def check(alias, case, path, tol, *, exact=None):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
-    if alias in {"mrre", "lcmc", "nh"}:
+    if alias == "nd":
+        from .lean_nd import recorded_targets, score_error
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        error = score_error(scores["neighbor_dissimilarity"], exact, tol)
+    elif alias in {"mrre", "lcmc", "nh"}:
         from .lean_common import implementation_error
 
         if alias == "mrre":

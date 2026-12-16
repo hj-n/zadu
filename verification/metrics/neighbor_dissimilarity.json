@@ -12,7 +12,7 @@
   "interpretation": {
     "purpose": "Neighbor Dissimilarity compares how many neighbors each pair of rows has in common. A pair can share many neighbors even when the two rows are outside each other’s nearest-neighbor lists.",
     "definition": "In each space, connect i and j if either row selects the other among its k nearest neighbors. Give every edge weight 1. For the resulting undirected graph, let Sᵢⱼ count the neighbors shared by i and j. Set the diagonal to zero.\n\nCompute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.",
-    "interpretation": "neighbor_dissimilarity is nonnegative. Zero means that the two shared-neighbor count matrices agree. Different graphs can produce the same counts. Compare scores at fixed sample count and k."
+    "interpretation": "Zero means equality of the shared-neighbor count matrices after clearing the diagonal. At k = 1 all nearest neighbors can change while the score remains zero. Compare scores at fixed sample count and k."
   },
   "outputs": {
     "global_keys": [
@@ -28,12 +28,14 @@
         "direct",
         "runner"
       ],
-      "ties": "index"
+      "ties": "index",
+      "graph_mode": "undirected (fixed)"
     },
     "reference_only": {
       "target": "2.0",
       "scope": "Directed binary adjacency by default and undirected union for compatibility.",
-      "ties": "index"
+      "ties": "index",
+      "default_graph_mode": "directed"
     }
   },
   "fixtures": "fixtures/nd.json",
@@ -42,8 +44,8 @@
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
-    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference uses Python sets to form the union graph and count common neighbors. It evaluates both signs of the change separately.",
+    "rationale": "Integer coordinates give exact reference ranks. Check zero exactly and compare nonzero scores with the square root of the rational target using an absolute tolerance.",
+    "reference": "Lean and an independent Python calculation compare the exact squared score, equality of shared counts and the neighbor sets that changed. Both released paths must reproduce zero exactly when the cleared counts agree on these inputs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -52,6 +54,20 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P3)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/ND",
+    "evidence": "lean/ND/evidence.json",
+    "domain": "Aligned rows with a common 1 <= k < n. Binary directed or undirected union neighborhoods, excluding self. Clear both diagonals and divide by k.",
+    "scope": "P3 only. Zero is equivalent to equality of the shared-neighbor matrices. A tie-free one-dimensional example changes every nearest neighbor while keeping ND zero in both modes. The released API uses the undirected mode.",
+    "theorems": {
+      "P3": [
+        "ND.zero_iff",
+        "ND.zero_iff_counts",
+        "ND.no_ties",
+        "ND.counterexample"
+      ]
+    }
   }
 }

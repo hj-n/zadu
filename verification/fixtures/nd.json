@@ -60,5 +60,27 @@
     "expected": {
       "neighbor_dissimilarity": 2.1213203435596424
     }
+  },
+  {
+    "dataset": "nd_pairs",
+    "params": {
+      "k": 1
+    },
+    "id": "pairs_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "nd_pairs",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed"
+    },
+    "profile": "reference_only",
+    "id": "pairs_directed",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
   }
 ]

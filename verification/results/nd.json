@@ -1,7 +1,7 @@
 {
   "metric_id": "neighbor_dissimilarity",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "cdb1e8b2d05a2b88727f92445a46cf6245e6ee1a",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,15 +12,15 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P3)"
   },
   "comparison": {
     "backend": "numpy",
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
-    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference uses Python sets to form the union graph and count common neighbors. It evaluates both signs of the change separately.",
+    "rationale": "Integer coordinates give exact reference ranks. Check zero exactly and compare nonzero scores with the square root of the rational target using an absolute tolerance.",
+    "reference": "Lean and an independent Python calculation compare the exact squared score, equality of shared counts and the neighbor sets that changed. Both released paths must reproduce zero exactly when the cleared counts agree on these inputs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -28,7 +28,8 @@
     ]
   },
   "reference_only": [
-    "cloud_6"
+    "cloud_6",
+    "pairs_directed"
   ],
   "comparisons": [
     {
@@ -41,7 +42,7 @@
         "neighbor_dissimilarity": 2.449489742783178
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 2.168616518103246e-16
     },
     {
       "case": "permuted_1",
@@ -53,7 +54,7 @@
         "neighbor_dissimilarity": 2.449489742783178
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 2.168616518103246e-16
     },
     {
       "case": "preserved_2",
@@ -113,7 +114,7 @@
         "neighbor_dissimilarity": 2.23606797749979
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.0864230407365012e-16
     },
     {
       "case": "cloud_4",
@@ -125,7 +126,7 @@
         "neighbor_dissimilarity": 2.23606797749979
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.0864230407365012e-16
     },
     {
       "case": "permuted_5",
@@ -141,6 +142,30 @@
     },
     {
       "case": "permuted_5",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pairs_undirected",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pairs_undirected",
       "path": "runner",
       "expected": {
         "neighbor_dissimilarity": 0.0
@@ -152,5 +177,5 @@
       "max_abs_error": 0.0
     }
   ],
-  "max_abs_error": 0.0
+  "max_abs_error": 2.168616518103246e-16
 }

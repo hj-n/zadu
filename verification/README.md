@@ -48,6 +48,13 @@ the expected score under uniform permutations of the labels. Run
 `python -m verification.lean_nh` to audit the proofs and compare the
 [exact scores](lean/NH/evidence.json) with both Python entry points.
 
+## Neighbor Dissimilarity proof
+
+The [ND project](lean/ND/README.md) covers the zero condition (P3)
+and a counterexample in both graph modes. Run `python -m verification.lean_nd`
+to audit the proof, check the [exact squared scores](lean/ND/evidence.json)
+and compare both released paths with the undirected reference.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

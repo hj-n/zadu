@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove what a zero Neighbor Dissimilarity score means. Include a tie-free
+  example in which every nearest neighbor changes and the score is zero.
 - Add Lean proofs of Neighborhood Hit bounds, extreme scores, the expected
   score under label permutations and invariances. Explain how class sizes
   affect the score.
