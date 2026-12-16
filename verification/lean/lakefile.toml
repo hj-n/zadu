@@ -21,3 +21,6 @@ name = "NH"
 
 [[lean_lib]]
 name = "ND"
+
+[[lean_lib]]
+name = "CATNC"

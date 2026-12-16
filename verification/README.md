@@ -58,6 +58,16 @@ and compare both released paths with the undirected reference. Run
 `python -m verification.nd_maxima` for the separate exhaustive check up
 to five observations.
 
+## Class-Aware Trustworthiness and Continuity proofs
+
+The [CA-T&C project](lean/CATNC/README.md) proves the ordinary T&C
+decomposition and bounds (P1), then characterizes joint perfection
+through label changes and Neighborhood Hit (P2). It includes a tie-free
+example with ordinary scores of zero and class-aware scores of one.
+Run `python -m verification.lean_ca_tnc` to audit the proofs, check
+[exact results](lean/CATNC/evidence.json) and compare the seven
+released inputs through both NumPy paths.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

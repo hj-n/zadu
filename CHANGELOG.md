@@ -4,6 +4,9 @@
 
 ### Documentation
 
+- Prove how class-aware scores recover ordinary T&C and when both
+  class-aware scores equal one. Include a tie-free example where every
+  nearest neighbor changes and Neighborhood Hit rises from zero to one.
 - Prove Neighbor Dissimilarity bounds, the exact maximum at `k=1` and
   the effect of independent copies on the score in both graph modes.
 - Prove what a zero Neighbor Dissimilarity score means. Include a tie-free

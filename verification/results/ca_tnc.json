@@ -1,7 +1,7 @@
 {
   "metric_id": "class_aware_trustworthiness_continuity",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "6d1815d4dda267098579c13bdc9b09cb5023c371",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P2)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference forms the gained and lost sets explicitly, filters by label and checks both local arrays as well as both means.",
+    "reference": "Lean and an independent Python calculation check exact rational scores and both local arrays. They also compare the reverse direction, ordinary T&C, NH in each space and the raw overlap under matching priorities.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -29,7 +29,9 @@
   },
   "reference_only": [
     "tied_5",
-    "cloud_6"
+    "cloud_6",
+    "ca_coincident_expected",
+    "ca_rectangle_index"
   ],
   "comparisons": [
     {
@@ -47,7 +49,7 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 7.401486830834377e-17
     },
     {
       "case": "permuted_1",
@@ -64,7 +66,7 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 7.401486830834377e-17
     },
     {
       "case": "preserved_2",
@@ -115,7 +117,7 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.4062824978585316e-16
     },
     {
       "case": "tied_3",
@@ -132,7 +134,7 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.4062824978585316e-16
     },
     {
       "case": "cloud_4",
@@ -149,7 +151,7 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 8.881784197001253e-17
     },
     {
       "case": "cloud_4",
@@ -166,8 +168,110 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 8.881784197001253e-17
+    },
+    {
+      "case": "ca_rectangle_released",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "ca_rectangle_released",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "ca_reverse_released",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.0,
+        "ca_continuity": 0.0
+      },
+      "scores": {
+        "ca_trustworthiness": 0.0,
+        "ca_continuity": 0.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "ca_reverse_released",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.0,
+        "ca_continuity": 0.0
+      },
+      "scores": {
+        "ca_trustworthiness": 0.0,
+        "ca_continuity": 0.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "ca_coincident_released",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "ca_coincident_released",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
     }
   ],
-  "max_abs_error": 1.1102230246251565e-16
+  "max_abs_error": 1.4062824978585316e-16
 }

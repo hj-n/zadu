@@ -34,14 +34,57 @@ Average each direction over rows.
 The class filter changes the summed terms. The divisor still uses the total number
 of rows.
 
+## What a perfect score means
+
+Both scores equal 1 exactly when every gained neighbor has the anchor's
+label and every lost neighbor has a different label. This includes the
+case where no neighbors change.
+
+For example, take k = 1 and labels (0, 1, 0, 1). Start with the four
+corners (0, 0), (1, 0), (1, 2), (0, 2) in row order. Swap the positions
+of rows 1 and 2, keeping each row's label fixed. Every point loses a
+different-class neighbor and gains a same-class neighbor. No distances
+to other points tie at any anchor.
+
+| Measure | Original to projection | Projection to original |
+| --- | ---: | ---: |
+| Ordinary T, C | 0, 0 | 0, 0 |
+| Class-aware T, C | 1, 1 | 0, 0 |
+| Neighborhood Hit change | +1 | −1 |
+| Fraction of neighbors retained | 0 | 0 |
+
 ## Verification
 
-The reference forms the gained and lost sets explicitly, filters by label and
-checks both local arrays as well as both means.
+Lean proves two properties for 1 ≤ k ≤ n − 2 with the full
+[T&C row bound](trustworthiness-continuity.md#definition). The released
+API uses the smaller domain given above.
 
-The [verification table](../correctness/index.md#measures) reports the measured error
-across both execution paths. See `verification/results/ca_tnc.json` in the source checkout
-for individual results.
+**P1. Ordinary T&C from the two directions.** Write A for class-aware
+trustworthiness and B for class-aware continuity. At each anchor,
+different-class and same-class gains partition the ordinary T penalty.
+The latter are same-class losses in the reverse direction. Thus
+
+- T(X,Y) = A(X,Y) + B(Y,X) − 1
+- C(X,Y) = B(X,Y) + A(Y,X) − 1
+
+Consequently T ≤ A ≤ 1 and C ≤ B ≤ 1 for the same rankings.
+
+**P2. Joint perfection and Neighborhood Hit.** Let Q be the mean
+fraction of neighbors retained, equal to [LCMC](local-continuity-meta-criteria.md)
++ k/(n − 1). Each replacement can add at most one same-class neighbor.
+The increase in [Neighborhood Hit](neighborhood-hit.md) satisfies
+NH(Y) − NH(X) ≤ 1 − Q. Equality holds exactly when A = B = 1.
+
+Every term must use the same resolved rankings. For the reference-only
+`expected` policy, both spaces share a priority order. Average NH and Q
+over those same orders. Standalone NH and LCMC use row-index priority
+and can give different results on tied inputs.
+
+Run `python -m verification.lean_ca_tnc` to audit the proofs and compare
+exact rational values with both global scores and both pointwise arrays.
+The [verification table](../correctness/index.md#measures) reports the
+measured error for the released paths. See `verification/lean/CATNC/`
+for the proofs and `verification/results/ca_tnc.json` for the tested inputs.
 
 [Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/class_aware_trustworthiness_continuity.py)
 

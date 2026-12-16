@@ -21,7 +21,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
-| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
+| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 14 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `not_run` | 8 | 8.33e-17 | 1e-12 |
@@ -149,6 +149,19 @@ zero score. Only the released undirected mode enters the table.
 Run `python -m verification.lean_nd` to check the proofs and replay the
 examples. The verifier requires exact agreement on zero and uses the
 listed tolerance for nonzero results.
+
+## Class-Aware Trustworthiness and Continuity
+
+The [CA-T&C guide](../measures/class-aware-trustworthiness-continuity.md#what-a-perfect-score-means)
+shows a four-point example where every nearest neighbor changes,
+ordinary T&C both equal zero and class-aware T&C both equal one.
+Lean proves how to recover ordinary T&C from both class-aware directions
+and when Neighborhood Hit increases by the full fraction of neighbors
+replaced. All scores must share the same rankings.
+
+Run `python -m verification.lean_ca_tnc` for both properties and the exact
+comparisons. Seven inputs exercise both released paths. The four additional
+reference inputs cover shared random priorities and larger neighborhoods.
 
 ## Reproduce the checks
 

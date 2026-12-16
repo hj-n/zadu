@@ -68,5 +68,64 @@
       "ca_trustworthiness": 0.25,
       "ca_continuity": 0.6666666666666666
     }
+  },
+  {
+    "dataset": "ca_rectangle",
+    "params": {
+      "k": 1
+    },
+    "id": "ca_rectangle_released",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_reverse",
+    "params": {
+      "k": 1
+    },
+    "id": "ca_reverse_released",
+    "expected": {
+      "ca_trustworthiness": 0.0,
+      "ca_continuity": 0.0
+    }
+  },
+  {
+    "dataset": "ca_coincident",
+    "params": {
+      "k": 1
+    },
+    "id": "ca_coincident_released",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_coincident",
+    "params": {
+      "k": 1,
+      "tie_method": "expected"
+    },
+    "id": "ca_coincident_expected",
+    "profile": "reference_only",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_rectangle",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "ca_rectangle_index",
+    "profile": "reference_only",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
   }
 ]
