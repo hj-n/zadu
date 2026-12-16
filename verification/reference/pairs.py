@@ -1,0 +1,152 @@
+"""Explicit pair lists, exhaustive isotonic fits and sample mass comparisons."""
+
+from itertools import combinations
+from math import dist, exp, fsum, log, sqrt
+from statistics import mean
+
+
+def midranks(values):
+    return [sum(t < v for t in values) + (values.count(v) + 1) / 2 for v in values]
+
+
+def corr(x, y):
+    a = [t - mean(x) for t in x]
+    b = [t - mean(y) for t in y]
+    return dot(a, b) / sqrt(dot(a, a) * dot(b, b))
+
+
+def dot(a, b):
+    return fsum(u * v for u, v in zip(a, b, strict=True))
+
+
+def isotonic_error(x, y, primary):
+    """Enumerate all contiguous block partitions of at most 10 observations."""
+    if len(x) > 10:
+        raise ValueError("Isotonic enumeration is limited to ten pairs")
+    pairs = sorted(zip(x, y, strict=True))
+    groups = []
+    for i, (u, v) in enumerate(pairs):
+        if primary or not i or u != pairs[i - 1][0]:
+            groups.append([])
+        groups[-1].append(v)
+    best = float("inf")
+    for mask in range(1 << (len(groups) - 1)):
+        blocks = [groups[0].copy()]
+        for i, group in enumerate(groups[1:]):
+            if mask & (1 << i):
+                blocks.append([])
+            blocks[-1].extend(group)
+        levels = list(map(mean, blocks))
+        if levels == sorted(levels):
+            best = min(
+                best,
+                fsum(
+                    (v - m) ** 2
+                    for m, block in zip(levels, blocks, strict=True)
+                    for v in block
+                ),
+            )
+    return best
+
+
+def pairs(alias, x, y, ties="secondary"):
+    a, b = ([dist(i, j) for i, j in combinations(space, 2)] for space in (x, y))
+    if alias == "pr":
+        return {"pearson_r": corr(a, b)}, {}
+    if alias == "srho":
+        return {"spearman_rho": corr(midranks(a), midranks(b))}, {}
+    if alias == "nm_stress":
+        return {
+            "non_metric_stress": sqrt(
+                isotonic_error(a, b, ties == "primary") / dot(b, b)
+            )
+        }, {}
+    factor = 1 if alias == "stress" else dot(a, b) / dot(b, b)
+    key = "stress" if alias == "stress" else "scale_normalized_stress"
+    return {
+        key: sqrt(
+            fsum((u - factor * v) ** 2 for u, v in zip(a, b, strict=True)) / dot(a, a)
+        )
+    }, {}
+
+
+def profile(points, sigma, mass):
+    distances = [sorted(dist(i, j) ** 2 for j in points) for i in points]
+    diameter = max(map(max, distances))
+    if not diameter:
+        raise ValueError("Zero diameter")
+    if mass is not None:
+        count = mass * len(points)
+        if not 1 < count < len(points):
+            raise ValueError("Invalid mass")
+        whole = int(count)
+        return [
+            sqrt((sum(row[:whole]) + (count - whole) * row[whole]) / (count * diameter))
+            for row in distances
+        ]
+    raw = [fsum(exp(-v / (sigma * diameter)) for v in row) for row in distances]
+    return [v / fsum(raw) for v in raw]
+
+
+def conditional(points, perplexity=None):
+    rows = []
+    for i, a in enumerate(points):
+        squared = [dist(a, b) ** 2 for j, b in enumerate(points) if j != i]
+
+        def distribution(beta, d=squared):
+            weights = [exp(-beta * (v - min(d))) for v in d]
+            return [w / fsum(weights) for w in weights]
+
+        if perplexity is None:
+            rows.append(distribution(1))
+        else:
+            if not squared.count(min(squared)) < perplexity < len(squared):
+                raise ValueError("Use an interior perplexity")
+            lo, hi = 0.0, 1.0
+
+            def entropy(beta, prob=distribution):
+                return -fsum(v * log(v) for v in prob(beta) if v)
+
+            while entropy(hi) > log(perplexity):
+                hi *= 2
+            for _ in range(70):
+                mid = (lo + hi) / 2
+                if entropy(mid) > log(perplexity):
+                    lo = mid
+                else:
+                    hi = mid
+            rows.append(distribution(hi))
+    return {
+        (i, j): p
+        for i, row in enumerate(rows)
+        for j, p in zip([j for j in range(len(rows)) if j != i], row, strict=True)
+    }
+
+
+def distributions(alias, x, y, sigma=0.1, mass=None, method=None, perplexity=30):
+    if alias == "dtm":
+        method = method or "topoae"
+        if method not in {"topoae", "chazal"} or (method == "chazal") != (
+            mass is not None
+        ):
+            raise ValueError("Specify mass only for the Chazal reference")
+    elif method not in {None, "sne", "tsne", "density"}:
+        raise ValueError(method)
+    if method in {"sne", "tsne"}:
+        p = conditional(x, perplexity)
+        if method == "sne":
+            q = conditional(y)
+        else:
+            p = {(i, j): (v + p[j, i]) / (2 * len(x)) for (i, j), v in p.items()}
+            weights = {(i, j): 1 / (1 + dist(y[i], y[j]) ** 2) for i, j in p}
+            q = {key: v / fsum(weights.values()) for key, v in weights.items()}
+        return {
+            "kl_divergence": fsum(v * log(v / q[key]) for key, v in p.items() if v)
+        }, {}
+    a, b = (profile(points, sigma, mass) for points in (x, y))
+    if alias == "dtm":
+        value = fsum(abs(u - v) for u, v in zip(a, b, strict=True))
+        return {"distance_to_measure": value if mass is None else value / len(x)}, {}
+    return {
+        "kl_divergence": fsum(u * log(u / v) for u, v in zip(a, b, strict=True))
+    }, {}

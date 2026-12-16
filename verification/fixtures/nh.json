@@ -1,0 +1,52 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_1",
+    "expected": {
+      "neighborhood_hit": 0.2
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_2",
+    "expected": {
+      "neighborhood_hit": 0.5
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2
+    },
+    "id": "tied_3",
+    "expected": {
+      "neighborhood_hit": 0.3
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "neighborhood_hit": 0.08333333333333333
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4
+    },
+    "id": "permuted_5",
+    "expected": {
+      "neighborhood_hit": 0.4
+    }
+  }
+]

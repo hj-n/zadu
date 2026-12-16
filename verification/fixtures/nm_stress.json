@@ -1,0 +1,37 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "non_metric_stress": 0.4330127018922193
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "non_metric_stress": 0.20500972051892166
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "ties": "primary"
+    },
+    "profile": "reference_only",
+    "id": "tied_4",
+    "expected": {
+      "non_metric_stress": 0.0659380473395787
+    }
+  }
+]

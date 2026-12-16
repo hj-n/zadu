@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "metric_id": "topographic_product",
+  "documentation": "docs/measures/topographic-product.md",
+  "sources": [
+    {
+      "work": "Hans-Ulrich Bauer, Klaus Pawelzik, Theo Geisel (1991). A Topographic Product for the Optimization of Self-Organizing Feature Maps",
+      "url": "https://papers.nips.cc/paper_files/paper/1991/hash/389bc7bb1e1c2a5e7e147703232a88f6-Abstract.html",
+      "location": "Section 2.2, equations (4)–(9)"
+    },
+    {
+      "work": "H.-U. Bauer, K.R. Pawelzik (1992). Quantifying the neighborhood preservation of self-organizing feature maps",
+      "url": "https://doi.org/10.1109/72.143371",
+      "location": "Two-author manuscript, §3, equations (3.3)–(3.12)"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Topographic Product compares the distances to the neighbors selected at each rank in the two spaces. It summarizes a succession of neighborhood sizes, from one up to the requested cutoff.",
+    "definition": "At anchor i and rank r, let a be the original neighbor and b the projected neighbor. Write X(j) and Y(j) for distances from i to j in the respective spaces.\n\nForm Qᵣ = [X(b) / X(a)] × [Y(b) / Y(a)]. For each prefix length t from 1 through k, compute (log Q₁ + … + log Qₜ) / (2t) using natural logarithms. Average over all anchors and all prefix lengths.\n\nThe two ratios compare the same pair of neighbors in different geometries. Independent uniform changes of scale cancel. Use distinct locations in each space to keep every selected length positive.",
+    "interpretation": "topographic_product is a signed logarithmic score. Zero is the target. Positive and negative log terms can cancel, so inspect neighborhood scores as well. Choose k=n-1 to include every rank."
+  },
+  "outputs": {
+    "global_keys": [
+      "topographic_product"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Retain the k=20 cutoff and use all ranks for k=None. The full rank calculation is checked here with an explicit n−1.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/topo.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "metric_id": "label_trustworthiness_and_continuity",
+  "documentation": "docs/measures/label-trustworthiness-and-continuity.md",
+  "sources": [
+    {
+      "work": "Hyeon Jeon, Yun-Hsin Kuo, Michaël Aupetit, Kwan-Liu Ma, Jinwook Seo (2024). Classes are Not Clusters: Improving Label-Based Evaluation of Dimensionality Reduction",
+      "url": "https://doi.org/10.1109/TVCG.2023.3327187",
+      "location": "Section 4.1 and §4.2.2, pairwise validation and DSC"
+    },
+    {
+      "work": "Hyeon Jeon, Michaël Aupetit, DongHwa Shin, Aeri Cho, Seokhyeon Park, Jinwook Seo (2022). Sanity Check for External Clustering Validation Benchmarks using Internal Validation Measures",
+      "url": "https://arxiv.org/abs/2209.10042v1",
+      "location": "Section 4.2, the CH-btw construction"
+    },
+    {
+      "work": "Hyeon Jeon, Michaël Aupetit, DongHwa Shin, Aeri Cho, Seokhyeon Park, Jinwook Seo (2025). Measuring the Validity of Clustering Validation Datasets",
+      "url": "https://doi.org/10.1109/TPAMI.2025.3548011",
+      "location": "Reference only, section 5.1, equations (8)–(13)"
+    },
+    {
+      "work": "Jeon et al., calibrated CH-A coefficient",
+      "url": "https://github.com/hj-n/clm/blob/927927f8e3cd8874fef056d06defbee215a55173/measures/calinski_harabasz.py#L26-L132",
+      "location": "Reference only, binary CH-A calibration"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Label T&C asks how much the separation of each pair of classes changes between the data and the projection. It measures whether the projection preserves the original degree of class separation.",
+    "definition": "Select each unordered pair of labels once. Keep only the rows from that pair in both spaces and compute a class validation score in each. Let Δ be the original score minus the projected score.\n\nTrustworthiness is 1 − mean(max(Δ, 0)). Continuity is 1 − mean(max(−Δ, 0)). Both means include every pair, with equal weight regardless of class size. At least two labels are required.\n\n### Choosing the class score\n\nThe default uses the pair’s [nearest-centroid success fraction](distance-consistency.md). With cvm=\"ch_btw\", ZADU 0.5.4 evaluates a transformed dispersion ratio with a baseline estimated from 20 shuffled labelings per pair and space. This option uses NumPy’s global random state. Record the seed, row order and evaluation order for reproducible comparisons. Use nonconstant radial distances within each evaluated pair.",
+    "interpretation": "label_trustworthiness falls when originally separated classes become mixed. label_continuity falls when classes appear more separated in the projection. Higher is better in both directions. With the default cvm=\"dsc\" both scores lie in [0, 1]."
+  },
+  "outputs": {
+    "global_keys": [
+      "label_trustworthiness",
+      "label_continuity"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "For 2.0, use strict DSC by default. Replace ch_btw with the separately named ch_a for the CH option. Use equations (8)–(13) for each pair with the deterministic 1/2 baseline and coefficient 4.432010535838295 / 2 in equation (8)."
+    }
+  },
+  "fixtures": "fixtures/l_tnc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference enumerates label pairs and reconstructs both directional means. It checks the centroid option and a fixed sequence of shuffled labels for the dispersion option. Each check restores the incoming random state.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Degenerate radial variance"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

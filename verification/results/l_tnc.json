@@ -1,0 +1,150 @@
+{
+  "metric_id": "label_trustworthiness_and_continuity",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference enumerates label pairs and reconstructs both directional means. It checks the centroid option and a fixed sequence of shuffled labels for the dispersion option. Each check restores the incoming random state.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Degenerate radial variance"
+    ]
+  },
+  "reference_only": [
+    "cloud_5",
+    "centroids_6"
+  ],
+  "comparisons": [
+    {
+      "case": "cloud_1",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_1",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "reverse_classes_2",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "reverse_classes_2",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_3",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_3",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_4",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.7658889697847187,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.7658889697847189,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 2.220446049250313e-16
+    },
+    {
+      "case": "two_pairs_4",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.7658889697847187,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.7658889697847189,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 2.220446049250313e-16
+    }
+  ],
+  "max_abs_error": 2.220446049250313e-16
+}

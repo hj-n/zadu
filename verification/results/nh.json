@@ -1,0 +1,174 @@
+{
+  "metric_id": "neighborhood_hit",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference counts matching labels in independently sorted neighbor lists. The checks include coincident rows, partial agreement and the full list of other observations.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.2
+      },
+      "scores": {
+        "neighborhood_hit": 0.2
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.2
+      },
+      "scores": {
+        "neighborhood_hit": 0.2
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.5
+      },
+      "scores": {
+        "neighborhood_hit": 0.5
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.5
+      },
+      "scores": {
+        "neighborhood_hit": 0.5
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.3
+      },
+      "scores": {
+        "neighborhood_hit": 0.3
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.3
+      },
+      "scores": {
+        "neighborhood_hit": 0.3
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.08333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.08333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.08333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.08333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_5",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.4
+      },
+      "scores": {
+        "neighborhood_hit": 0.4
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_5",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.4
+      },
+      "scores": {
+        "neighborhood_hit": 0.4
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 0.0
+}

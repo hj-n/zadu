@@ -1,0 +1,109 @@
+{
+  "metric_id": "non_metric_stress",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference groups ties and enumerates every contiguous partition of up to ten ordered pairs. It retains the smallest residual among partitions with nondecreasing block means.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Exhaustive fitting beyond ten pairs"
+    ]
+  },
+  "reference_only": [
+    "tied_4"
+  ],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "scores": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "scores": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "scores": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "scores": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 0.0
+}

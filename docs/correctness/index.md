@@ -1,42 +1,91 @@
 # Verification status
 
-This page records checks for individual measures. Source review tracks the
-equations used to define a score. A formal proof would establish a stated
-mathematical property under explicit assumptions. Numerical comparisons test
-a specific implementation on concrete inputs.
+Each [measure guide](../measures/index.md) explains the score, cites its
+sources and identifies the implementation under review. The table covers
+[ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
+Source review, numerical comparisons and formal proofs are tracked separately.
+`not_run` means no formal proof has been checked.
+
+## Measures
+
+Each input counts twice, once for the standalone function and once for the
+NumPy runner. The maximum absolute error covers all returned global scores
+and every supported pointwise value. The comparisons use float64 and zero
+relative tolerance. Select a measure to see the formula and scope of its checks.
+
+<!-- BEGIN verification -->
+
+| Measure | Sources | Formal proof | Checks passed | Max absolute error | Tolerance |
+| --- | --- | --- | ---: | ---: | ---: |
+| [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `not_run` | 12 | 1.11e-16 | 1e-14 |
+| [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `not_run` | 10 | 2.22e-16 | 1e-14 |
+| [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `not_run` | 10 | 2.78e-17 | 1e-14 |
+| [`nh`](../measures/neighborhood-hit.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
+| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
+| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
+| [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
+| [`dtm`](../measures/distance-to-measure.md) | reviewed | `not_run` | 8 | 8.33e-17 | 1e-12 |
+| [`kl_div`](../measures/kl-divergence.md) | reviewed | `not_run` | 8 | 2.96e-16 | 1e-12 |
+| [`dsc`](../measures/distance-consistency.md) | reviewed | `not_run` | 8 | 0 | 1e-14 |
+| [`pr`](../measures/pearson-r.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-12 |
+| [`srho`](../measures/spearman-rho.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
+| [`ivm`](../measures/internal-validation-measure.md) | reviewed | `not_run` | 12 | 8.88e-16 | 1e-12 |
+| [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
+| [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `not_run` | 4 | 2.22e-16 | 1e-12 |
+| [`topo`](../measures/topographic-product.md) | reviewed | `not_run` | 8 | 4.16e-17 | 1e-12 |
+| [`proc`](../measures/procrustes.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
+| [`stress`](../measures/stress.md) | reviewed | `not_run` | 10 | 0 | 1e-12 |
+| [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
+| [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `not_run` | 6 | 0 | 1e-12 |
+| [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
+| [`gi`](../measures/gap-index.md) | reviewed | `not_run` | 6 | 1.16e-14 | 1e-12 |
+
+The largest absolute error for a Gap Index regional deformation was `1.97e-12` (tolerance `1e-09` for that case).
+
+<!-- END verification -->
+
+## What the checks cover
+
+- **Neighborhoods.** The reference orders small sets of rows by distance
+  and row index. It checks both directions of paired measures separately.
+- **Clustering.** External validation uses fixtures with known partitions.
+  For Steadiness and Cohesiveness, the reference observes the sampled rows
+  and cluster assignments and recomputes the scores from the coordinates.
+  This checks scoring conditional on those samples. It leaves the sampling
+  distribution and clustering algorithm unverified.
+- **Randomness.** CADI replays seeded triplet draws and computes angles by
+  the law of cosines. Label T&C uses seeded permutations for `ch_btw`.
+- **Gap Index.** The table reports the scalar. Additional checks match
+  triangles by row IDs and compare area shares and signed deformations.
+  On `thin_share`, an edge length ratio near a million amplifies rounding.
+  The end-to-end regional deformation tolerance is `1e-9` for that input
+  alone. The shares and the formula applied to the returned shares retain
+  `1e-12`. The detailed errors are in `verification/results/gi.json`.
+
+These examples exercise specific parameters and small inputs. They do not
+establish correctness for arbitrary data, supplied intermediates or optional
+accelerators. Reference-only calculations explore additional mathematical
+definitions separately and contribute no checks to the table.
 
 ## Trustworthiness and Continuity
 
---8<-- "verification/results/tnc.md"
+The [T&C guide](../measures/trustworthiness-continuity.md) explains both
+rank penalties. Its reference orders integer squared distances and uses
+exact fractions for the penalties and means. The inputs cover a change of
+nearest neighbor, reversing the spaces, preserved neighborhoods, two
+neighbors, a tie at the cutoff and coincident rows.
 
-The [measure guide](../measures/trustworthiness-continuity.md)
-explains both rank penalties. The recorded run used the
-[0.5.4 implementation](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu)
-with Euclidean distances and float64 inputs.
+## Reproduce the checks
 
-Each input exercises the direct function and the NumPy runner separately.
-Each comparison checks both global scores and every entry of both pointwise
-arrays. The independent calculation orders integer squared distances and
-uses exact fractions for the penalties and means. The tolerance allows for
-floating-point rounding when the library scales and averages the penalties.
-
-The inputs cover a change of nearest neighbor, reversing the spaces,
-preserved neighborhoods, two neighbors, a tie at the cutoff and coincident
-rows. The results apply to these small examples. Accelerator backends,
-geodesic distances, supplied ranks and large datasets are outside this run.
-
-### Reproduce the checks
-
-From the repository root in an environment with Python 3.10 or later, run
+From the repository root with Python 3.10 or later, install the checkout and
+run one measure by alias or the complete set.
 
 ```bash
 python -m pip install -e .
-python -m verification.tnc
+python -m verification --metric mrre
+python -m verification --all
 ```
 
-The command prints JSON with the revision, environment, exact target scores,
-observations and largest absolute error for each path. The source checkout
-also contains `verification/results/tnc.json` and the
-`verification/README.md` guide. Only comparisons against the public API
-count toward the table. The separate reference-only examples exercise the
-mathematical definition in isolation.
+Each command prints JSON with the revision, environment, targets and errors.
+The source checkout includes the recorded runs in `verification/results/`
+and instructions for refreshing them in `verification/README.md`.

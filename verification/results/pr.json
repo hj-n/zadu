@@ -1,0 +1,130 @@
+{
+  "metric_id": "pearson_r",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference computes centered products of explicit pair lists. It includes coincident rows, uniform scaling and layouts with reordered pairs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "pearson_r": -0.2910640010514711
+      },
+      "scores": {
+        "pearson_r": -0.291064001051471
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "pearson_r": -0.2910640010514711
+      },
+      "scores": {
+        "pearson_r": -0.29106400105147107
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "pearson_r": 1.0
+      },
+      "scores": {
+        "pearson_r": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "pearson_r": 1.0
+      },
+      "scores": {
+        "pearson_r": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "pearson_r": 0.8948745680880855
+      },
+      "scores": {
+        "pearson_r": 0.8948745680880854
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "pearson_r": 0.8948745680880855
+      },
+      "scores": {
+        "pearson_r": 0.8948745680880854
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "pearson_r": 0.5002141531591977
+      },
+      "scores": {
+        "pearson_r": 0.5002141531591978
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "pearson_r": 0.5002141531591977
+      },
+      "scores": {
+        "pearson_r": 0.5002141531591976
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    }
+  ],
+  "max_abs_error": 1.1102230246251565e-16
+}

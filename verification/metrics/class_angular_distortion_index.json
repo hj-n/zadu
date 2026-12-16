@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "metric_id": "class_angular_distortion_index",
+  "documentation": "docs/measures/class-angular-distortion-index.md",
+  "sources": [
+    {
+      "work": "Kaviru Gunaratne, Stephen Kobourov, Jacob Miller (2026). Class Angular Distortion Index for Dimensionality Reduction",
+      "url": "https://doi.org/10.1111/cgf.70465",
+      "location": "Section 3, pp. 3–4, angular distortion and sampling"
+    }
+  ],
+  "interpretation": {
+    "purpose": "CADI asks how the apparent angular spread of one class changes when viewed from a point in another class.",
+    "definition": "Choose an anchor x in one class and two distinct observations y and z in a second class. Compute the cosine of the angle between y − x and z − x separately in the two spaces. If either ray has zero length, 0.5.4 uses a cosine of zero.\n\nA sampled triple contributes (cos θ<sub>X</sub> − cos θ<sub>Y</sub>)² / 4. Average over the sampled triples. Division by four places the largest possible squared change on a unit scale.\n\n### Sampling\n\nSelect the endpoint class uniformly among classes with at least two rows. Select the anchor class uniformly from the remaining classes. Sample one anchor and two different endpoints uniformly within those classes. This needs at least two classes and at least three observations.\n\nn_triplets=0 uses ten times the sample count. A positive integer fixes the draw count. Set random_seed to repeat a draw sequence. Check several seeds when differences are small.",
+    "interpretation": "class_angular_distortion_index lies in [0, 1]. Lower is better. A translation, rotation or uniform change of scale preserves angles. Distance changes along the same rays may be invisible to this score."
+  },
+  "outputs": {
+    "global_keys": [
+      "class_angular_distortion_index"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Use uniform eligible triples with exact enumeration for small layouts. The unit scale is one quarter of raw squared cosine loss. Use 40n draws for sampling and angle zero for undefined rays."
+    }
+  },
+  "fixtures": "fixtures/cadi.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier reconstructs seeded draws with a separate class sampler and uses the cosine law on edge lengths. A three-point layout fixes the angle regardless of the order of the endpoints.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Sampling uncertainty on other datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

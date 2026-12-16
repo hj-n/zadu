@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "metric_id": "steadiness_cohesiveness",
+  "documentation": "docs/measures/steadiness-cohesiveness.md",
+  "sources": [
+    {
+      "work": "Hyeon Jeon, Hyung-Kwon Ko, Jaemin Jo, Youngtaek Kim, Jinwook Seo (2022). Measuring and Explaining the Inter-Cluster Reliability of Multidimensional Projections",
+      "url": "https://doi.org/10.1109/TVCG.2021.3114833",
+      "location": "Section 4.2.3 and the pointwise construction on pp. 4–5 of the manuscript"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Steadiness asks whether groups that look cohesive in a projection were already close in the original data. Cohesiveness asks whether groups that were close originally stay together.",
+    "definition": "Build a weighted nearest-neighbor list in each space. In 0.5.4 the neighbor at rank r receives weight k + 2 − r. Take the dot products between rows of weights, zero the diagonal, and divide by the largest positive entry in that space. Call the resulting similarity S.\n\nFor Steadiness, take a random walk in the projection and cluster the selected rows in the original space. For Cohesiveness, exchange the spaces. For two resulting groups A and B, compute distance as 1 / (mean Sᵢⱼ + α) across all i in A and j in B.\n\nThe Steadiness loss is the positive part of original distance minus projected distance. Reverse the subtraction for Cohesiveness. Divide each positive loss by the largest pointwise change in its direction, weight it by |A| × |B| and subtract the weighted mean over positive losses from 1. Pointwise scores summarize the recorded incident losses. Their average need not equal the global score.\n\n## Sampling controls\n\n| Parameter | Default | Meaning |\n| --- | --- | --- |\n| iteration | 150 | Walks per direction |\n| walk_num_ratio | 0.3 | Walk length relative to sample count |\n| k | automatic | Integer part of the square root of the row count |\n| alpha | 0.1 | Positive distance offset |\n| clustering_strategy | dbscan | HDBSCAN on precomputed distances, or use kmeans or a fixed count such as 3-means |\n| random_state | None | Set an integer seed to repeat the sampling |\n| n_jobs | 1 | Iteration workers |\n\nUse the same settings across projections. Repeat across seeds to assess sampling variability.",
+    "interpretation": "Higher scores indicate better preservation, with 1 the target. Low steadiness suggests merging. Low cohesiveness suggests fragmentation. Interpret the two values together. A direction with no contributing cluster pairs receives 1, so a perfect score alone gives no information about how many pairs were sampled."
+  },
+  "outputs": {
+    "global_keys": [
+      "steadiness",
+      "cohesiveness"
+    ],
+    "local_keys": [
+      "local_steadiness",
+      "local_cohesiveness"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Weight ranks from k through 1 and include all generated pairs. The default divides by the theoretical maximum 1/(alpha*(1+alpha)). The paper option uses the largest observed pointwise loss for each direction. Both fixtures specify the groups.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/snc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier observes the row IDs and partition labels from each sampled walk. It rebuilds weighted similarities, cluster distances, global scores and both local arrays with a separate calculation. Walk sampling and cluster fitting are shared inputs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Independent verification of walk sampling and clustering"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

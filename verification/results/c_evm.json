@@ -1,0 +1,230 @@
+{
+  "metric_id": "clustering_and_external_validation_measure",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Two separated groups give a known partition for K-means. A second layout includes one isolated point for DBSCAN. The reference uses the prescribed partitions and enumerates label assignments for expected mutual information. All eight output keys are checked.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "General clustering optimality and trivial partitions"
+    ]
+  },
+  "reference_only": [
+    "islands_9",
+    "islands_10"
+  ],
+  "comparisons": [
+    {
+      "case": "separated_1",
+      "path": "direct",
+      "expected": {
+        "kmeans_arand": -0.11111111111111108
+      },
+      "scores": {
+        "kmeans_arand": -0.1111111111111111
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "separated_1",
+      "path": "runner",
+      "expected": {
+        "kmeans_arand": -0.11111111111111108
+      },
+      "scores": {
+        "kmeans_arand": -0.1111111111111111
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "islands_2",
+      "path": "direct",
+      "expected": {
+        "dbscan_arand": -0.11594202898550728
+      },
+      "scores": {
+        "dbscan_arand": -0.11594202898550725
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "islands_2",
+      "path": "runner",
+      "expected": {
+        "dbscan_arand": -0.11594202898550728
+      },
+      "scores": {
+        "dbscan_arand": -0.11594202898550725
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "separated_3",
+      "path": "direct",
+      "expected": {
+        "kmeans_ami": -0.11111111111111112
+      },
+      "scores": {
+        "kmeans_ami": -0.11111111111111083
+      },
+      "local_keys": [],
+      "max_abs_error": 2.914335439641036e-16
+    },
+    {
+      "case": "separated_3",
+      "path": "runner",
+      "expected": {
+        "kmeans_ami": -0.11111111111111112
+      },
+      "scores": {
+        "kmeans_ami": -0.11111111111111083
+      },
+      "local_keys": [],
+      "max_abs_error": 2.914335439641036e-16
+    },
+    {
+      "case": "islands_4",
+      "path": "direct",
+      "expected": {
+        "dbscan_ami": -0.12404781049731635
+      },
+      "scores": {
+        "dbscan_ami": -0.12404781049731645
+      },
+      "local_keys": [],
+      "max_abs_error": 9.71445146547012e-17
+    },
+    {
+      "case": "islands_4",
+      "path": "runner",
+      "expected": {
+        "dbscan_ami": -0.12404781049731635
+      },
+      "scores": {
+        "dbscan_ami": -0.12404781049731645
+      },
+      "local_keys": [],
+      "max_abs_error": 9.71445146547012e-17
+    },
+    {
+      "case": "separated_5",
+      "path": "direct",
+      "expected": {
+        "kmeans_vmeasure": 0.0817041659455104
+      },
+      "scores": {
+        "kmeans_vmeasure": 0.08170416594551037
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "separated_5",
+      "path": "runner",
+      "expected": {
+        "kmeans_vmeasure": 0.0817041659455104
+      },
+      "scores": {
+        "kmeans_vmeasure": 0.08170416594551037
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "islands_6",
+      "path": "direct",
+      "expected": {
+        "dbscan_vmeasure": 0.1627887085918715
+      },
+      "scores": {
+        "dbscan_vmeasure": 0.16278870859187122
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-16
+    },
+    {
+      "case": "islands_6",
+      "path": "runner",
+      "expected": {
+        "dbscan_vmeasure": 0.1627887085918715
+      },
+      "scores": {
+        "dbscan_vmeasure": 0.16278870859187122
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-16
+    },
+    {
+      "case": "separated_7",
+      "path": "direct",
+      "expected": {
+        "kmeans_nmi": 0.0817041659455104
+      },
+      "scores": {
+        "kmeans_nmi": 0.08170416594551037
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "separated_7",
+      "path": "runner",
+      "expected": {
+        "kmeans_nmi": 0.0817041659455104
+      },
+      "scores": {
+        "kmeans_nmi": 0.08170416594551037
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "islands_8",
+      "path": "direct",
+      "expected": {
+        "dbscan_nmi": 0.1627887085918715
+      },
+      "scores": {
+        "dbscan_nmi": 0.16278870859187125
+      },
+      "local_keys": [],
+      "max_abs_error": 2.498001805406602e-16
+    },
+    {
+      "case": "islands_8",
+      "path": "runner",
+      "expected": {
+        "dbscan_nmi": 0.1627887085918715
+      },
+      "scores": {
+        "dbscan_nmi": 0.16278870859187125
+      },
+      "local_keys": [],
+      "max_abs_error": 2.498001805406602e-16
+    }
+  ],
+  "max_abs_error": 2.914335439641036e-16
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "distance_consistency": 0.6
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {},
+    "id": "reverse_classes_2",
+    "expected": {
+      "distance_consistency": 1.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_3",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {},
+    "id": "centroids_4",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "centroids_5",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  }
+]

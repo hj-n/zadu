@@ -1,0 +1,130 @@
+{
+  "metric_id": "spearman_rho",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "For each distance the verifier counts strictly smaller and equal entries to obtain a midrank, then computes centered products. It includes repeated distances and distinct rows at zero distance.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "scores": {
+        "spearman_rho": -0.2584921310565987
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "scores": {
+        "spearman_rho": -0.2584921310565987
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 0.9999999999999999
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 0.9999999999999999
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.8972354465472707
+      },
+      "scores": {
+        "spearman_rho": 0.8972354465472708
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.8972354465472707
+      },
+      "scores": {
+        "spearman_rho": 0.8972354465472709
+      },
+      "local_keys": [],
+      "max_abs_error": 2.220446049250313e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "scores": {
+        "spearman_rho": 0.5704056520984374
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "scores": {
+        "spearman_rho": 0.5704056520984374
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    }
+  ],
+  "max_abs_error": 2.220446049250313e-16
+}

@@ -61,9 +61,9 @@ Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).
 
-The [T&C guide](docs/measures/trustworthiness-continuity.md) explains the
-rank penalties. Run the [independent checks](verification/README.md)
-from a source checkout to verify the global and per-row scores.
+The [measure guides](docs/measures/index.md) cover formulas, parameters and
+sources for all 22 measures. See the [verification results](docs/correctness/index.md)
+or [run the checks](verification/README.md) from a source checkout.
 
 ## Contributing
 

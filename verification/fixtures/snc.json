@@ -1,0 +1,144 @@
+[
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "dbscan",
+      "random_state": 123,
+      "n_jobs": 1
+    },
+    "id": "walk_1"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1
+    },
+    "id": "walk_2"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "profile": "theoretical"
+    },
+    "profile": "reference_only",
+    "id": "walk_3",
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          2,
+          2,
+          1,
+          2,
+          0
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          2,
+          2,
+          1,
+          2,
+          0
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.960499176157889,
+      "cohesiveness": 0.9845754001228368
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "profile": "paper"
+    },
+    "profile": "reference_only",
+    "id": "paper_groups",
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
+          1,
+          2
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.9437593984962406,
+      "cohesiveness": 0.9137254901960784
+    }
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "kl_divergence": 0.08795311321558436
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "kl_divergence": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "sigma": 0.5
+    },
+    "id": "tied_3",
+    "expected": {
+      "kl_divergence": 0.0009813558280347503
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "sigma": 0.2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "kl_divergence": 0.030738568372205972
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "method": "sne",
+      "perplexity": 2
+    },
+    "profile": "reference_only",
+    "id": "permuted_5",
+    "expected": {
+      "kl_divergence": 202.8703257756508
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "method": "tsne",
+      "perplexity": 2
+    },
+    "profile": "reference_only",
+    "id": "permuted_6",
+    "expected": {
+      "kl_divergence": 1.359452209071554
+    }
+  }
+]

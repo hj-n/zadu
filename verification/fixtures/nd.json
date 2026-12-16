@@ -1,0 +1,64 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_1",
+    "expected": {
+      "neighbor_dissimilarity": 2.449489742783178
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_2",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2
+    },
+    "id": "tied_3",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "neighbor_dissimilarity": 2.23606797749979
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4
+    },
+    "id": "permuted_5",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "graph_mode": "directed"
+    },
+    "profile": "reference_only",
+    "id": "cloud_6",
+    "expected": {
+      "neighbor_dissimilarity": 2.1213203435596424
+    }
+  }
+]

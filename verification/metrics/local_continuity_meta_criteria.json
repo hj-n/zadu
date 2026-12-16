@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "metric_id": "local_continuity_meta_criteria",
+  "documentation": "docs/measures/local-continuity-meta-criteria.md",
+  "sources": [
+    {
+      "work": "Lisha Chen, Andreas Buja (2009). Local Multidimensional Scaling for Nonlinear Dimension Reduction, Graph Drawing, and Proximity Analysis",
+      "url": "https://doi.org/10.1198/jasa.2009.0111",
+      "location": "Pages 212–213, adjusted overlap in equation (10)"
+    }
+  ],
+  "interpretation": {
+    "purpose": "LCMC measures how much the original and projected neighborhoods overlap after accounting for the overlap expected by chance.",
+    "definition": "Let Xᵢ and Yᵢ contain the *k* nearest row IDs to anchor *i* before and after projection. The local score is |Xᵢ ∩ Yᵢ| / k − k / (n − 1). The global score is the mean over anchors.\n\nEach original neighbor has probability k / (n − 1) of appearing in an independently drawn uniform set of size k. Subtracting that fraction makes the baseline depend on neighborhood size. Report the chosen size with each score.",
+    "interpretation": "Read lcmc relative to zero. A positive value means more shared neighbors than the random baseline. At a fixed k the best value is 1 - k / (n - 1). When k = n - 1 every row sees every other row, so the score is always zero."
+  },
+  "outputs": {
+    "global_keys": [
+      "lcmc"
+    ],
+    "local_keys": [
+      "local_lcmc"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/lcmc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "Set intersections and rational arithmetic give an independent baseline for every row, including tied locations and the full-neighborhood limit.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

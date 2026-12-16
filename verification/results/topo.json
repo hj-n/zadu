@@ -1,0 +1,130 @@
+{
+  "metric_id": "topographic_product",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "preserved_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.2331172549845958
+      },
+      "scores": {
+        "topographic_product": 0.23311725498459582
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "permuted_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.2331172549845958
+      },
+      "scores": {
+        "topographic_product": 0.23311725498459582
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "permuted_3",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.09116546404363261
+      },
+      "scores": {
+        "topographic_product": 0.09116546404363265
+      },
+      "local_keys": [],
+      "max_abs_error": 4.163336342344337e-17
+    },
+    {
+      "case": "permuted_3",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.09116546404363261
+      },
+      "scores": {
+        "topographic_product": 0.09116546404363265
+      },
+      "local_keys": [],
+      "max_abs_error": 4.163336342344337e-17
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.010668840752647239
+      },
+      "scores": {
+        "topographic_product": -0.010668840752647258
+      },
+      "local_keys": [],
+      "max_abs_error": 1.9081958235744878e-17
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.010668840752647239
+      },
+      "scores": {
+        "topographic_product": -0.010668840752647258
+      },
+      "local_keys": [],
+      "max_abs_error": 1.9081958235744878e-17
+    }
+  ],
+  "max_abs_error": 4.163336342344337e-17
+}

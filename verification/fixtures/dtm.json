@@ -1,0 +1,50 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "distance_to_measure": 0.3699579525093317
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "sigma": 0.5
+    },
+    "id": "tied_3",
+    "expected": {
+      "distance_to_measure": 0.03524776818306011
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "sigma": 0.2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "distance_to_measure": 0.19541932223416425
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "mass": 0.45,
+      "method": "chazal"
+    },
+    "profile": "reference_only",
+    "id": "cloud_5",
+    "expected": {
+      "distance_to_measure": 0.09017665089053523
+    }
+  }
+]

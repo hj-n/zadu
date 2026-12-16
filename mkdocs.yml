@@ -52,8 +52,32 @@ nav:
       - Execution backends: backends.md
   - Measures:
       - Measure reference: measures/index.md
-      - Trustworthiness and Continuity: measures/trustworthiness-continuity.md
-      - Gap Index: measures/gap-index.md
+      - Local measures:
+          - Trustworthiness and Continuity: measures/trustworthiness-continuity.md
+          - Mean Relative Rank Error: measures/mean-relative-rank-error.md
+          - Local Continuity Meta-Criteria: measures/local-continuity-meta-criteria.md
+          - Neighborhood Hit: measures/neighborhood-hit.md
+          - Neighbor Dissimilarity: measures/neighbor-dissimilarity.md
+          - Class-Aware Trustworthiness and Continuity: measures/class-aware-trustworthiness-continuity.md
+          - Procrustes: measures/procrustes.md
+      - Cluster-level measures:
+          - Steadiness and Cohesiveness: measures/steadiness-cohesiveness.md
+          - Distance Consistency: measures/distance-consistency.md
+          - Internal Validation Measure: measures/internal-validation-measure.md
+          - Clustering and External Validation: measures/clustering-and-external-validation-measure.md
+          - Label Trustworthiness and Continuity: measures/label-trustworthiness-and-continuity.md
+          - Class Angular Distortion Index: measures/class-angular-distortion-index.md
+      - Global measures:
+          - Normalized Stress: measures/stress.md
+          - Non-Metric Stress: measures/non-metric-stress.md
+          - Scale-Normalized Stress: measures/scale-normalized-stress.md
+          - Kullback–Leibler Divergence: measures/kl-divergence.md
+          - Distance-to-Measure: measures/distance-to-measure.md
+          - Topographic Product: measures/topographic-product.md
+          - Pearson Correlation: measures/pearson-r.md
+          - Spearman Rank Correlation: measures/spearman-rho.md
+      - Gap-based regional measure:
+          - Gap Index: measures/gap-index.md
   - Correctness:
       - Verification status: correctness/index.md
   - API reference:

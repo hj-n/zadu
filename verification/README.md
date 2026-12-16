@@ -1,52 +1,68 @@
-# Reproducing the T&C checks
+# Reproducing measure checks
 
-Run these commands from the root of a ZADU source checkout with Python 3.10
-or later. The reference calculation uses the standard library. Comparing it
-with the two public entry points requires the local ZADU installation.
+From the repository root with Python 3.10 or later, install the checkout
+and select one measure by alias or full ID, or run the entire registry.
 
 ```bash
 python -m pip install -e .
-python -m verification.tnc
+python -m verification --metric mrre
+python -m verification --metric mean_relative_rank_error
+python -m verification --all
 ```
 
-The command prints JSON and exits unsuccessfully if the exact targets or
-any library comparisons fail. It leaves the tracked report unchanged.
-To run the regression tests, install `.[dev]` and run
-`python -m pytest -q verification/test_tnc.py`.
+Each command prints JSON and exits unsuccessfully on a failed comparison.
+Ordinary runs leave tracked files unchanged. To refresh the [status page](../docs/correctness/index.md)
+and [recorded results](results/) from a reviewed revision, run
+`python -m verification --all --record`. This writes results after every measure passes.
+The original `python -m verification.tnc --record` command refreshes only
+the T&C row and its files, keeping all other recorded results. To test the guides and check the recorded evidence,
+install `.[dev]` and run `python -m pytest -q verification`.
 
-## Reading the evidence
+## Reading a result
 
-- The [measure guide](../docs/measures/trustworthiness-continuity.md) explains
-  the rank penalties. The [specification](metrics/trustworthiness_continuity.json)
-  records the source locations, domain, paths and tolerance.
-- The [fixtures](fixtures/trustworthiness_continuity.json) store small
-  integer coordinates. The two exact global targets are ordered as
-  trustworthiness, then continuity. Row indices start at zero and ranks at one.
-- The [reference](tnc.py) sorts squared distances without using ZADU's
-  neighbor or rank helpers. It sums the largest possible rank excesses to
-  obtain the row divisor and computes both directions with rational arithmetic.
-- The [recorded run](results/tnc.json) lists the measured error for each
-  input and path. The [status table](results/tnc.md) is generated from that run.
-  To refresh both files after reviewing a change, run
-  `python -m verification.tnc --record` from the revision being evaluated.
+1. Open a [measure guide](../docs/measures/index.md) to identify the
+   formula, parameters and output keys. The [specifications](metrics/) use
+   full metric IDs. They list source locations, the released API, comparison
+   tolerances and exclusions.
+2. Follow the `fixtures` field to the [inputs](fixtures/). Most cases refer
+   to small, fixed arrays in [datasets.json](fixtures/datasets.json).
+   [T&C](fixtures/trustworthiness_continuity.json) stores coordinates and
+   rational targets together.
+3. The [reference calculations](reference/) use the coordinates, labels and
+   case parameters without importing the ZADU implementation. The
+   [adapter](checks.py) calls each standalone function and the NumPy runner,
+   comparing keys, shapes, scalar scores and all available pointwise entries.
+   [T&C](tnc.py) uses a dedicated fraction-based reference and adapter.
+4. The [results](results/) use short aliases. Each comparison records the
+   case, path, target, observed scores and maximum absolute error. A check
+   covers all outputs from one call. The Gap Index report also gives
+   separate regional errors and tolerances.
 
-## Scope of the two profiles
+## Scope
 
-**Released** fixtures exercise the standalone function and `ZADU` with
-`k < n / 2`. Each check covers scalar values, keys, shapes and every
-pointwise result. Ties use ascending row index after removing the anchor.
+**Released** cases exercise the installed checkout. The tests use float64
+and absolute tolerances. The fixtures cover selected parameter combinations
+and small inputs. Exhaustive routines such as isotonic partition enumeration
+and chance correction for adjusted mutual information are deliberately
+limited to tiny examples.
 
-**Reference only** fixtures exercise the 2.0 design independently. These
-are mathematical checks, outside the released API counts. They include
-`k = n / 2` and `k = n - 2`. At larger neighborhood sizes only
-`min(k, n - 1 - k)` neighbors can be replaced. The largest possible
-row penalty is the sum of that many largest rank excesses.
+For external validation the target partition is supplied with the fixture.
+For Steadiness and Cohesiveness the adapter records the sampled row IDs and
+partition assignments during each run. The reference recalculates similarities,
+group distances, penalties and local scores conditional on these observations.
+The partition count is recorded per case. Sampler and clustering correctness
+are outside this comparison. Targets can depend on the installed dependencies.
 
-For the expected tie rule, enumerate all permutations of the other row
-identities for each anchor. Use the same priority in both spaces, select
-the neighbors, then average the penalties. This preserves identical
-neighborhoods when both spaces contain coincident rows. Enumeration is
-restricted to at most seven rows because the number of orders is factorial.
+**Reference only** cases exercise selected mathematical choices for the
+2.0 design. They never enter either public API or the comparison counts.
+Each specification describes the broader design scope. Only the case IDs in
+`reference_only` were evaluated. Formal proof status is tracked separately.
 
-The verification tools live outside the runtime package. The report
-describes numerical examples. Formal proof status is tracked separately.
+For example, the T&C reference checks `k = n / 2` and `k = n - 2`.
+At most `min(k, n - 1 - k)` neighbors can be replaced. The largest possible
+row penalty sums that many largest rank excesses. The expected tie rule
+enumerates shared priorities of the other rows in both spaces for each
+anchor. This preserves identical neighborhoods even for coincident rows.
+The enumeration is limited to seven rows.
+
+The tools and fixtures live outside the runtime package.

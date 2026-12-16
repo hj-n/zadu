@@ -1,0 +1,173 @@
+{
+  "metric_id": "class_aware_trustworthiness_continuity",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference forms the gained and lost sets explicitly, filters by label and checks both local arrays as well as both means.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [
+    "tied_5",
+    "cloud_6"
+  ],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.4666666666666667,
+        "ca_continuity": 0.4666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.4666666666666667,
+        "ca_continuity": 0.4666666666666667
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.4666666666666667,
+        "ca_continuity": 0.4666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.4666666666666667,
+        "ca_continuity": 0.4666666666666667
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.8666666666666667,
+        "ca_continuity": 0.9333333333333333
+      },
+      "scores": {
+        "ca_trustworthiness": 0.8666666666666668,
+        "ca_continuity": 0.9333333333333333
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.8666666666666667,
+        "ca_continuity": 0.9333333333333333
+      },
+      "scores": {
+        "ca_trustworthiness": 0.8666666666666668,
+        "ca_continuity": 0.9333333333333333
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.7666666666666667,
+        "ca_continuity": 0.8666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.7666666666666666,
+        "ca_continuity": 0.8666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.7666666666666667,
+        "ca_continuity": 0.8666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.7666666666666666,
+        "ca_continuity": 0.8666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16
+    }
+  ],
+  "max_abs_error": 1.1102230246251565e-16
+}

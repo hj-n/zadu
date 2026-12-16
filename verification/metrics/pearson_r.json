@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "metric_id": "pearson_r",
+  "documentation": "docs/measures/pearson-r.md",
+  "sources": [
+    {
+      "work": "Karl Pearson (1896). VII. Mathematical contributions to the theory of evolution.—III. Regression, heredity, and panmixia",
+      "url": "https://doi.org/10.1098/rsta.1896.0007",
+      "location": "Section 4(b), pp. 264–265, product moments"
+    },
+    {
+      "work": "Xin Geng, De-Chuan Zhan, Zhi-Hua Zhou (2005). Supervised Nonlinear Dimensionality Reduction for Visualization and Classification",
+      "url": "https://doi.org/10.1109/TSMCB.2005.850151",
+      "location": "Section IV.A.1, equation (3), distance vectors"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Pearson correlation measures the linear association between original and projected pair lengths.",
+    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nCenter both vectors by subtracting their respective means to obtain a and b. Compute r = (a · b) / (‖a‖₂ ‖b‖₂). At least three rows and nonconstant pair distances in each space are required. Equal locations in distinct rows contribute their zero distance.\n\nUse [normalized Stress](stress.md) when the size of the distance errors matters. Use [Spearman correlation](spearman-rho.md) for monotone association.",
+    "interpretation": "pearson_r ranges from −1 to 1. A value near 1 indicates strong positive linear association. A value near zero indicates little linear association. The sign matters. A perfect positive correlation allows a shift and a positive rescaling of the distance vector."
+  },
+  "outputs": {
+    "global_keys": [
+      "pearson_r"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    }
+  },
+  "fixtures": "fixtures/pr.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference computes centered products of explicit pair lists. It includes coincident rows, uniform scaling and layouts with reordered pairs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

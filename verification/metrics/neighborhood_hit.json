@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "metric_id": "neighborhood_hit",
+  "documentation": "docs/measures/neighborhood-hit.md",
+  "sources": [
+    {
+      "work": "F.V. Paulovich, L.G. Nonato, R. Minghim, H. Levkowitz (2008). Least Square Projection: A Fast High-Precision Multidimensional Projection Technique and Its Application to Document Mapping",
+      "url": "https://doi.org/10.1109/TVCG.2007.70443",
+      "location": "Section 4.2, Figures 10 and 12"
+    },
+    {
+      "work": "Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques",
+      "url": "https://doi.org/10.1109/TVCG.2019.2944182",
+      "location": "Section 6.2 and Table 5"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Neighborhood Hit asks how often a point in the projection has the same class as a nearby point.",
+    "definition": "Let Yᵢ be the projected neighbors of row i and ℓᵢ its label. Count the rows j in Yᵢ with ℓⱼ = ℓᵢ and divide by k. Average the resulting fractions over all n rows, giving each observation equal weight.\n\nThe original distances play no role. For a preservation question, use [Trustworthiness and Continuity](trustworthiness-continuity.md) alongside this score.",
+    "interpretation": "neighborhood_hit is a fraction between 0 and 1. Higher values mean stronger local class agreement. A large majority class can give a high score even when the layout carries little class information. Compare layouts with the same labels and neighborhood size."
+  },
+  "outputs": {
+    "global_keys": [
+      "neighborhood_hit"
+    ],
+    "local_keys": [
+      "local_neighborhood_hit"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/nh.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference counts matching labels in independently sorted neighbor lists. The checks include coincident rows, partial agreement and the full list of other observations.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

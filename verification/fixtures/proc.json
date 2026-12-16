@@ -1,0 +1,44 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 2
+    },
+    "id": "permuted_1",
+    "expected": {
+      "procrustes": 1.55
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 4
+    },
+    "id": "cloud_2",
+    "expected": {
+      "procrustes": 0.4395817550009264
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 3
+    },
+    "id": "preserved_3",
+    "expected": {
+      "procrustes": 0.9999999999999999
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 3,
+      "matched": true
+    },
+    "profile": "reference_only",
+    "id": "cloud_4",
+    "expected": {
+      "procrustes": 0.18009902025868785
+    }
+  }
+]

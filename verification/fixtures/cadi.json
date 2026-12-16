@@ -1,0 +1,45 @@
+[
+  {
+    "dataset": "right_angle",
+    "params": {
+      "random_seed": 91
+    },
+    "id": "right_angle_1",
+    "expected": {
+      "class_angular_distortion_index": 0.2500000000000001
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "random_seed": 123,
+      "n_triplets": 120
+    },
+    "id": "cloud_2",
+    "expected": {
+      "class_angular_distortion_index": 0.12487229032587946
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "random_seed": 77,
+      "n_triplets": 64
+    },
+    "id": "tied_3",
+    "expected": {
+      "class_angular_distortion_index": 0.078125
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "exact": true
+    },
+    "profile": "reference_only",
+    "id": "permuted_4",
+    "expected": {
+      "class_angular_distortion_index": 0.3333333333333333
+    }
+  }
+]

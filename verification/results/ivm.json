@@ -1,0 +1,181 @@
+{
+  "metric_id": "internal_validation_measure",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier computes means, pair distances, scatters and worst rival ratios directly. It evaluates all three options on two labeled layouts without calling the library scoring functions.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Singular dispersion ratios"
+    ]
+  },
+  "reference_only": [
+    "cloud_7"
+  ],
+  "comparisons": [
+    {
+      "case": "cloud_1",
+      "path": "direct",
+      "expected": {
+        "silhouette": -0.26735633989985474
+      },
+      "scores": {
+        "silhouette": -0.2673563398998548
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "cloud_1",
+      "path": "runner",
+      "expected": {
+        "silhouette": -0.26735633989985474
+      },
+      "scores": {
+        "silhouette": -0.2673563398998548
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "two_pairs_2",
+      "path": "direct",
+      "expected": {
+        "silhouette": 0.2345263532763533
+      },
+      "scores": {
+        "silhouette": 0.2345263532763533
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_2",
+      "path": "runner",
+      "expected": {
+        "silhouette": 0.2345263532763533
+      },
+      "scores": {
+        "silhouette": 0.2345263532763533
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_3",
+      "path": "direct",
+      "expected": {
+        "davies_bouldin": 3.4413588082616906
+      },
+      "scores": {
+        "davies_bouldin": 3.441358808261691
+      },
+      "local_keys": [],
+      "max_abs_error": 4.440892098500626e-16
+    },
+    {
+      "case": "cloud_3",
+      "path": "runner",
+      "expected": {
+        "davies_bouldin": 3.4413588082616906
+      },
+      "scores": {
+        "davies_bouldin": 3.441358808261691
+      },
+      "local_keys": [],
+      "max_abs_error": 4.440892098500626e-16
+    },
+    {
+      "case": "two_pairs_4",
+      "path": "direct",
+      "expected": {
+        "davies_bouldin": 0.7843137254901962
+      },
+      "scores": {
+        "davies_bouldin": 0.7843137254901962
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_4",
+      "path": "runner",
+      "expected": {
+        "davies_bouldin": 0.7843137254901962
+      },
+      "scores": {
+        "davies_bouldin": 0.7843137254901962
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_5",
+      "path": "direct",
+      "expected": {
+        "calinski_harabasz": 0.40963855421686746
+      },
+      "scores": {
+        "calinski_harabasz": 0.40963855421686746
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_5",
+      "path": "runner",
+      "expected": {
+        "calinski_harabasz": 0.40963855421686746
+      },
+      "scores": {
+        "calinski_harabasz": 0.40963855421686746
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "two_pairs_6",
+      "path": "direct",
+      "expected": {
+        "calinski_harabasz": 4.982758620689655
+      },
+      "scores": {
+        "calinski_harabasz": 4.982758620689654
+      },
+      "local_keys": [],
+      "max_abs_error": 8.881784197001252e-16
+    },
+    {
+      "case": "two_pairs_6",
+      "path": "runner",
+      "expected": {
+        "calinski_harabasz": 4.982758620689655
+      },
+      "scores": {
+        "calinski_harabasz": 4.982758620689654
+      },
+      "local_keys": [],
+      "max_abs_error": 8.881784197001252e-16
+    }
+  ],
+  "max_abs_error": 8.881784197001252e-16
+}

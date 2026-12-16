@@ -1,0 +1,110 @@
+{
+  "metric_id": "steadiness_cohesiveness",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier observes the row IDs and partition labels from each sampled walk. It rebuilds weighted similarities, cluster distances, global scores and both local arrays with a separate calculation. Walk sampling and cluster fitting are shared inputs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Independent verification of walk sampling and clustering"
+    ]
+  },
+  "reference_only": [
+    "walk_3",
+    "paper_groups"
+  ],
+  "comparisons": [
+    {
+      "case": "walk_1",
+      "path": "direct",
+      "expected": {
+        "steadiness": 0.5941633617396863,
+        "cohesiveness": 0.4559738506586405
+      },
+      "scores": {
+        "steadiness": 0.5941633617396863,
+        "cohesiveness": 0.4559738506586405
+      },
+      "local_keys": [
+        "local_cohesiveness",
+        "local_steadiness"
+      ],
+      "max_abs_error": 2.220446049250313e-16,
+      "partitions": 16
+    },
+    {
+      "case": "walk_1",
+      "path": "runner",
+      "expected": {
+        "steadiness": 0.5941633617396863,
+        "cohesiveness": 0.4559738506586405
+      },
+      "scores": {
+        "steadiness": 0.5941633617396863,
+        "cohesiveness": 0.4559738506586405
+      },
+      "local_keys": [
+        "local_cohesiveness",
+        "local_steadiness"
+      ],
+      "max_abs_error": 2.220446049250313e-16,
+      "partitions": 16
+    },
+    {
+      "case": "walk_2",
+      "path": "direct",
+      "expected": {
+        "steadiness": 0.6938556069021814,
+        "cohesiveness": 0.43212508635108166
+      },
+      "scores": {
+        "steadiness": 0.6938556069021814,
+        "cohesiveness": 0.4321250863510817
+      },
+      "local_keys": [
+        "local_cohesiveness",
+        "local_steadiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16,
+      "partitions": 16
+    },
+    {
+      "case": "walk_2",
+      "path": "runner",
+      "expected": {
+        "steadiness": 0.6938556069021814,
+        "cohesiveness": 0.43212508635108166
+      },
+      "scores": {
+        "steadiness": 0.6938556069021814,
+        "cohesiveness": 0.4321250863510817
+      },
+      "local_keys": [
+        "local_cohesiveness",
+        "local_steadiness"
+      ],
+      "max_abs_error": 1.1102230246251565e-16,
+      "partitions": 16
+    }
+  ],
+  "max_abs_error": 2.220446049250313e-16
+}

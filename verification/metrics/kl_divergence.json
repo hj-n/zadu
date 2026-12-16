@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "metric_id": "kl_divergence",
+  "documentation": "docs/measures/kl-divergence.md",
+  "sources": [
+    {
+      "work": "S. Kullback, R. A. Leibler (1951). On Information and Sufficiency",
+      "url": "https://doi.org/10.1214/aoms/1177729694",
+      "location": "Equation (2.4), relative information"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, version 1",
+      "url": "https://arxiv.org/pdf/1906.00722v1#page=7",
+      "location": "Section 5.2, Definition 1, equations (10)–(11)"
+    },
+    {
+      "work": "Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders",
+      "url": "https://proceedings.mlr.press/v119/moor20a.html",
+      "location": "Section 5.1.3, p. 6"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, evaluation code",
+      "url": "https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236",
+      "location": "Kernel and probability vectors"
+    },
+    {
+      "work": "Geoffrey E. Hinton, Sam T. Roweis (2002). Stochastic Neighbor Embedding",
+      "url": "https://papers.nips.cc/paper_files/paper/2002/hash/6150ccc6069bea6b5716254057a194ef-Abstract.html",
+      "location": "Reference only, section 2, equations (1)–(4)"
+    },
+    {
+      "work": "Laurens van der Maaten, Geoffrey Hinton (2008). Visualizing Data using t-SNE",
+      "url": "https://www.jmlr.org/papers/v9/vandermaaten08a.html",
+      "location": "Reference only, sections 2–3"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Compare the relative concentration of observations in the input and the projection. Each probability belongs to a row, so no common coordinate grid is needed.",
+    "definition": "For each space, let D be the largest pair distance. At row i sum exp(−(dᵢⱼ / D)² / σ) over all j, including the row itself. Divide these sums by their total across rows. The resulting vectors p and q assign a share of the total mass to each original and projected observation, respectively.\n\nUse a positive sigma, default 0.1. Smaller values emphasize shorter distances. Each space needs a positive diameter. Resizing either layout uniformly preserves the mass vectors. Keep the same bandwidth and row correspondence across comparisons.\n\nCompute ∑ᵢ pᵢ log(pᵢ / qᵢ). Each self term contributes one to its row’s kernel sum, so every mass is positive. Two different shapes can have the same relative densities. Use [Distance-to-Measure](distance-to-measure.md) for a symmetric comparison of the same shares.",
+    "interpretation": "kl_divergence uses forward KL in natural log units. Lower is better, with zero for equal mass vectors. It can be large if a row with high original mass receives very little projected mass. Reversing the spaces can change the result."
+  },
+  "outputs": {
+    "global_keys": [
+      "kl_divergence"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Density is the default. Reference-only SNE sums conditional KL terms. t-SNE uses symmetric pair masses with a Student kernel. Perplexity controls the input entropy. Optional optimal scaling belongs to t-SNE only.",
+      "default_method": "density",
+      "methods": [
+        "density",
+        "sne",
+        "tsne"
+      ],
+      "default_perplexity": 30
+    }
+  },
+  "fixtures": "fixtures/kl_div.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference builds Gaussian sums from scalar distances, includes every diagonal term and computes the forward divergence. The fixtures cover multiple bandwidths, repeated locations and a uniform rescaling.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Global optimization of t-SNE scale",
+      "Optimizing the t-SNE scale"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

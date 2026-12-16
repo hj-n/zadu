@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "metric_id": "mean_relative_rank_error",
+  "documentation": "docs/measures/mean-relative-rank-error.md",
+  "sources": [
+    {
+      "work": "John A. Lee, Michel Verleysen (2007). Method comparisons",
+      "url": "https://doi.org/10.1007/978-0-387-39351-3_6",
+      "location": "Chapter 6, §6.3.1, p. 214, equations (6.3)–(6.5)"
+    },
+    {
+      "work": "John A. Lee, Michel Verleysen (2009). Quality assessment of dimensionality reduction: Rank-based criteria",
+      "url": "https://doi.org/10.1016/j.neucom.2008.12.017",
+      "location": "Section 3, co-ranking expressions in equations (10)–(11)"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Two projections can keep exactly the same neighbors yet disagree about which one is closest. MRRE assigns more weight to changes near the top of each list.",
+    "definition": "For each anchor, order the other *n* − 1 rows in each space. At position *r* of the selected list, let *s* be the same observation’s rank in the other space. Both ranks start at 1.\n\nThe row error is E = ∑<sub>r=1…k</sub> |s − r| / r. Its divisor is B = ∑<sub>r=1…k</sub> |n + 1 − 2r| / r. Average 1 − E/B over anchors. Selecting projected neighbors gives the false direction. Selecting original neighbors gives the missing direction.\n\nSwapping the first two neighbors adds 1 + 1/2 to the unscaled error. The same swap farther down the list costs less.",
+    "interpretation": "Both outputs are preservation scores. Higher is better, with 1 for perfect rank agreement. Use mrre_false to inspect the projected list and mrre_missing to inspect the original list. A neighbor contributes even when it appears in both lists."
+  },
+  "outputs": {
+    "global_keys": [
+      "mrre_false",
+      "mrre_missing"
+    ],
+    "local_keys": [
+      "local_mrre_false",
+      "local_mrre_missing"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/mrre.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference looks up row identities in sorted lists and sums rational rank ratios. It checks both directional means and their per-row values.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

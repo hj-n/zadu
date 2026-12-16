@@ -1,0 +1,34 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "spearman_rho": -0.25849213105659874
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "spearman_rho": 1.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "spearman_rho": 0.8972354465472707
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_4",
+    "expected": {
+      "spearman_rho": 0.5704056520984375
+    }
+  }
+]

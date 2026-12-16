@@ -1,0 +1,38 @@
+[
+  {
+    "dataset": "tilted",
+    "params": {},
+    "id": "tilted_1",
+    "expected": {
+      "gap_index": 0.144599562308801
+    }
+  },
+  {
+    "dataset": "affine",
+    "params": {},
+    "id": "affine_2",
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "dataset": "thin_share",
+    "params": {},
+    "id": "thin_share_3",
+    "expected": {
+      "gap_index": 3.749998125000469e-07
+    },
+    "deformation_atol": 1e-09
+  },
+  {
+    "dataset": "thin_share",
+    "params": {
+      "denominator_floor": 0.0
+    },
+    "profile": "reference_only",
+    "id": "thin_share_4",
+    "expected": {
+      "gap_index": 4.999997500000625e-07
+    }
+  }
+]

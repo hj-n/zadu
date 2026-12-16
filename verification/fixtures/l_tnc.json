@@ -1,0 +1,67 @@
+[
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_1",
+    "expected": {
+      "label_trustworthiness": 0.8333333333333334,
+      "label_continuity": 1
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {},
+    "id": "reverse_classes_2",
+    "expected": {
+      "label_trustworthiness": 1,
+      "label_continuity": 0.8333333333333334
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "dsc"
+    },
+    "id": "two_pairs_3",
+    "expected": {
+      "label_trustworthiness": 1,
+      "label_continuity": 1
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "ch_btw"
+    },
+    "seed": 27,
+    "id": "two_pairs_4",
+    "expected": {
+      "label_trustworthiness": 0.7658889697847187,
+      "label_continuity": 1
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "cvm": "ch_a"
+    },
+    "profile": "reference_only",
+    "id": "cloud_5",
+    "expected": {
+      "label_trustworthiness": 0.6497245934971563,
+      "label_continuity": 1
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "cvm": "strict"
+    },
+    "profile": "reference_only",
+    "id": "centroids_6",
+    "expected": {
+      "label_trustworthiness": 1,
+      "label_continuity": 1
+    }
+  }
+]

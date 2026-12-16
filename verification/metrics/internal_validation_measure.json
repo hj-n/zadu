@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "metric_id": "internal_validation_measure",
+  "documentation": "docs/measures/internal-validation-measure.md",
+  "sources": [
+    {
+      "work": "Peter J. Rousseeuw (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis",
+      "url": "https://doi.org/10.1016/0377-0427%2887%2990125-7",
+      "location": "Section 2, pp. 55–57 and p. 59"
+    },
+    {
+      "work": "T. Caliński, J Harabasz (1974). A dendrite method for cluster analysis",
+      "url": "https://doi.org/10.1080/03610927408827101",
+      "location": "Section 2, equations (1)–(2), pp. 8 and 10"
+    },
+    {
+      "work": "David L. Davies, Donald W. Bouldin (1979). A Cluster Separation Measure",
+      "url": "https://doi.org/10.1109/TPAMI.1979.4766909",
+      "location": "Definitions 4 and 5, p. 225"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Evaluate a fixed labeling in the projection. Choose a statistic according to whether you care about individual neighborhoods, overall dispersion or the most similar rival of each group.",
+    "definition": "| measure | What it compares | Direction |\n| --- | --- | --- |\n| silhouette | Within-class and nearest other-class mean distances | −1 to 1, higher is better |\n| calinski_harabasz | Between-class and within-class scatter | Nonnegative, higher is better |\n| davies_bouldin | Class radii relative to centroid separation | Nonnegative, lower is better |\n\n### Silhouette\n\nFor each point let a be the mean Euclidean distance to the other members of its own class and b the smallest mean distance to any other class. Average (b − a) / max(a, b) across rows. A singleton or a zero denominator contributes zero.\n\n### Caliński–Harabasz\n\nFor g classes and n rows, sum squared distances from points to their class centroids to get W. Sum squared distances from each class centroid to the grand mean, weighted by class size, to get B. The variance ratio is (B / (g − 1)) / (W / (n − g)). Interpret this ratio on inputs with positive within-class scatter.\n\n### Davies–Bouldin\n\nLet Sᵢ be the mean distance to centroid i within class i. For each class choose the largest (Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖₂ over other classes j, then average these maxima across classes. Use distinct centroids for a well-defined ratio. Each class gets equal weight.",
+    "interpretation": "The measure argument selects one output with the same name. The default is silhouette. Use at least two classes and fewer classes than observations."
+  },
+  "outputs": {
+    "global_keys": [
+      "silhouette",
+      "calinski_harabasz",
+      "davies_bouldin"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "DB defaults to p=2 for center distances and q=1 for the within-class power mean. Reject coincident centers for DB and zero within scatter for CH."
+    }
+  },
+  "fixtures": "fixtures/ivm.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier computes means, pair distances, scatters and worst rival ratios directly. It evaluates all three options on two labeled layouts without calling the library scoring functions.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Singular dispersion ratios"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

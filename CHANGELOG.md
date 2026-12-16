@@ -4,8 +4,8 @@
 
 ### Documentation
 
-- Document the Trustworthiness and Continuity formulas and add reproducible
-  checks for global and pointwise scores.
+- Document the formulas and sources for all 22 measures. Add reproducible
+  checks for standalone functions, the NumPy runner and supported pointwise scores.
 
 ## 0.5.4 — 2026-09-14
 

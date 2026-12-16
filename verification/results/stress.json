@@ -1,0 +1,154 @@
+{
+  "metric_id": "stress",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference enumerates pairs explicitly and sums squared residuals. The inputs include a change of units, a collapsed projection and a change of geometry.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "stress": 0.7423444408205697
+      },
+      "scores": {
+        "stress": 0.7423444408205697
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "stress": 0.7423444408205697
+      },
+      "scores": {
+        "stress": 0.7423444408205697
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "stress": 0.30151134457776363
+      },
+      "scores": {
+        "stress": 0.30151134457776363
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "stress": 0.30151134457776363
+      },
+      "scores": {
+        "stress": 0.30151134457776363
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "stress": 0.3653980549635939
+      },
+      "scores": {
+        "stress": 0.3653980549635939
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "stress": 0.3653980549635939
+      },
+      "scores": {
+        "stress": 0.3653980549635939
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "flat_5",
+      "path": "direct",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "flat_5",
+      "path": "runner",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 0.0
+}

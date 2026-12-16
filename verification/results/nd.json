@@ -1,0 +1,156 @@
+{
+  "metric_id": "neighbor_dissimilarity",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference uses Python sets to form the union graph and count common neighbors. It evaluates both signs of the change separately.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [
+    "cloud_6"
+  ],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 2.449489742783178
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.449489742783178
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 2.449489742783178
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.449489742783178
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 2.23606797749979
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.23606797749979
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 2.23606797749979
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.23606797749979
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_5",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_5",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 0.0
+}

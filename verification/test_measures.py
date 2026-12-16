@@ -1,0 +1,131 @@
+"""Registry coverage, recorded evidence, analytical checks and runnable examples."""
+
+import math
+import re
+
+import pytest
+from threadpoolctl import threadpool_limits
+
+from zadu.registry import METRICS
+
+from .checks import ROOT, compare_values, read, seeded
+from .reference import classes, neighbors, pairs
+from .report import STATUS, specification, status_page, verify
+
+DOCS = ROOT.parent / "docs"
+OTHER = [metric for metric in METRICS if metric.alias != "tnc"]
+
+
+def test_registry_coverage():
+    assert {p.stem for p in (ROOT / "metrics").glob("*.json")} == {
+        metric.id for metric in METRICS
+    }
+    assert {p.stem for p in (ROOT / "results").glob("*.json")} == {
+        metric.alias for metric in METRICS
+    }
+    reports = {m.alias: read(f"results/{m.alias}.json") for m in METRICS}
+    assert STATUS.read_text(encoding="utf-8") == status_page(reports)
+    index = (DOCS / "measures/index.md").read_text(encoding="utf-8")
+    for metric in METRICS:
+        spec = specification(metric)
+        guide = ROOT.parent / spec["documentation"]
+        assert guide.is_file() and f"]({guide.name})" in index
+        assert spec["sources"] and all(
+            item["url"].startswith("https://") and item["location"]
+            for item in spec["sources"]
+        )
+
+
+@pytest.mark.parametrize("metric", OTHER, ids=lambda m: m.alias)
+def test_public_comparisons_and_recorded_evidence(metric):
+    spec = specification(metric)
+    assert spec["metric_id"] == metric.id and spec["schema_version"] == 1
+    assert set(spec["profiles"]["released"]["paths"]) == {"direct", "runner"}
+    assert spec["comparison"]["relative_tolerance"] == 0
+    tol = spec["comparison"]["absolute_tolerance"]
+    cases = read(spec["fixtures"])
+    by_id = {c["id"]: c for c in cases}
+    assert len(by_id) == len(cases)
+    design = [c["id"] for c in cases if c.get("profile") == "reference_only"]
+    released = set(by_id) - set(design)
+    assert released
+    for report in (read(f"results/{metric.alias}.json"), verify(metric)):
+        assert report["metric_id"] == metric.id
+        assert report["comparison"] == spec["comparison"]
+        assert report["review"] == spec["review"]
+        assert report["reference_only"] == design
+        checks = report["comparisons"]
+        assert sorted((c["case"], c["path"]) for c in checks) == sorted(
+            (key, path) for key in released for path in ("direct", "runner")
+        )
+        keys = set().union(*(c["scores"] for c in checks))
+        assert keys == set(spec["outputs"]["global_keys"])
+        assert bool(spec["outputs"]["local_keys"]) == metric.supports_local
+        assert report["max_abs_error"] == max(c["max_abs_error"] for c in checks)
+        for c in checks:
+            case = by_id[c["case"]]
+            assert 0 <= c["max_abs_error"] <= tol
+            assert c["local_keys"] == sorted(spec["outputs"]["local_keys"])
+            compare_values(c["scores"], c["expected"], tol)
+            if metric.alias == "snc":
+                assert c["partitions"] == 2 * case["params"]["iteration"]
+            else:
+                compare_values(c["expected"], case["expected"], tol)
+            if metric.alias == "gi" and c["path"] == "direct":
+                regions = c["regions"]
+                assert regions["deformation_atol"] == case.get("deformation_atol", tol)
+                assert regions["deformation_error"] <= regions["deformation_atol"]
+                assert max(regions["share_error"], regions["formula_error"]) <= tol
+
+
+def python_blocks(path):
+    return re.findall(
+        r"\x60{3}python\n(.*?)\n\x60{3}", path.read_text(encoding="utf-8"), re.S
+    )
+
+
+@pytest.fixture(scope="module")
+def quickstart():
+    path = DOCS / "getting-started/quickstart.md"
+    scope = {}
+    exec(compile(python_blocks(path)[0], str(path), "exec"), scope)
+    return {key: scope[key] for key in ("original", "projection", "labels", "ZADU")}
+
+
+@pytest.mark.parametrize("metric", METRICS, ids=lambda m: m.alias)
+def test_guide_example(metric, quickstart):
+    spec = specification(metric)
+    path = ROOT.parent / spec["documentation"]
+    blocks = python_blocks(path)
+    assert blocks
+    scope = quickstart.copy()
+    with seeded(0), threadpool_limits(limits=1):
+        for block in blocks:
+            exec(compile(block, str(path), "exec"), scope)
+    assert scope["specs"][0]["id"] == metric.alias
+    if metric.alias == "gi":
+        assert scope["result"].score == pytest.approx(scope["score"])
+    else:
+        keys = (
+            spec["outputs"] if metric.alias == "tnc" else spec["outputs"]["global_keys"]
+        )
+        assert scope["scores"] and set(scope["scores"]) <= set(keys)
+        assert all(math.isfinite(v) for v in scope["scores"].values())
+
+
+def test_distance_ranks_and_uniform_scaling():
+    assert pairs.midranks([3, 0, 3]) == [2.5, 1, 2.5]
+    x, y = [[0], [1], [4]], [[0], [2], [8]]
+    assert pairs.pairs("stress", x, y)[0]["stress"] == 1
+    assert pairs.pairs("sn_stress", x, y)[0]["scale_normalized_stress"] == 0
+    assert neighbors.ranks("lcmc", x, y, None, 2)[0]["lcmc"] == 0
+
+
+def test_coincident_centroids_and_shared_priorities():
+    x = [[-1], [1], [-2], [2]]
+    labels = [0, 0, 1, 1]
+    assert classes.dsc(x, labels, strict=True) == 0
+    assert classes.dsc(x, labels) == 0.5
+    y = [[0], [0], [1], [-1]]
+    scores, _ = neighbors.ranks("ca_tnc", y, y, labels, 1, tie_method="expected")
+    assert scores == {"ca_trustworthiness": 1, "ca_continuity": 1}

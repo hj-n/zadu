@@ -1,0 +1,42 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "stress": 0.7423444408205697
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "stress": 1.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "stress": 0.30151134457776363
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_4",
+    "expected": {
+      "stress": 0.3653980549635939
+    }
+  },
+  {
+    "dataset": "flat",
+    "params": {},
+    "id": "flat_5",
+    "expected": {
+      "stress": 1.0
+    }
+  }
+]

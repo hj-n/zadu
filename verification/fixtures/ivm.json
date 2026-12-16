@@ -1,0 +1,75 @@
+[
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "cloud_1",
+    "expected": {
+      "silhouette": -0.26735633989985474
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "two_pairs_2",
+    "expected": {
+      "silhouette": 0.2345263532763533
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "cloud_3",
+    "expected": {
+      "davies_bouldin": 3.4413588082616906
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "two_pairs_4",
+    "expected": {
+      "davies_bouldin": 0.7843137254901962
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "cloud_5",
+    "expected": {
+      "calinski_harabasz": 0.40963855421686746
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "two_pairs_6",
+    "expected": {
+      "calinski_harabasz": 4.982758620689655
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 1,
+      "q": 2
+    },
+    "profile": "reference_only",
+    "id": "cloud_7",
+    "expected": {
+      "davies_bouldin": 2.7676966146168858
+    }
+  }
+]

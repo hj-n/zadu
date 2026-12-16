@@ -1,0 +1,52 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_1",
+    "expected": {
+      "lcmc": -0.25
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_2",
+    "expected": {
+      "lcmc": 0.5
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2
+    },
+    "id": "tied_3",
+    "expected": {
+      "lcmc": 0.3
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "lcmc": 0.18333333333333332
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4
+    },
+    "id": "permuted_5",
+    "expected": {
+      "lcmc": 0.0
+    }
+  }
+]

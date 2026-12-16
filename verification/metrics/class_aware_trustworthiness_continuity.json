@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "metric_id": "class_aware_trustworthiness_continuity",
+  "documentation": "docs/measures/class-aware-trustworthiness-continuity.md",
+  "sources": [
+    {
+      "work": "Benoît Colange, Jaakko Peltonen, Michael Aupetit, Denys Dutykh, Sylvain Lespinats (2020). Steering Distortions to Preserve Classes and Neighbors in Supervised Dimensionality Reduction",
+      "url": "https://proceedings.neurips.cc/paper/2020/hash/99607461cdb9c26e2bd5f31b12dcf27a-Abstract.html",
+      "location": "Section 3.3, equations (4) and (5), pp. 4–5"
+    },
+    {
+      "work": "Jarkko Venna (2007). Dimensionality Reduction for Visual Exploration of Similarity Structures",
+      "url": "https://aaltodoc.aalto.fi/handle/123456789/2875",
+      "location": "Section 3.3, pp. 40–41, rank-penalty bounds"
+    },
+    {
+      "work": "Jarkko Venna, Samuel Kaski (2001). Neighborhood Preservation in Nonlinear Projection Methods: An Experimental Study",
+      "url": "https://doi.org/10.1007/3-540-44668-0_68",
+      "location": "Rank penalties, section 2, p. 487"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Class-aware T&C measures two changes in local class structure. One brings different classes together. The other separates members of the same class.",
+    "definition": "Construct the two top-k sets and ranks as in [T&C](trustworthiness-continuity.md#definition). Select neighbors across all classes before applying the label filters.\n\nFor each anchor, sum original rank minus k over gained neighbors with a different label. Separately sum projected rank minus k over lost neighbors with the same label. Convert each penalty P to a row score 1 − P/b, where b = k(2n − 3k − 1)/2. Average each direction over rows.\n\nThe class filter changes the summed terms. The divisor still uses the total number of rows.",
+    "interpretation": "ca_trustworthiness penalizes newly close neighbors from other classes. ca_continuity penalizes lost neighbors of the same class. Both range from 0 to 1, with 1 best. Neighbor changes outside these two categories carry no penalty. Use at least two classes."
+  },
+  "outputs": {
+    "global_keys": [
+      "ca_trustworthiness",
+      "ca_continuity"
+    ],
+    "local_keys": [
+      "local_ca_trustworthiness",
+      "local_ca_continuity"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Shared uniform priorities for tied ranks in both spaces and the full row bound for k through n−2. Index priority remains available.",
+      "ties": "expected"
+    }
+  },
+  "fixtures": "fixtures/ca_tnc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "The reference forms the gained and lost sets explicitly, filters by label and checks both local arrays as well as both means.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

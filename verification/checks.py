@@ -1,0 +1,181 @@
+"""One adapter for direct functions and the public NumPy runner."""
+
+import json
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+from threadpoolctl import threadpool_limits
+
+from zadu import ZADU, ExecutionConfig
+from zadu.registry import METRIC_BY_ALIAS
+
+from .reference import calculate
+
+ROOT = Path(__file__).resolve().parent
+
+
+def read(path):
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+
+
+DATA = read("fixtures/datasets.json")
+
+
+@contextmanager
+def seeded(seed):
+    if seed is None:
+        yield
+        return
+    state = np.random.get_state()
+    try:
+        np.random.seed(seed)
+        yield
+    finally:
+        np.random.set_state(state)
+
+
+@contextmanager
+def trace_walks(events):
+    """Observe partitions, without replacing the sampler, clustering or score."""
+    from zadu.measures.utils.snc_cpu import SNCCPU
+
+    clustering = SNCCPU._clustering
+
+    def capture(self, mode, indices, random_state=None):
+        labels = clustering(self, mode, indices, random_state)
+        events.append((mode, indices.tolist(), labels.tolist()))
+        return labels
+
+    with patch.object(SNCCPU, "_clustering", capture):
+        yield
+
+
+def execute(alias, case, path):
+    metric = METRIC_BY_ALIAS[alias]
+    data = DATA[case["dataset"]]
+    x, y = (
+        np.array(data[name], dtype=np.float64) for name in ("original", "projection")
+    )
+    label = np.array(data["labels"]) if metric.needs_label else None
+    params = case["params"]
+    events = []
+    if case.get("profile") == "reference_only":
+        raise ValueError("Reference-only parameters cannot enter the public API")
+    with (
+        seeded(case.get("seed")),
+        threadpool_limits(limits=1),
+        trace_walks(events) if alias == "snc" else nullcontext(),
+    ):
+        if path == "direct":
+            kwargs = {"emb": y, **params}
+            if "orig" in metric.inputs:
+                kwargs["orig"] = x
+            if label is not None:
+                kwargs["label"] = label
+            if metric.supports_local:
+                kwargs["return_local"] = True
+            result = metric.load().measure(**kwargs)
+            scores, points = result if metric.supports_local else (result, None)
+        elif path == "runner":
+            obj = ZADU(
+                [{"id": alias, "params": params}],
+                x,
+                return_local=True,
+                execution=ExecutionConfig(backend="numpy", dtype="float64"),
+            )
+            (scores,), (points,) = obj.measure(y, label=label)
+        else:
+            raise ValueError(path)
+    if metric.supports_local != (points is not None):
+        raise AssertionError("Unexpected local result")
+    if alias == "snc" and len(events) != 2 * params["iteration"]:
+        raise AssertionError("Incomplete partition trace")
+    return scores, points or {}, events
+
+
+def compare_values(observed, target, tol):
+    if set(observed) != set(target):
+        raise AssertionError((set(observed), set(target)))
+    errors = []
+    for key in target:
+        a, b = np.asarray(observed[key]), np.asarray(target[key], dtype=float)
+        if a.shape != b.shape or not np.isfinite(a).all() or not np.isfinite(b).all():
+            raise AssertionError(f"Invalid value or shape for {key}")
+        np.testing.assert_allclose(a, b, rtol=0, atol=tol, err_msg=key)
+        errors.append(float(np.max(np.abs(a - b))))
+    return max(errors, default=0.0)
+
+
+def check(alias, case, path, tol):
+    scores, local, events = execute(alias, case, path)
+    expected, rows = calculate(
+        alias,
+        DATA[case["dataset"]],
+        case["params"],
+        events=events,
+        seed=case.get("seed", 0),
+    )
+    if alias != "snc":
+        compare_values(expected, case["expected"], tol)
+    error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
+    record = {
+        "case": case["id"],
+        "path": path,
+        "expected": expected,
+        "scores": scores,
+        "local_keys": sorted(local),
+        "max_abs_error": error,
+    }
+    if events:
+        record["partitions"] = len(events)
+    return record
+
+
+def check_design(alias, case, tol):
+    events = case.get("events", ())
+    target, _ = calculate(alias, DATA[case["dataset"]], case["params"], events=events)
+    compare_values(target, case["expected"], tol)
+    return case["id"]
+
+
+def check_regions(case, tol):
+    from zadu.measures import gap_index
+
+    from .reference import gap
+
+    data = DATA[case["dataset"]]
+    x, y = data["original"], data["projection"]
+    faces = gap.empty_circles(y)
+    _, rows = gap.reference(x, y, faces, denominator_floor=1e-6)
+    result = gap_index.compute(np.array(x, float), np.array(y, float))
+    actual = {
+        tuple(sorted(face)): [p, q, d]
+        for face, p, q, d in zip(
+            result.triangles,
+            result.original_relative_areas,
+            result.embedded_relative_areas,
+            result.deformations,
+            strict=True,
+        )
+    }
+    if len(actual) != len(result.triangles):
+        raise AssertionError("Repeated region")
+    # Area shares and the deformation computed from those shares have separate
+    # error sources. A tiny denominator amplifies even a small share error.
+    shares = {key: pair[:2] for key, pair in actual.items()}
+    error = compare_values(shares, {key: pair[:2] for key, pair in rows.items()}, tol)
+    observed = {key: triple[2] for key, triple in actual.items()}
+    recomputed = {key: (q - p) / max(p, q, 1e-6) for key, (p, q) in shares.items()}
+    formula_error = compare_values(observed, recomputed, tol)
+    regional_tol = case.get("deformation_atol", tol)
+    independent = compare_values(
+        observed, {key: triple[2] for key, triple in rows.items()}, regional_tol
+    )
+    return {
+        "share_error": error,
+        "formula_error": formula_error,
+        "deformation_error": independent,
+        "deformation_atol": regional_tol,
+    }

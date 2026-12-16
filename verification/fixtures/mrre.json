@@ -1,0 +1,57 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_1",
+    "expected": {
+      "mrre_false": 0.45,
+      "mrre_missing": 0.55
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_2",
+    "expected": {
+      "mrre_false": 1.0,
+      "mrre_missing": 1.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2
+    },
+    "id": "tied_3",
+    "expected": {
+      "mrre_false": 0.76,
+      "mrre_missing": 0.76
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "mrre_false": 0.7692307692307693,
+      "mrre_missing": 0.7948717948717948
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4
+    },
+    "id": "permuted_5",
+    "expected": {
+      "mrre_false": 0.37272727272727274,
+      "mrre_missing": 0.403030303030303
+    }
+  }
+]

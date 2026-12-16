@@ -13,11 +13,16 @@ Scatterplots with the Gap Index*](https://arxiv.org/abs/2607.28324).
 
 ## Standard ZADU interface
 
-The examples use `original` and `projection` from the
-[quickstart](../getting-started/quickstart.md).
+Use a seeded Swiss roll with distinct rows. The projection uses the roll
+parameter and the height of each observation.
 
 ```python
+import numpy as np
+from sklearn.datasets import make_swiss_roll
 from zadu import ZADU
+
+original, t = make_swiss_roll(n_samples=150, random_state=42)
+projection = np.column_stack((t, original[:, 1]))
 
 specs = [{"id": "gi", "params": {"metric": "euclidean"}}]
 score = ZADU(specs, original).measure(projection)[0]["gap_index"]
@@ -47,6 +52,22 @@ distances = squareform(pdist(original))
 score = gap_index.gap_index(distances, projection, metric="precomputed")
 ```
 
+## Definition
+
+For each projected Delaunay triangle use the same three row IDs in the
+original space. Divide each area by the sum of the areas on its own side.
+Let p and q denote the original and projected shares and let w = max(p, q).
+
+The signed deformation in 0.5.4 is (q − p) / max(w, 10⁻⁶).
+Multiply its absolute value by w, sum over triangles and divide by the
+sum of w. This gives greater influence to gaps with a large share in
+either space. A shear of a plane can preserve all area shares while
+changing the shapes of the triangles.
+
+Use distinct projected coordinates in general position. Coincident points
+may be omitted from the triangulation. Four points on one empty circle
+can admit more than one diagonal.
+
 ## Regional details
 
 Use the direct `compute()` function to obtain the triangulation and its
@@ -71,6 +92,14 @@ one. The global score combines their absolute magnitudes with area weights.
 
 `measure()` returns the scalar score dictionary. `compute()` returns these
 regional arrays as well; `return_local=True` on the runner does not expose them.
+
+## Verification
+
+The [verification results](../correctness/index.md#measures) include
+independent empty-circle tests and area calculations using determinants.
+The checks cover the scalar and the row triples, area shares and signed
+deformations from `compute()`. See the [original equations (1)–(4)](https://arxiv.org/pdf/2607.28324v1#page=4)
+and the [Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/gap_index.py).
 
 ## Provenance
 

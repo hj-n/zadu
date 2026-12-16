@@ -1,0 +1,34 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "scale_normalized_stress": 0.7402736126324905
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "scale_normalized_stress": 0.24626658969819887
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_4",
+    "expected": {
+      "scale_normalized_stress": 0.3343485930312904
+    }
+  }
+]

@@ -186,8 +186,25 @@ if __name__ == "__main__":
     report = run()
     output = json.dumps(report, indent=2, allow_nan=False)
     if args.record:
+        from zadu.registry import METRICS
+
+        from .report import STATUS, status_page
+
         directory = ROOT / "results"
+        # Preserve the original single-measure recording command.
+        reports = {
+            m.alias: (
+                report
+                if m.alias == "tnc"
+                else json.loads(
+                    (directory / f"{m.alias}.json").read_text(encoding="utf-8")
+                )
+            )
+            for m in METRICS
+        }
+        page = status_page(reports)
         directory.mkdir(exist_ok=True)
         (directory / "tnc.json").write_text(output + "\n", encoding="utf-8")
         (directory / "tnc.md").write_text(summary(report), encoding="utf-8")
+        STATUS.write_text(page, encoding="utf-8")
     print(output)

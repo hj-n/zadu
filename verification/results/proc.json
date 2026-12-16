@@ -1,0 +1,109 @@
+{
+  "metric_id": "procrustes",
+  "zadu": "0.5.4",
+  "revision": "2d60c8661cfee7663228b465194f9a35dabd2394",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Output dimension greater than input dimension"
+    ]
+  },
+  "reference_only": [
+    "cloud_4"
+  ],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "procrustes": 1.55
+      },
+      "scores": {
+        "procrustes": 1.55
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "procrustes": 1.55
+      },
+      "scores": {
+        "procrustes": 1.55
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cloud_2",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.4395817550009264
+      },
+      "scores": {
+        "procrustes": 0.43958175500092644
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "cloud_2",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.4395817550009264
+      },
+      "scores": {
+        "procrustes": 0.43958175500092644
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "preserved_3",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.9999999999999999
+      },
+      "scores": {
+        "procrustes": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "preserved_3",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.9999999999999999
+      },
+      "scores": {
+        "procrustes": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    }
+  ],
+  "max_abs_error": 1.1102230246251565e-16
+}

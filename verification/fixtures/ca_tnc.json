@@ -1,0 +1,72 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_1",
+    "expected": {
+      "ca_trustworthiness": 0.4666666666666667,
+      "ca_continuity": 0.4666666666666667
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_2",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2
+    },
+    "id": "tied_3",
+    "expected": {
+      "ca_trustworthiness": 0.8666666666666667,
+      "ca_continuity": 0.9333333333333333
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "ca_trustworthiness": 0.7666666666666667,
+      "ca_continuity": 0.8666666666666667
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "tie_method": "expected"
+    },
+    "profile": "reference_only",
+    "id": "tied_5",
+    "expected": {
+      "ca_trustworthiness": 0.9333333333333333,
+      "ca_continuity": 0.9666666666666667
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 4,
+      "tie_method": "expected"
+    },
+    "profile": "reference_only",
+    "id": "cloud_6",
+    "expected": {
+      "ca_trustworthiness": 0.25,
+      "ca_continuity": 0.6666666666666666
+    }
+  }
+]

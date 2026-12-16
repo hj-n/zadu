@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "metric_id": "distance_to_measure",
+  "documentation": "docs/measures/distance-to-measure.md",
+  "sources": [
+    {
+      "work": "Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders",
+      "url": "https://proceedings.mlr.press/v119/moor20a.html",
+      "location": "Section 5.1.3, density evaluation"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, evaluation code",
+      "url": "https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236",
+      "location": "Sample masses and L1 comparison"
+    },
+    {
+      "work": "Hyeon Jeon, Hyung-Kwon Ko, Soohyun Lee, Jaemin Jo, Jinwook Seo (2022). Uniform Manifold Approximation with Two-phase Optimization",
+      "url": "https://doi.org/10.1109/VIS54862.2022.00025",
+      "location": "Section 4.1, distribution measures"
+    },
+    {
+      "work": "Frédéric Chazal, David Cohen-Steiner, Quentin Mérigot (2011). Geometric Inference for Probability Measures",
+      "url": "https://doi.org/10.1007/s10208-011-9098-0",
+      "location": "Reference only, definition 3.2, p. 739"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Use this score to measure how much density mass is redistributed among observations after projection.",
+    "definition": "For each space, let D be the largest pair distance. At row i sum exp(−(dᵢⱼ / D)² / σ) over all j, including the row itself. Divide these sums by their total across rows. The resulting vectors p and q assign a share of the total mass to each original and projected observation, respectively.\n\nUse a positive sigma, default 0.1. Smaller values emphasize shorter distances. Each space needs a positive diameter. Resizing either layout uniformly preserves the mass vectors. Keep the same bandwidth and row correspondence across comparisons.\n\nCompute ∑ᵢ |pᵢ − qᵢ|. An increase at one row is balanced by decreases elsewhere. Taking absolute values preserves both contributions. A score of zero establishes agreement of density shares. Use [Stress](stress.md) to evaluate the pair lengths themselves.",
+    "interpretation": "distance_to_measure returns the L1 distance between the original and projected sample-mass vectors. It is symmetric and lies between 0 and 2. Lower is better. Dividing by two gives the total variation distance between these vectors."
+  },
+  "outputs": {
+    "global_keys": [
+      "distance_to_measure"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "TopoAE density L1 by default. The Chazal reference integrates fractional empirical mass including self, divides pointwise distances by the space diameter and averages the absolute changes.",
+      "default_method": "topoae",
+      "methods": [
+        "topoae",
+        "chazal"
+      ]
+    }
+  },
+  "fixtures": "fixtures/dtm.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference constructs probabilities independently from pair distances and sums absolute changes. It exercises duplicate rows and changes of scale and bandwidth.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

@@ -10,53 +10,53 @@ property being measured, not a guarantee that the whole projection is faithful.
 `ca_tnc`, `l_tnc`, and `cadi` compare class-related structure between spaces.
 All seven require a label for each row.
 
+Open a measure name for its definition, parameters and sources. The
+[verification table](../correctness/index.md#measures) summarizes the checks.
+
 ## Local measures
 
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
-| [Trustworthiness & Continuity](trustworthiness-continuity.md)<br>[Venna & Kaski (2001)](https://doi.org/10.1007/3-540-44668-0_68) | `tnc` | `trustworthiness`, `continuity` | [0, 1]; 1 |
-| Mean Relative Rank Error<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | [0, 1]; 1 |
-| Local Continuity Meta-Criteria<br>[Chen & Buja (2009)](https://doi.org/10.1198/jasa.2009.0111) | `lcmc` | `lcmc` | [-k/(n-1), 1-k/(n-1)]; 1-k/(n-1) |
-| Neighborhood Hit<br>[Paulovich et al. (2008)](https://doi.org/10.1109/TVCG.2007.70443) | `nh` | `neighborhood_hit` | [0, 1]; 1 |
-| Neighbor Dissimilarity<br>[Fujiwara et al. (2023)](https://doi.org/10.1109/PacificVis56936.2023.00021) | `nd` | `neighbor_dissimilarity` | non-negative; 0 |
-| Class-Aware Trustworthiness & Continuity<br>[Colange et al. (2020)](https://proceedings.neurips.cc/paper/2020/hash/99607461cdb9c26e2bd5f31b12dcf27a-Abstract.html) | `ca_tnc` | `ca_trustworthiness`, `ca_continuity` | [0, 1]; 1 |
-| Procrustes Measure<br>[Goldberg & Ritov (2009)](https://doi.org/10.1007/s10994-009-5107-9) | `proc` | `procrustes` | non-negative; 0 |
+| [Trustworthiness and Continuity](trustworthiness-continuity.md)<br>[Venna & Kaski (2001)](https://doi.org/10.1007/3-540-44668-0_68) | `tnc` | `trustworthiness`, `continuity` | [0, 1]; 1 |
+| [Mean Relative Rank Error](mean-relative-rank-error.md)<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | [0, 1]; 1 |
+| [Local Continuity Meta-Criteria](local-continuity-meta-criteria.md)<br>[Chen & Buja (2009)](https://doi.org/10.1198/jasa.2009.0111) | `lcmc` | `lcmc` | [-k/(n-1), 1-k/(n-1)]; 1-k/(n-1) |
+| [Neighborhood Hit](neighborhood-hit.md)<br>[Paulovich et al. (2008)](https://doi.org/10.1109/TVCG.2007.70443) | `nh` | `neighborhood_hit` | [0, 1]; 1 |
+| [Neighbor Dissimilarity](neighbor-dissimilarity.md)<br>[Fujiwara et al. (2023)](https://doi.org/10.1109/PacificVis56936.2023.00021) | `nd` | `neighbor_dissimilarity` | non-negative; 0 |
+| [Class-Aware Trustworthiness and Continuity](class-aware-trustworthiness-continuity.md)<br>[Colange et al. (2020)](https://proceedings.neurips.cc/paper/2020/hash/99607461cdb9c26e2bd5f31b12dcf27a-Abstract.html) | `ca_tnc` | `ca_trustworthiness`, `ca_continuity` | [0, 1]; 1 |
+| [Procrustes](procrustes.md)<br>[Goldberg & Ritov (2009)](https://doi.org/10.1007/s10994-009-5107-9) | `proc` | `procrustes` | non-negative; 0 |
 
 ## Cluster-level measures
 
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
-| Steadiness & Cohesiveness<br>[Jeon et al. (2021)](https://doi.org/10.1109/TVCG.2021.3114833) | `snc` | `steadiness`, `cohesiveness` | [0, 1]; 1 |
-| Distance Consistency<br>[Sips et al. (2009)](https://doi.org/10.1111/j.1467-8659.2009.01467.x) | `dsc` | `distance_consistency` | [0, 1]; 1 |
-| Internal Validation Measure<br>[Silhouette](https://doi.org/10.1016/0377-0427%2887%2990125-7), [Calinski-Harabasz](https://doi.org/10.1080/03610927408827101), [Davies-Bouldin](https://doi.org/10.1109/TPAMI.1979.4766909) | `ivm` | selected measure name | depends on selection; depends on selection |
-| Clustering + External Validation<br>[Adjusted Rand](https://doi.org/10.1007/BF01908075), [AMI/NMI](https://www.jmlr.org/papers/v11/vinh10a.html), [V-measure](https://aclanthology.org/D07-1043/) | `c_evm` | `{clustering}_{measure}` | depends on selection; depends on selection |
-| Label Trustworthiness & Continuity[^label-tnc]<br>[Jeon et al. (2024)](https://doi.org/10.1109/TVCG.2023.3327187) | `l_tnc` | `label_trustworthiness`, `label_continuity` | [0, 1]; 1 |
-| Class Angular Distortion Index<br>[Gunaratne et al. (2026)](https://doi.org/10.1111/cgf.70465) | `cadi` | `class_angular_distortion_index` | [0, 1]; 0 |
-
-[^label-tnc]: ZADU uses its normalized DSC directly in label T&C; it does not
-    apply the paper's DSC rescaling step.
+| [Steadiness and Cohesiveness](steadiness-cohesiveness.md)<br>[Jeon et al. (2021)](https://doi.org/10.1109/TVCG.2021.3114833) | `snc` | `steadiness`, `cohesiveness` | sampled scores, target 1 |
+| [Distance Consistency](distance-consistency.md)<br>[Sips et al. (2009)](https://doi.org/10.1111/j.1467-8659.2009.01467.x) | `dsc` | `distance_consistency` | [0, 1]; 1 |
+| [Internal Validation Measure](internal-validation-measure.md)<br>[Silhouette](https://doi.org/10.1016/0377-0427%2887%2990125-7), [Calinski-Harabasz](https://doi.org/10.1080/03610927408827101), [Davies-Bouldin](https://doi.org/10.1109/TPAMI.1979.4766909) | `ivm` | selected measure name | depends on selection; depends on selection |
+| [Clustering and External Validation](clustering-and-external-validation-measure.md)<br>[Adjusted Rand](https://doi.org/10.1007/BF01908075), [AMI/NMI](https://www.jmlr.org/papers/v11/vinh10a.html), [V-measure](https://aclanthology.org/D07-1043/) | `c_evm` | `{clustering}_{measure}` | depends on selection; depends on selection |
+| [Label Trustworthiness and Continuity](label-trustworthiness-and-continuity.md)<br>[Jeon et al. (2024)](https://doi.org/10.1109/TVCG.2023.3327187) | `l_tnc` | `label_trustworthiness`, `label_continuity` | [0, 1]; 1 |
+| [Class Angular Distortion Index](class-angular-distortion-index.md)<br>[Gunaratne et al. (2026)](https://doi.org/10.1111/cgf.70465) | `cadi` | `class_angular_distortion_index` | [0, 1]; 0 |
 
 ## Global measures
 
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
-| Stress<br>[Kruskal (1964a)](https://doi.org/10.1007/BF02289565), [(1964b)](https://doi.org/10.1007/BF02289694) | `stress` | `stress` | non-negative; 0 |
-| Non-Metric Stress<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | non-negative; 0 |
-| Scale-Normalized Stress<br>[Smelser et al. (2024)](https://arxiv.org/abs/2408.07724) | `sn_stress` | `scale_normalized_stress` | non-negative; 0 |
-| Kullback-Leibler Divergence<br>[Hinton & Roweis (2002)](https://papers.nips.cc/paper/2276-stochastic-neighbor-embedding) | `kl_div` | `kl_divergence` | non-negative; 0 |
-| Distance-to-Measure<br>[Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | non-negative; 0 |
-| Topographic Product<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
-| Pearson correlation<br>[Pearson (1895)](https://doi.org/10.1098/rspl.1895.0041) | `pr` | `pearson_r` | [-1, 1]; 1 |
-| Spearman rank correlation<br>[Spearman (1904)](https://doi.org/10.2307/1412159) | `srho` | `spearman_rho` | [-1, 1]; 1 |
+| [Normalized Stress](stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `stress` | `stress` | non-negative; 0 |
+| [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | non-negative; 0 |
+| [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://arxiv.org/abs/2408.07724) | `sn_stress` | `scale_normalized_stress` | non-negative; 0 |
+| [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | non-negative; 0 |
+| [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `dtm` | `distance_to_measure` | non-negative; 0 |
+| [Topographic Product](topographic-product.md)<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
+| [Pearson Correlation](pearson-r.md)<br>[Pearson (1896)](https://doi.org/10.1098/rsta.1896.0007) | `pr` | `pearson_r` | [-1, 1]; 1 |
+| [Spearman Rank Correlation](spearman-rho.md)<br>[Spearman (1904)](https://doi.org/10.2307/1412159) | `srho` | `spearman_rho` | [-1, 1]; 1 |
 
-Pearson and Spearman use each unique off-diagonal distance once. Their distance
-vectors must have nonzero variance.
+Pearson and Spearman use each unordered pair of distinct rows once. Equal
+distances remain in the vectors. Both vectors must have nonzero variance.
 
 ## Gap-based regional measure
 
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
-| Gap Index[^gap]<br>[Ros et al. (2026)](https://arxiv.org/abs/2607.28324) | `gi` | `gap_index` | [0, 1]; 0 |
+| [Gap Index](gap-index.md)[^gap]<br>[Ros et al. (2026)](https://arxiv.org/abs/2607.28324) | `gi` | `gap_index` | [0, 1]; 0 |
 
 Gap Index measures distortion in empty triangular regions of a two-dimensional
 projection. See the [dedicated guide](gap-index.md) for regional output.
@@ -164,6 +164,5 @@ The local dictionaries use the keys below. Each value is an array of length `n`.
 | `ca_tnc` | `local_ca_trustworthiness`, `local_ca_continuity` |
 | `snc` | `local_steadiness`, `local_cohesiveness` |
 
-The primary references for the original 17 ZADU measures follow Table 1 of the
-[ZADU paper](https://doi.org/10.1109/VIS54172.2023.00048). Later additions link
-to the publications that introduced them.
+For the history of the original 17 measures, see Table 1 of the
+[ZADU paper](https://doi.org/10.1109/VIS54172.2023.00048).

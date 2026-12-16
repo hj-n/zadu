@@ -1,0 +1,42 @@
+[
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2
+    },
+    "id": "preserved_1",
+    "expected": {
+      "topographic_product": 0.0
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1
+    },
+    "id": "permuted_2",
+    "expected": {
+      "topographic_product": 0.2331172549845958
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4
+    },
+    "id": "permuted_3",
+    "expected": {
+      "topographic_product": 0.09116546404363261
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 3
+    },
+    "id": "cloud_4",
+    "expected": {
+      "topographic_product": -0.010668840752647239
+    }
+  }
+]
