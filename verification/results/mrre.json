@@ -1,7 +1,7 @@
 {
   "metric_id": "mean_relative_rank_error",
   "zadu": "0.5.4",
-  "revision": "cb509eb312258565f02acee3af8ecd32bc505f3f",
+  "revision": "87aa7df79daec70892a5be09e243fd8800c601d9",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
