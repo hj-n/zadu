@@ -16,8 +16,8 @@ To run the regression tests, install `.[dev]` and run
 
 ## Reading the evidence
 
-- The [measure guide](../docs/measures/trustworthiness-continuity.md) works
-  through a single input. The [specification](metrics/trustworthiness_continuity.json)
+- The [measure guide](../docs/measures/trustworthiness-continuity.md) explains
+  the rank penalties. The [specification](metrics/trustworthiness_continuity.json)
   records the source locations, domain, paths and tolerance.
 - The [fixtures](fixtures/trustworthiness_continuity.json) store small
   integer coordinates. The two exact global targets are ordered as

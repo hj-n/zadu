@@ -13,66 +13,30 @@ Both scores range from **0 to 1**. A score of 1 in both directions means
 that every row kept its set of `k` nearest neighbors. Distances and the order
 within each set can still change.
 
-## Try it on four observations
-
-Each row identifies the same observation in both arrays. The first row
-moves from having row 1 as its nearest neighbor to having row 3.
-Row numbers start at zero.
-
-```python
-import numpy as np
-from zadu import ZADU
-
-original = np.array([[0., 0.], [1., 0.], [3., 0.], [7., 0.]])
-projection = np.array([[0.], [3.], [7.], [1.]])
-
-specs = [{"id": "tnc", "params": {"k": 1}}]
-runner = ZADU(specs, original, return_local=True)
-scores, local = runner.measure(projection)
-
-print(scores[0])
-print(local[0]["local_trustworthiness"])
-print(local[0]["local_continuity"])
-```
-
-```text
-{'trustworthiness': 0.25, 'continuity': 0.5}
-[0. 0. 1. 0.]
-[0.5 0.5 1.  0. ]
-```
-
-For row 0, the new neighbor ranked third in the original data. Its penalty
-is 3 − 1 = 2. The lost neighbor ranks second in the projection. Its penalty
-is 2 − 1 = 1. This explains why the two scores can differ even though every
-gained neighbor replaces exactly one lost neighbor.
-
-| Row | Gained | Lost | Trustworthiness penalty | Continuity penalty |
-| --- | --- | --- | ---: | ---: |
-| 0 | 3 | 1 | 2 | 1 |
-| 1 | 3 | 0 | 2 | 1 |
-| 2 | — | — | 0 | 0 |
-| 3 | 0 | 2 | 2 | 2 |
-| **Total** | | | **6** | **4** |
-
-The largest penalty per row is 2. Over four rows the divisor is 8.
-Trustworthiness is **1 − 6/8 = 0.25** and continuity is **1 − 4/8 = 0.5**.
-
 ## Choosing a neighborhood
 
 - `k` is the number of neighbors per row. In ZADU 0.5.4, use an integer
   with `1 <= k < n / 2`. The default `k=20` requires at least 41 rows.
 - Use matching row order and finite two-dimensional arrays. The number of
-  features can differ between the arrays. The example uses Euclidean distance.
+  features can differ between the arrays. Distances are Euclidean by default.
 - Each row excludes itself. Other rows with the same coordinates remain
   eligible. Equal computed distances are ordered by ascending row index.
   Keep row order fixed when comparing projections with ties.
 - Compare projections at the same `k`. To study several scales, evaluate
   each projection at each chosen `k` and report the neighborhood sizes.
 
-With the default `return_local=False`, use
-`ZADU(specs, original).measure(projection)[0]` for the two global scores.
-With `return_local=True`, each [pointwise array](../guides/local-scores.md)
-has shape `(n,)` in input row order. Its mean gives the global score.
+Use the arrays from the [quickstart](../getting-started/quickstart.md) to compute both scores.
+
+```python
+from zadu import ZADU
+
+specs = [{"id": "tnc", "params": {"k": 10}}]
+scores = ZADU(specs, original).measure(projection)[0]
+```
+
+Set `return_local=True` on the runner to get
+[`local_trustworthiness` and `local_continuity`](../guides/local-scores.md).
+Each array has shape `(n,)` in row order. Its mean gives the global score.
 
 ## Definition
 
@@ -98,7 +62,7 @@ with them.
 ## Verification
 
 The [verification status](../correctness/index.md#trustworthiness-and-continuity)
-covers the example above, both output directions and both pointwise arrays.
+covers both global scores and both pointwise arrays.
 The [direct function](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/trustworthiness_continuity.py#L11)
 and the standard runner are checked separately.
 

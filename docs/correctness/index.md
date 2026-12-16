@@ -9,8 +9,8 @@ a specific implementation on concrete inputs.
 
 --8<-- "verification/results/tnc.md"
 
-The [worked example and references](../measures/trustworthiness-continuity.md)
-explain both rank penalties. The recorded run used the
+The [measure guide](../measures/trustworthiness-continuity.md)
+explains both rank penalties. The recorded run used the
 [0.5.4 implementation](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu)
 with Euclidean distances and float64 inputs.
 
