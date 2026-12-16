@@ -1,7 +1,7 @@
 {
   "metric_id": "label_trustworthiness_and_continuity",
   "zadu": "0.5.4",
-  "revision": "5887af02b78dc887168df151de22d8ede07c91ca",
+  "revision": "8e92fae4dbb619abc2680340405daae19a5a8712",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
