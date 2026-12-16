@@ -9,13 +9,12 @@ import pytest
 from zadu import ZADU, ExecutionConfig
 from zadu.measures import mean_relative_rank_error
 
+from .lean_common import implementation_error, positions
 from .lean_mrre import (
     EVIDENCE,
     FORMAL,
     exact_targets,
     exhaustive_max,
-    implementation_error,
-    positions,
     recorded_targets,
 )
 from .mrre_witness import witness

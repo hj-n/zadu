@@ -33,6 +33,14 @@ a negative score with the paper divisor. The verification-only 2.0 default
 uses the maximum possible error. Run `python -m verification.lean_mrre`
 to rebuild and check [the exact results](lean/MRRE/evidence.json).
 
+## LCMC proofs
+
+The [LCMC project](lean/LCMC/README.md) proves four properties for every
+valid neighborhood size. Run `python -m verification.lean_lcmc` to audit
+the proofs and compare the [exact scores](lean/LCMC/evidence.json) with
+both released paths. The cases include forced overlap, the full
+neighborhood and a distance tie at the cutoff.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

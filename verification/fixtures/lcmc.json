@@ -48,5 +48,65 @@
     "expected": {
       "lcmc": 0.0
     }
+  },
+  {
+    "dataset": "only_neighbor",
+    "params": {
+      "k": 1
+    },
+    "id": "only_neighbor",
+    "expected": {
+      "lcmc": 0.0
+    }
+  },
+  {
+    "dataset": "disjoint",
+    "params": {
+      "k": 1
+    },
+    "id": "disjoint",
+    "expected": {
+      "lcmc": -0.5
+    }
+  },
+  {
+    "dataset": "forced_overlap",
+    "params": {
+      "k": 2
+    },
+    "id": "forced_overlap",
+    "expected": {
+      "lcmc": -0.16666666666666666
+    }
+  },
+  {
+    "dataset": "cutoff_abc",
+    "params": {
+      "k": 1
+    },
+    "id": "cutoff_abc",
+    "expected": {
+      "lcmc": 0.16666666666666666
+    }
+  },
+  {
+    "dataset": "cutoff_acb",
+    "params": {
+      "k": 1
+    },
+    "id": "cutoff_acb",
+    "expected": {
+      "lcmc": -0.16666666666666666
+    }
+  },
+  {
+    "dataset": "within_top",
+    "params": {
+      "k": 2
+    },
+    "id": "within_top",
+    "expected": {
+      "lcmc": 0.6
+    }
   }
 ]

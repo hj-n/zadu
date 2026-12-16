@@ -1,7 +1,7 @@
 {
   "metric_id": "trustworthiness_continuity",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "220b1e255a584387f86c2f346821c6bc08958a6fea8aa6c90bb07b3fa9b263bf",
+  "source_sha256": "4f77612af1ef31107ab6358884c82777ee9bea4f1d16855e776d83e7fc941bd2",
   "theorems": {
     "P1": [
       "TNC.normalization"

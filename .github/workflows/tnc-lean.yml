@@ -1,4 +1,4 @@
-name: T&C and MRRE proofs
+name: T&C, MRRE and LCMC proofs
 
 on:
   pull_request:
@@ -7,6 +7,10 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_lcmc.py"
+      - "verification/test_lcmc.py"
+      - "verification/metrics/local_continuity_meta_criteria.json"
+      - "verification/fixtures/lcmc.json"
       - "verification/lean_mrre.py"
       - "verification/test_mrre.py"
       - "verification/mrre_witness.py"
@@ -50,8 +54,10 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_mrre
+      - name: Check LCMC proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_lcmc

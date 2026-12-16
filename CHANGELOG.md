@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Document the exact LCMC range for every neighborhood size and add Lean
+  proofs of the chance correction, bounds, maximum and invariances.
 - Correct the MRRE score range and include a reproducible negative score
   at the default neighborhood size. Add Lean proofs for the two MRRE
   normalization formulas in the verification project.

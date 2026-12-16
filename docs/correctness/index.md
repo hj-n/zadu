@@ -19,7 +19,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | --- | --- | --- | ---: | ---: | ---: |
 | [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 12 | 1.04e-16 | 1e-14 |
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
-| [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `not_run` | 10 | 2.78e-17 | 1e-14 |
+| [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
@@ -111,6 +111,19 @@ normalization is part of the 2.0 reference only.
 Run `python -m verification.lean_mrre` for the proofs and exact comparisons.
 The fixture is in `verification/mrre_witness.py` and the global score
 certificate is in `verification/lean/MRRE/Witness.lean`.
+
+## Local Continuity Meta-Criteria
+
+The [LCMC guide](../measures/local-continuity-meta-criteria.md#score-range)
+gives the exact range for each neighborhood size. Lean proves the zero
+baseline for uniform sampling, both bounds, the condition for reaching
+the maximum, and invariance under space exchange or reordering within
+unchanged neighbor sets. The proof allows `k = n − 1`.
+
+Run `python -m verification.lean_lcmc` to check the four properties
+and compare the exact rational scores with both Python entry points.
+See `verification/lean/LCMC/README.md` for the sampling model and the
+effect of ties at the cutoff.
 
 ## Reproduce the checks
 

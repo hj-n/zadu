@@ -3,7 +3,9 @@
 LCMC measures how much the original and projected neighborhoods overlap after
 accounting for the overlap expected by chance.
 
-Read `lcmc` relative to zero. A positive value means more shared neighbors than the random baseline. At a fixed `k` the best value is `1 - k / (n - 1)`. When `k = n - 1` every row sees every other row, so the score is always zero.
+A positive score means the two spaces share more neighbors than expected
+by chance. Negative values mean fewer shared neighbors. Report `k` with
+each score because both the baseline and the maximum depend on it.
 
 ## Usage
 
@@ -26,14 +28,37 @@ Let Xᵢ and Yᵢ contain the *k* nearest row IDs to anchor *i* before and after
 projection. The local score is |Xᵢ ∩ Yᵢ| / k − k / (n − 1). The global score is
 the mean over anchors.
 
-Each original neighbor has probability k / (n − 1) of appearing in an
-independently drawn uniform set of size k. Subtracting that fraction makes the
-baseline depend on neighborhood size. Report the chosen size with each score.
+Fix the original set and draw a uniform subset of size k from the other
+m = n − 1 rows, without replacement. Each original neighbor has probability
+k/m of being selected, giving k²/m shared neighbors in expectation.
+Subtracting k/m from the overlap fraction gives an expected score of zero
+under this sampling model.
+
+## Score range
+
+For both local and global scores, the exact bounds over rankings are
+
+```text
+max(0, 2k − m) / k − k / m  ≤  LCMC  ≤  1 − k / m
+```
+
+With only m candidates, the two sets must share at least 2k − m IDs
+whenever 2k exceeds m. For example, with four rows and k = 2, the two
+sets share at least one of the three candidates. The smallest possible
+score is then 1/2 − 2/3 = −1/6. Across all valid n and k the score
+never falls below −1/2. At k = m every score is zero.
+
+The global maximum occurs exactly when the two sets agree at every
+anchor. Swapping the two spaces or changing the order within each
+selected set preserves the score. A tie at the cutoff can change which
+rows are selected when the input rows are reordered.
 
 ## Verification
 
-Set intersections and rational arithmetic give an independent baseline for every
-row, including tied locations and the full-neighborhood limit.
+Lean proves the chance correction, bounds, maximum and invariances.
+The [proofs and exact results](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/LCMC)
+include a cutoff tie example. The numerical checks compare every
+pointwise and global result with an exact fraction.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/lcmc.json` in the source checkout

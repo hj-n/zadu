@@ -12,3 +12,6 @@ name = "TNC"
 
 [[lean_lib]]
 name = "MRRE"
+
+[[lean_lib]]
+name = "LCMC"

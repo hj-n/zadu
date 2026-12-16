@@ -12,7 +12,7 @@
   "interpretation": {
     "purpose": "LCMC measures how much the original and projected neighborhoods overlap after accounting for the overlap expected by chance.",
     "definition": "Let Xᵢ and Yᵢ contain the *k* nearest row IDs to anchor *i* before and after projection. The local score is |Xᵢ ∩ Yᵢ| / k − k / (n − 1). The global score is the mean over anchors.\n\nEach original neighbor has probability k / (n − 1) of appearing in an independently drawn uniform set of size k. Subtracting that fraction makes the baseline depend on neighborhood size. Report the chosen size with each score.",
-    "interpretation": "Read lcmc relative to zero. A positive value means more shared neighbors than the random baseline. At a fixed k the best value is 1 - k / (n - 1). When k = n - 1 every row sees every other row, so the score is always zero."
+    "interpretation": "At fixed k, the sharp interval is [max(0, 2k − m) / k − k / m, 1 − k / m] with m = n − 1. Zero is the expected score under uniform sampling, and the only possible score at k = m."
   },
   "outputs": {
     "global_keys": [
@@ -45,7 +45,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "Set intersections and rational arithmetic give an independent baseline for every row, including tied locations and the full-neighborhood limit.",
+    "reference": "Lean computes exact rational local and global scores. An independent Python calculation checks the fractions and both endpoints using integer squared distances and sets of row IDs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -54,6 +54,34 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P4)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/LCMC",
+    "evidence": "lean/LCMC/evidence.json",
+    "domain": "1 <= k < n. Exclude the anchor and break distance ties by row index.",
+    "scope": "The chance model fixes the original neighbors and draws a uniform k-subset of the other rows. Bounds and equality conditions apply to rank rows. Reordering tied rows can change membership at the cutoff.",
+    "theorems": {
+      "P1": [
+        "LCMC.expected_overlap",
+        "LCMC.chance_zero",
+        "LCMC.global_chance_zero"
+      ],
+      "P2": [
+        "LCMC.local_bounds",
+        "LCMC.bounds",
+        "LCMC.endpoints",
+        "LCMC.floor_bound",
+        "LCMC.full"
+      ],
+      "P3": [
+        "LCMC.local_max_iff",
+        "LCMC.max_iff"
+      ],
+      "P4": [
+        "LCMC.symmetry",
+        "LCMC.membership_invariance"
+      ]
+    }
   }
 }

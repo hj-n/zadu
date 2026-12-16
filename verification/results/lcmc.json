@@ -1,7 +1,7 @@
 {
   "metric_id": "local_continuity_meta_criteria",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "8817010d95f44ac5eac9653f111b9e1409209e2f",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P4)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "Set intersections and rational arithmetic give an independent baseline for every row, including tied locations and the full-neighborhood limit.",
+    "reference": "Lean computes exact rational local and global scores. An independent Python calculation checks the fractions and both endpoints using integer squared distances and sets of row IDs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -97,7 +97,7 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "tied_3",
@@ -111,7 +111,7 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "cloud_4",
@@ -125,7 +125,7 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.7755575615628914e-17
+      "max_abs_error": 2.2204460492503132e-17
     },
     {
       "case": "cloud_4",
@@ -139,7 +139,7 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.7755575615628914e-17
+      "max_abs_error": 2.2204460492503132e-17
     },
     {
       "case": "permuted_5",
@@ -168,7 +168,175 @@
         "local_lcmc"
       ],
       "max_abs_error": 0.0
+    },
+    {
+      "case": "only_neighbor",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "only_neighbor",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "disjoint",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.5
+      },
+      "scores": {
+        "lcmc": -0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "disjoint",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.5
+      },
+      "scores": {
+        "lcmc": -0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "forced_overlap",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666663
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "forced_overlap",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666663
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "cutoff_abc",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.16666666666666666
+      },
+      "scores": {
+        "lcmc": 0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18
+    },
+    {
+      "case": "cutoff_abc",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.16666666666666666
+      },
+      "scores": {
+        "lcmc": 0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18
+    },
+    {
+      "case": "cutoff_acb",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18
+    },
+    {
+      "case": "cutoff_acb",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18
+    },
+    {
+      "case": "within_top",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.6
+      },
+      "scores": {
+        "lcmc": 0.6
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17
+    },
+    {
+      "case": "within_top",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.6
+      },
+      "scores": {
+        "lcmc": 0.6
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17
     }
   ],
-  "max_abs_error": 2.7755575615628914e-17
+  "max_abs_error": 3.700743415417188e-17
 }
