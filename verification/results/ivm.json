@@ -1,7 +1,7 @@
 {
   "metric_id": "internal_validation_measure",
   "zadu": "0.5.4",
-  "revision": "26d011e6448e3806132c8cb4540d3d2386979939",
+  "revision": "ce7ab68548869685ca8636d4f356560595b7a407",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
