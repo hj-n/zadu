@@ -53,7 +53,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The verifier computes means, pair distances, scatters and worst rival ratios directly. It evaluates all three options on two labeled layouts without calling the library scoring functions.",
+    "reference": "The reference computes all three statistics on two labeled layouts. Twelve additional Silhouette cases compare exact rational row scores and both attainable endpoints with Lean.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -63,6 +63,58 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (Silhouette only)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/IVM",
+    "evidence": "lean/IVM/evidence.json",
+    "domain": "N rows in a pseudometric space and K nonempty classes with 2 ≤ K < N. Singleton and zero-denominator scores are zero. Different rows may coincide.",
+    "scope": "Sharp lower and upper bounds on the sample mean Silhouette at fixed N and K, with both endpoints attained on the real line. Class sizes may vary. CH and DB retain numerical checks only.",
+    "theorems": {
+      "P1": [
+        "IVM.Data.mp",
+        "IVM.Data.other",
+        "IVM.Data.avg_nn",
+        "IVM.Data.a_nn",
+        "IVM.Data.rival",
+        "IVM.Data.b_le",
+        "IVM.Data.b_nn",
+        "IVM.Data.cost_bounds",
+        "IVM.Data.mass_nn",
+        "IVM.Data.single_mass",
+        "IVM.Data.low_cost",
+        "IVM.Data.total_eq",
+        "IVM.Data.radius_nn",
+        "IVM.Data.sum_a",
+        "IVM.Data.avg_sum",
+        "IVM.Data.within_sum",
+        "IVM.Data.a_le",
+        "IVM.Data.radius_le",
+        "IVM.Data.avg_triangle",
+        "IVM.Data.zero_radius",
+        "IVM.Data.mass_le_total",
+        "IVM.Data.two_le_total",
+        "IVM.Data.positive_radius",
+        "IVM.Data.support",
+        "IVM.Data.class_support",
+        "IVM.Data.ordinary",
+        "IVM.Data.one_single",
+        "IVM.Data.basic_lower",
+        "IVM.Data.forced_le",
+        "IVM.Data.single_bounds",
+        "IVM.Data.score_eq",
+        "IVM.Data.bounds",
+        "IVM.size_one",
+        "IVM.size_ge",
+        "IVM.initial",
+        "IVM.size_sum",
+        "IVM.constant_avg",
+        "IVM.separate_mass",
+        "IVM.upper_attained",
+        "IVM.mixed_mass",
+        "IVM.lower_attained",
+        "IVM.sharp"
+      ]
+    }
   }
 }

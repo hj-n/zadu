@@ -29,7 +29,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
-| [`ivm`](../measures/internal-validation-measure.md) | reviewed | `not_run` | 12 | 8.88e-16 | 1e-12 |
+| [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 36 | 8.88e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `not_run` | 4 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `not_run` | 8 | 4.16e-17 | 1e-12 |
@@ -222,6 +222,15 @@ have average ranks for tied distances and unique nearest neighbors.
 Lean proves that the global rank correlation approaches 1 while every
 nearest neighbor changes. Run `python -m verification.lean_srho` to audit
 the proof and compare eight inputs through both NumPy entry points.
+
+## Internal Validation Measure
+
+The [Silhouette bounds](../measures/internal-validation-measure.md#how-the-number-of-classes-limits-the-mean-silhouette)
+give the exact minimum and maximum of the sample mean for each valid
+row and class count. Lean proves the bounds and constructs both endpoints
+on a line. Run `python -m verification.lean_ivm` to audit the proof and
+check twelve endpoint layouts through both released paths. The table
+also counts the original numerical checks for all three IVM options.
 
 ## Reproduce the checks
 

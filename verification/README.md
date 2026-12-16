@@ -119,6 +119,15 @@ Run `python -m verification.lean_srho` to replay the [evidence](lean/SRho/eviden
 and `python -m pytest -q verification/test_srho.py` to check average
 ranks, signed comparisons and examples up to 300 observations.
 
+## Silhouette proof
+
+The [IVM project](lean/IVM/README.md) proves sharp bounds on the mean
+Silhouette at fixed row and class counts. It constructs both endpoints
+on a line. Run `python -m verification.lean_ivm` to replay the
+[evidence](lean/IVM/evidence.json) and `python -m pytest -q verification/test_ivm.py`
+to check both endpoints for all valid class counts up to 30 rows.
+The proof applies only to the Silhouette option.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

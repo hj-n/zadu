@@ -59,7 +59,7 @@ Lake reads [lean-toolchain](lean-toolchain) and [lake-manifest.json](lake-manife
 ```bash
 python -m pip install -e .
 cd verification/lean
-lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean)
+lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean)
 cd ../..
 python -m verification.lean_tnc
 ```

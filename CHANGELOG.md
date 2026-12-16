@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove the exact minimum and maximum mean Silhouette for fixed sample
+  and class counts. Include one-dimensional examples attaining both bounds.
 - Prove that Spearman correlation with average ranks can approach 1
   even when every nearest neighbor changes. Show examples up to 300 rows.
 - Prove that Pearson correlation of pair distances can approach 1 while

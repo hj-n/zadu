@@ -71,5 +71,137 @@
     "expected": {
       "davies_bouldin": 2.7676966146168858
     }
+  },
+  {
+    "dataset": "ivm_lower_3_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_3_2",
+    "expected": {
+      "silhouette": -0.3333333333333333
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_3_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_3_2",
+    "expected": {
+      "silhouette": 0.6666666666666666
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_2",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_2",
+    "expected": {
+      "silhouette": 1.0
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_3",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_3",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_3",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_3",
+    "expected": {
+      "silhouette": 1.0
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_6",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_6",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_6",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_6",
+    "expected": {
+      "silhouette": 0.8
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_7",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_7",
+    "expected": {
+      "silhouette": -0.6
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_7",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_7",
+    "expected": {
+      "silhouette": 0.6
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_9",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_9",
+    "expected": {
+      "silhouette": -0.2
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_9",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_9",
+    "expected": {
+      "silhouette": 0.2
+    },
+    "endpoint": "upper"
   }
 ]

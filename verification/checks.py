@@ -152,8 +152,10 @@ def check(alias, case, path, tol, *, exact=None):
         if exact is None:
             exact = recorded_targets()[case["id"]]
         error = score_error(scores["neighbor_dissimilarity"], exact, tol)
-    elif alias in {"mrre", "lcmc", "nh", "ca_tnc", "dsc"} or (
-        alias == "l_tnc" and case["params"].get("cvm", "dsc") == "dsc"
+    elif (
+        alias in {"mrre", "lcmc", "nh", "ca_tnc", "dsc"}
+        or (alias == "l_tnc" and case["params"].get("cvm", "dsc") == "dsc")
+        or (alias == "ivm" and "endpoint" in case)
     ):
         from .lean_common import implementation_error
 
@@ -163,6 +165,8 @@ def check(alias, case, path, tol, *, exact=None):
             from .lean_lcmc import recorded_targets
         elif alias == "l_tnc":
             from .lean_l_tnc import recorded_targets
+        elif alias == "ivm":
+            from .lean_ivm import recorded_targets
         elif alias == "dsc":
             from .lean_dsc import recorded_targets
         elif alias == "ca_tnc":
