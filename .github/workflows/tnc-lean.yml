@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman and Silhouette proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette and SNC proofs
 
 on:
   pull_request:
@@ -7,6 +7,11 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_snc.py"
+      - "verification/test_snc.py"
+      - "verification/metrics/steadiness_cohesiveness.json"
+      - "verification/fixtures/snc.json"
+      - "verification/reference/snc.py"
       - "verification/lean_ivm.py"
       - "verification/test_ivm.py"
       - "verification/metrics/internal_validation_measure.json"
@@ -95,7 +100,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -122,3 +127,5 @@ jobs:
         run: python -m verification.lean_srho
       - name: Check sharp Silhouette bounds and endpoint constructions
         run: python -m verification.lean_ivm
+      - name: Check SNC reference bounds and the observed-scale counterexample
+        run: python -m verification.lean_snc

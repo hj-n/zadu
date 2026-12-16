@@ -140,5 +140,173 @@
       "steadiness": 0.9437593984962406,
       "cohesiveness": 0.9137254901960784
     }
+  },
+  {
+    "id": "snc_five_paper",
+    "dataset": "snc_five",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "paper"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": -0.02932119426964788,
+      "cohesiveness": 1.0
+    }
+  },
+  {
+    "id": "snc_five_theoretical",
+    "dataset": "snc_five",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "theoretical"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.9360824742268041,
+      "cohesiveness": 1.0
+    }
+  },
+  {
+    "id": "snc_five_swapped_paper",
+    "dataset": "snc_five_swapped",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "paper"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 1.0,
+      "cohesiveness": -0.02932119426964788
+    }
+  },
+  {
+    "id": "snc_five_swapped_theoretical",
+    "dataset": "snc_five_swapped",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "theoretical"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 1.0,
+      "cohesiveness": 0.9360824742268041
+    }
   }
 ]

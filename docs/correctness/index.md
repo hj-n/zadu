@@ -31,7 +31,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 36 | 8.88e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
-| [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `not_run` | 4 | 2.22e-16 | 1e-12 |
+| [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `not_run` | 8 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `not_run` | 10 | 0 | 1e-12 |
@@ -231,6 +231,15 @@ row and class count. Lean proves the bounds and constructs both endpoints
 on a line. Run `python -m verification.lean_ivm` to audit the proof and
 check twelve endpoint layouts through both released paths. The table
 also counts the original numerical checks for all three IVM options.
+
+## Steadiness and Cohesiveness
+
+Lean verifies the [two reference scales](../measures/steadiness-cohesiveness.md#how-the-scale-affects-the-score)
+for global scores. Run `python -m verification.lean_snc` to check the bound
+and evaluate the five-point example with both input orders and scales.
+The four API checks in the table separately cover the released 0.5.4
+calculation on sampled partitions. The proof excludes walk sampling,
+cluster fitting and pointwise scores.
 
 ## Reproduce the checks
 

@@ -52,6 +52,28 @@ recorded incident losses. Their average need not equal the global score.
 Use the same settings across projections. Repeat across seeds to assess sampling
 variability.
 
+## How the scale affects the score
+
+A negative global score can occur when the largest pointwise distance change
+is used as the denominator. The group distance takes a reciprocal **after**
+averaging similarities. Its change can exceed every individual pointwise change.
+
+For example, the 2.0 reference calculation uses one-based ranks and compares
+the same two groups under both scales. With five points, k = 3 and α = 0.1,
+the group distance decreases by 620/1067.
+
+| Reference scale | Denominator | Steadiness |
+| --- | ---: | ---: |
+| Largest observed pointwise decrease | 35/62 | −219/7469 ≈ −0.0293 |
+| Theoretical maximum change | 100/11 | 454/485 ≈ 0.9361 |
+
+Swapping the spaces gives the same example for Cohesiveness. For any α > 0,
+similarities in [0, 1] imply that 1/(α(1 + α)) bounds every group distance
+change. Dividing by this theoretical maximum keeps both global scores in
+[0, 1] whenever each direction has positive total comparison weight.
+These scales are compared in the verification project. Version 0.5.4 uses
+the rank and aggregation conventions described above and has no scale selector.
+
 ## Verification
 
 The verifier observes the row IDs and partition labels from each sampled walk. It

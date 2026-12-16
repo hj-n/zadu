@@ -1,7 +1,7 @@
 {
   "metric_id": "steadiness_cohesiveness",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "6c44d2b01c9cc917ce5f3b459c3468bb071dc130",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P2, reference only)"
   },
   "comparison": {
     "backend": "numpy",
@@ -30,7 +30,11 @@
   },
   "reference_only": [
     "walk_3",
-    "paper_groups"
+    "paper_groups",
+    "snc_five_paper",
+    "snc_five_theoretical",
+    "snc_five_swapped_paper",
+    "snc_five_swapped_theoretical"
   ],
   "comparisons": [
     {

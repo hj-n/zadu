@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove that the theoretical SNC scale bounds both global reference scores.
+  Show how the observed pointwise scale can produce a negative score on five points.
 - Prove the exact minimum and maximum mean Silhouette for fixed sample
   and class counts. Include one-dimensional examples attaining both bounds.
 - Prove that Spearman correlation with average ranks can approach 1

@@ -128,6 +128,16 @@ on a line. Run `python -m verification.lean_ivm` to replay the
 to check both endpoints for all valid class counts up to 30 rows.
 The proof applies only to the Silhouette option.
 
+## Steadiness and Cohesiveness proofs
+
+The [SNC project](lean/SNC/README.md) bounds both global scores with the
+theoretical scale and constructs a negative example with the observed
+pointwise scale. Run `python -m verification.lean_snc` to audit the
+[evidence](lean/SNC/evidence.json) and `python -m pytest -q verification/test_snc.py`
+to check the fixed groups, reversed inputs and positive-weight domain.
+Both normalizers belong to the reference calculation. The released
+API checks separately replay the partitions sampled at runtime.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

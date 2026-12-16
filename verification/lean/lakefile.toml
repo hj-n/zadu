@@ -45,3 +45,6 @@ name = "SRho"
 
 [[lean_lib]]
 name = "IVM"
+
+[[lean_lib]]
+name = "SNC"

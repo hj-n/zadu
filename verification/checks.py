@@ -190,7 +190,7 @@ def check(alias, case, path, tol, *, exact=None):
     return record
 
 
-def check_design(alias, case, tol):
+def check_design(alias, case, tol, *, exact=None):
     events = case.get("events", ())
     target, _ = calculate(alias, DATA[case["dataset"]], case["params"], events=events)
     compare_values(target, case["expected"], tol)
@@ -203,6 +203,13 @@ def check_design(alias, case, tol):
         from .lean_dsc import recorded_targets
 
         implementation_error(target, {}, recorded_targets()[case["id"]], tol)
+    elif alias == "snc" and case["dataset"] in {"snc_five", "snc_five_swapped"}:
+        from .lean_common import implementation_error
+        from .lean_snc import recorded_targets
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        implementation_error(target, {}, exact, tol)
     return case["id"]
 
 

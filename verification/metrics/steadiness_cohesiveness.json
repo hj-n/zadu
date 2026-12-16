@@ -36,7 +36,7 @@
     },
     "reference_only": {
       "target": "2.0",
-      "scope": "Weight ranks from k through 1 and include all generated pairs. The default divides by the theoretical maximum 1/(alpha*(1+alpha)). The paper option uses the largest observed pointwise loss for each direction. Both fixtures specify the groups.",
+      "scope": "Weight ranks from k through 1 and include all generated pairs. The default divides by the theoretical maximum 1/(alpha*(1+alpha)). The paper option uses the largest observed pointwise loss for each direction. Each fixture fixes the sampled groups.",
       "ties": "index"
     }
   },
@@ -57,6 +57,30 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P2, reference only)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/SNC",
+    "evidence": "lean/SNC/evidence.json",
+    "domain": "Positive alpha, similarities in [0, 1] and positive total pair weight. A block lists all cross-group similarities for one comparison. Each direction may have its own sampled blocks.",
+    "scope": "Global scores under the two reference normalizers. A five-row example uses one-based ranks, a zero diagonal and fixed groups. Sampling, clustering, local scores and the released scoring policy are outside the proof.",
+    "theorems": {
+      "P1": [
+        "SNC.scale_eq",
+        "SNC.sum_bounds",
+        "SNC.avg_bounds",
+        "SNC.loss_bounds",
+        "SNC.total_bounds",
+        "SNC.bounded"
+      ],
+      "P2": [
+        "SNC.Witness.no_ties",
+        "SNC.Witness.peaks",
+        "SNC.Witness.point_maxima",
+        "SNC.Witness.cross",
+        "SNC.Witness.gap",
+        "SNC.Witness.negative"
+      ]
+    }
   }
 }
