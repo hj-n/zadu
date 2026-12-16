@@ -41,5 +41,138 @@
     "expected": {
       "distance_consistency": 0.6666666666666666
     }
+  },
+  {
+    "dataset": "dsc_binary",
+    "params": {},
+    "id": "dsc_binary_first_label",
+    "expected": {
+      "distance_consistency": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "dsc_binary",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_binary_strict",
+    "expected": {
+      "distance_consistency": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "dsc_unequal",
+    "params": {},
+    "id": "dsc_unequal_first_label",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_unequal",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_unequal_strict",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_before",
+    "params": {},
+    "id": "dsc_before_first_label",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_before",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_before_strict",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_after",
+    "params": {},
+    "id": "dsc_after_first_label",
+    "expected": {
+      "distance_consistency": 0
+    }
+  },
+  {
+    "dataset": "dsc_after",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_after_strict",
+    "expected": {
+      "distance_consistency": 0
+    }
+  },
+  {
+    "dataset": "dsc_tie",
+    "params": {},
+    "id": "dsc_tie_first_label",
+    "expected": {
+      "distance_consistency": 1
+    }
+  },
+  {
+    "dataset": "dsc_tie",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_tie_strict",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_renamed",
+    "params": {},
+    "id": "dsc_renamed_first_label",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_renamed",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_renamed_strict",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_coincident",
+    "params": {},
+    "id": "dsc_coincident_first_label",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_coincident",
+    "params": {
+      "strict": true
+    },
+    "profile": "reference_only",
+    "id": "dsc_coincident_strict",
+    "expected": {
+      "distance_consistency": 0
+    }
   }
 ]

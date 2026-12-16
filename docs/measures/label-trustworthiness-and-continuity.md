@@ -79,6 +79,10 @@ gains one unit of separation and A–C loses one. B–C stays unchanged,
 so LT and LC both equal 2/3. In 0.5.4 the first label wins centroid
 ties. The same coordinates then give 5/6 in both directions.
 
+A perfect pairwise result can coexist with a drop in overall DSC. In
+[this six-point example](distance-consistency.md#what-pairwise-scores-miss),
+each pair keeps its score of 1/2 while the all-class score falls to zero.
+
 ## Verification
 
 Lean proves the joint bounds under the stated pair-score assumption.

@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove the sharp two-class Distance Consistency bound. Show how preserving
+  every pair score can leave Label T&C perfect while overall DSC falls to zero.
 - Bound density KL using TopoAE DTM and show when their rankings differ.
   Prove the feasible perplexity range and give a six-point example with two
   local minima for the reference t-SNE scale objective.

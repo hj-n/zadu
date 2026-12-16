@@ -1,7 +1,7 @@
 {
   "metric_id": "local_continuity_meta_criteria",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "4630b60fc3e227c62f1f31beebc84a3ae67fec53db102bb86a855ea799d66098",
+  "source_sha256": "cbb78b0679c870e8820f127538283c5ce2aadd441dd82f7516b06e288fdbeedc",
   "theorems": {
     "P1": [
       "LCMC.expected_overlap",

@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_to_measure",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "5c5d01b5c3603c30582ef5368772b3634fd199900256dd4928d953be2fa2cb90",
+  "source_sha256": "6411382b7b8973a5bd7288f13158eb525f71721823e9a65b51c11eae3dc805f2",
   "theorems": {
     "P1": [
       "DTM.raw_bounds",

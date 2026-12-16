@@ -26,7 +26,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
-| [`dsc`](../measures/distance-consistency.md) | reviewed | `not_run` | 8 | 0 | 1e-14 |
+| [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `not_run` | 12 | 8.88e-16 | 1e-12 |
@@ -195,6 +195,17 @@ Run `python -m verification.lean_kl_div` to audit all three results,
 replay 12 geometry checks and compare seven density cases with both
 released paths. The scale example uses exact rational comparisons.
 The proofs leave numerical optimization outside their scope.
+
+## Distance Consistency
+
+The [DSC guide](../measures/distance-consistency.md#how-low-can-a-two-class-score-go)
+explains the sharp bound for two distinct centers. A second proof uses
+six points to show that preserving every pair score can still change
+the all-class score from 1/2 to 0.
+
+Run `python -m verification.lean_dsc` to audit both proofs and compare
+exact centers, successful rows and scores on 19 cases. Eleven of these
+use the released convention and run through both NumPy entry points.
 
 ## Reproduce the checks
 

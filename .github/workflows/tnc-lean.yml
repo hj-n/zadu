@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM and KL proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL and DSC proofs
 
 on:
   pull_request:
@@ -7,6 +7,10 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_dsc.py"
+      - "verification/test_dsc.py"
+      - "verification/metrics/distance_consistency.json"
+      - "verification/fixtures/dsc.json"
       - "verification/lean_kl_div.py"
       - "verification/test_kl_div.py"
       - "verification/metrics/kl_divergence.json"
@@ -79,7 +83,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -98,3 +102,5 @@ jobs:
         run: python -m verification.lean_dtm
       - name: Check KL bounds, perplexity feasibility and t-SNE scale minima
         run: python -m verification.lean_kl_div
+      - name: Check DSC bounds, pairwise preservation and centroid ties
+        run: python -m verification.lean_dsc

@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_consistency",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "8c3889994b423c6a782dddc60fa99cc56d9695fb",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,15 +12,15 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P2)"
   },
   "comparison": {
     "backend": "numpy",
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
-    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference builds centroids from grouped coordinates, computes each Euclidean distance and counts matching assignments. The fixtures exercise several class sizes and overlapping groups.",
+    "rationale": "Exact rational targets allow for rounding in the final floating-point division on these small integer layouts.",
+    "reference": "Lean and Python compare exact centroids, successful row IDs, all-class DSC and every pair score on integer inputs. Both released paths use the first sorted label on ties.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -28,7 +28,14 @@
     ]
   },
   "reference_only": [
-    "centroids_5"
+    "centroids_5",
+    "dsc_binary_strict",
+    "dsc_unequal_strict",
+    "dsc_before_strict",
+    "dsc_after_strict",
+    "dsc_tie_strict",
+    "dsc_renamed_strict",
+    "dsc_coincident_strict"
   ],
   "comparisons": [
     {
@@ -41,7 +48,7 @@
         "distance_consistency": 0.6
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 2.2204460492503132e-17
     },
     {
       "case": "permuted_1",
@@ -53,7 +60,7 @@
         "distance_consistency": 0.6
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 2.2204460492503132e-17
     },
     {
       "case": "reverse_classes_2",
@@ -113,7 +120,7 @@
         "distance_consistency": 0.6666666666666666
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 3.700743415417188e-17
     },
     {
       "case": "centroids_4",
@@ -125,8 +132,176 @@
         "distance_consistency": 0.6666666666666666
       },
       "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "dsc_binary_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.3333333333333333
+      },
+      "scores": {
+        "distance_consistency": 0.3333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "dsc_binary_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.3333333333333333
+      },
+      "scores": {
+        "distance_consistency": 0.3333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "dsc_unequal_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.5
+      },
+      "scores": {
+        "distance_consistency": 0.5
+      },
+      "local_keys": [],
       "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_unequal_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.5
+      },
+      "scores": {
+        "distance_consistency": 0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_before_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.5
+      },
+      "scores": {
+        "distance_consistency": 0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_before_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.5
+      },
+      "scores": {
+        "distance_consistency": 0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_after_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.0
+      },
+      "scores": {
+        "distance_consistency": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_after_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.0
+      },
+      "scores": {
+        "distance_consistency": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_tie_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 1.0
+      },
+      "scores": {
+        "distance_consistency": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_tie_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 1.0
+      },
+      "scores": {
+        "distance_consistency": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "dsc_renamed_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "scores": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "dsc_renamed_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "scores": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "dsc_coincident_first_label",
+      "path": "direct",
+      "expected": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "scores": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "dsc_coincident_first_label",
+      "path": "runner",
+      "expected": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "scores": {
+        "distance_consistency": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
     }
   ],
-  "max_abs_error": 0.0
+  "max_abs_error": 3.700743415417188e-17
 }

@@ -27,7 +27,68 @@ observations. Each row participates in its own centroid, including a singleton.
 This is an in-sample measure of centroid separation. Curved or multimodal classes
 can have nearby centers even when their members occupy distinct regions.
 
+## How low can a two-class score go?
+
+The strict test in Sips et al., Definition 4, requires the own center
+to be strictly closer than every rival. Equation (3) counts the fraction
+that fail. The 2.0 reference reports the complementary success fraction.
+The 0.5.4 convention gives a tied observation to the first sorted label.
+
+For two nonempty classes with **distinct centers** and N observations,
+the strict success fraction satisfies
+
+```text
+2/N ≤ DSC ≤ 1.
+```
+
+Each class has at least one observation closer to its own center.
+To see why, add up the squared distances to the rival center and subtract
+the sum of squared distances to the own center. The difference equals
+the class size times the squared distance between the centers. Since the
+difference is positive, at least one observation must contribute a
+positive term.
+
+The bound is attainable. Place one class at (−6, 1, 2) and the other
+at (−2, −1, 6) on a line. Their means are −1 and 1. Only −6 and 6 pass,
+so DSC is 2/6. With n points in each class, the minimum is 1/n, which
+can be arbitrarily small even without ties. If both centers coincide,
+strict DSC is zero.
+
+## What pairwise scores miss
+
+[Label T&C](label-trustworthiness-and-continuity.md) evaluates each
+class pair separately. The following six observations show why even
+perfect preservation of every pair score can leave the overall DSC
+much lower. Each class has the same center before and after projection.
+No observation has a distance tie.
+
+| Class | Input points | Projected points | Center in both spaces |
+| --- | --- | --- | --- |
+| A | (2, 3), (−2, −3) | (2, −2), (−2, 2) | (0, 0) |
+| B | (−2, 0), (6, 0) | (5, 6), (−1, −6) | (2, 0) |
+| C | (0, −2), (0, 6) | (6, 5), (−6, −1) | (0, 2) |
+
+For each input class, one point has its own center closest and the other
+has it farthest away. After projection, every point ranks its own center
+second. Each pair still has two successes out of four.
+
+| Classes considered | Input DSC | Projected DSC |
+| --- | ---: | ---: |
+| A and B | 1/2 | 1/2 |
+| A and C | 1/2 | 1/2 |
+| B and C | 1/2 | 1/2 |
+| **All three** | **1/2** | **0** |
+
+Both Label Trustworthiness and Label Continuity equal 1 because all
+three pair scores remain unchanged. The overall DSC counts only points
+that beat both rivals at once.
+
 ## Verification
+
+Lean proves the binary bound and its attainability for every pair of
+positive class sizes. It also checks the six coordinates, all pair
+scores, both overall scores and the two Label T&C values. See the
+[proofs and reproduction steps](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/DSC).
 
 The reference builds centroids from grouped coordinates, computes each Euclidean
 distance and counts matching assignments. The fixtures exercise several class

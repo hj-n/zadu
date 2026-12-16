@@ -40,8 +40,8 @@
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
-    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference builds centroids from grouped coordinates, computes each Euclidean distance and counts matching assignments. The fixtures exercise several class sizes and overlapping groups.",
+    "rationale": "Exact rational targets allow for rounding in the final floating-point division on these small integer layouts.",
+    "reference": "Lean and Python compare exact centroids, successful row IDs, all-class DSC and every pair score on integer inputs. Both released paths use the first sorted label on ties.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -50,6 +50,31 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/DSC",
+    "evidence": "lean/DSC/evidence.json",
+    "domain": "Arithmetic means including each query, squared Euclidean distances and strict nearest-own success. The binary bound requires two nonempty classes with distinct centers.",
+    "scope": "Sharp lower bound for arbitrary binary class sizes, balanced examples approaching zero, and an exact six-point counterexample for preservation of all pair scores. The first_label convention is checked on fixtures.",
+    "theorems": {
+      "P1": [
+        "DSC.margin_sum",
+        "DSC.one_hit",
+        "DSC.binary_bounds",
+        "DSC.extreme_center",
+        "DSC.extreme_hits",
+        "DSC.sharp",
+        "DSC.extreme_no_ties",
+        "DSC.balanced_small"
+      ],
+      "P2": [
+        "DSC.Witness.same_centers",
+        "DSC.Witness.no_ties",
+        "DSC.Witness.pair_scores",
+        "DSC.Witness.all_scores",
+        "DSC.Witness.reversal"
+      ]
+    }
   }
 }
