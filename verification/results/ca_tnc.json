@@ -1,7 +1,7 @@
 {
   "metric_id": "class_aware_trustworthiness_continuity",
   "zadu": "0.5.4",
-  "revision": "6d1815d4dda267098579c13bdc9b09cb5023c371",
+  "revision": "5f75cd8ef891e426241264824d17a2f9f4617a72",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
