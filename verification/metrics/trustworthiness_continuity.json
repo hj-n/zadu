@@ -61,8 +61,22 @@
     "rationale": "Small integer coordinates give exact squared-distance comparisons. The tolerance allows roundoff in scaling and averaging up to six row scores.",
     "out_of_scope": ["accelerators", "geodesic distances", "user-supplied ranks", "large inputs"]
   },
+  "formal_specification": {
+    "project": "verification/lean",
+    "evidence": "lean/evidence.json",
+    "domain": "1 <= k <= n-2. An anchor has rank zero. Distances take values in a linear order.",
+    "scope": "Properties of the exact T&C definition. Python execution is compared on finite fixtures.",
+    "theorems": {
+      "P1": ["TNC.normalization"],
+      "P2": ["TNC.boundedness"],
+      "P3": ["TNC.perfect", "TNC.perfect_both"],
+      "P4": ["TNC.duality"],
+      "P5": ["TNC.rank_invariance", "TNC.square_order"],
+      "P6": ["TNC.tie_handling", "TNC.mean_relabel"]
+    }
+  },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P6)"
   }
 }

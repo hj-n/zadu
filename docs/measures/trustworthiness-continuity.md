@@ -62,7 +62,10 @@ with them.
 ## Verification
 
 The [verification status](../correctness/index.md#trustworthiness-and-continuity)
-covers both global scores and both pointwise arrays.
+lists six properties proved in Lean and the numerical checks for both
+global scores and both pointwise arrays. The proofs include the extended
+neighborhood domain and the shared tie policy of the 2.0 design.
+The current API uses the smaller domain and row ID priority described above.
 The [direct function](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/trustworthiness_continuity.py#L11)
 and the standard runner are checked separately.
 

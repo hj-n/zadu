@@ -74,3 +74,45 @@ def test_released_neighborhood_domain(k):
         trustworthiness_continuity.measure(x, x, k=k)
     with pytest.raises(ValueError, match="k"):
         ZADU([{"id": "tnc", "params": {"k": k}}], x).measure(x)
+
+
+def test_lean_evidence():
+    from .lean_tnc import FORMAL, recorded_targets
+
+    assert list(FORMAL["theorems"]) == [f"P{i}" for i in range(1, 7)]
+    assert set(recorded_targets()) == {case["id"] for case in CASES}
+
+
+def test_reject_incomplete_proof_or_extra_axiom():
+    from .lean_tnc import audit
+
+    with pytest.raises(ValueError, match="inventory"):
+        audit("")
+    for name in ("sorryAx", "unprovedAssumption"):
+        with pytest.raises(ValueError, match="unexpected axioms"):
+            audit(f"'TNC.normalization' depends on axioms: [propext, {name}]")
+
+
+def test_wrong_local_target_is_detected():
+    from .lean_tnc import EVIDENCE, exact_targets
+
+    answers = json.loads(EVIDENCE.read_text(encoding="utf-8"))["cases"]
+    answers[0]["rows"][0][0] = "1/2"
+    with pytest.raises(ValueError, match="Exact reference disagreement"):
+        exact_targets(answers)
+
+
+def test_stale_lean_evidence(monkeypatch):
+    from . import lean_tnc
+
+    monkeypatch.setattr(lean_tnc, "source_hash", lambda: "changed")
+    with pytest.raises(ValueError, match="Stale Lean evidence"):
+        lean_tnc.recorded_targets()
+
+
+def test_binary64_against_exact_rational(monkeypatch):
+    # A binary64 rendering of 1/3 is distinct from the original fraction.
+    case = next(c for c in RELEASED if c["id"] == "two_neighbors")
+    monkeypatch.setitem(SPEC["comparison"], "absolute_tolerance", 0)
+    with pytest.raises(AssertionError, match="two_neighbors / direct"):
+        compare(case, "direct")

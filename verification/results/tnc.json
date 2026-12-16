@@ -1,12 +1,12 @@
 {
   "metric_id": "trustworthiness_continuity",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "5c166e5e3243f22aaf636da828c9089b88331c7f",
   "python": "3.12.13",
   "numpy": "2.5.5",
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P6)"
   },
   "comparison": {
     "backend": "numpy",
@@ -117,7 +117,7 @@
         "trustworthiness": 0.33333333333333337,
         "continuity": 0.5333333333333334
       },
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.0362081563168128e-16
     },
     {
       "case": "two_neighbors",
@@ -130,7 +130,7 @@
         "trustworthiness": 0.33333333333333337,
         "continuity": 0.5333333333333334
       },
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.0362081563168128e-16
     },
     {
       "case": "tied_cutoff",
@@ -185,5 +185,5 @@
       "max_abs_error": 0.0
     }
   ],
-  "max_abs_error": 1.1102230246251565e-16
+  "max_abs_error": 1.0362081563168128e-16
 }

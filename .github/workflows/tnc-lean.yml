@@ -1,0 +1,46 @@
+name: T&C proofs
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tnc-lean.yml"
+      - "verification/lean/**"
+      - "verification/lean_tnc.py"
+      - "verification/tnc.py"
+      - "verification/test_tnc.py"
+      - "verification/metrics/trustworthiness_continuity.json"
+      - "verification/fixtures/trustworthiness_continuity.json"
+      - "src/zadu/**"
+      - "pyproject.toml"
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tnc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ZADU
+        run: python -m pip install -e .
+      - name: Install elan
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz" | sha256sum --check
+          tar -xzf elan.tar.gz
+          ./elan-init -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned Mathlib dependencies
+        working-directory: verification/lean
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean)
+      - name: Check proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_tnc

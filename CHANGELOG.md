@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Add Lean proofs of six T&C properties and compare exact rational targets
+  with the global and pointwise results from both Python entry points.
 - Document the formulas and sources for all 22 measures. Add reproducible
   checks for standalone functions, the NumPy runner and supported pointwise scores.
 

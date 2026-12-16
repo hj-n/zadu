@@ -60,7 +60,7 @@ def expected(case):
     return tuple(map(mean, columns)), columns
 
 
-def compare(case, path):
+def compare(case, path, *, targets=None):
     """Compare every global and per-row value against the independent calculation."""
     import numpy as np
 
@@ -89,7 +89,11 @@ def compare(case, path):
     else:
         raise ValueError(f"Unknown execution path {path!r}")
 
-    target, columns = expected(case)
+    if targets is None:
+        from .lean_tnc import recorded_targets
+
+        targets = recorded_targets()[case["id"]]
+    target, columns = targets
     outputs = SPEC["outputs"]
     if set(scores) != set(outputs) or set(local) != set(outputs.values()):
         raise AssertionError("Unexpected T&C output keys")
@@ -100,20 +104,20 @@ def compare(case, path):
         local_key = outputs[key]
         for observed, exact in [(scores[key], value), (local[local_key], column)]:
             actual = np.asarray(observed)
-            wanted = np.asarray(exact, dtype=float)
-            if actual.shape != wanted.shape:
-                raise AssertionError(
-                    f"Expected shape {wanted.shape}, got {actual.shape}"
-                )
-            np.testing.assert_allclose(
-                actual,
-                wanted,
-                atol=config["absolute_tolerance"],
-                rtol=config["relative_tolerance"],
-                equal_nan=False,
-                err_msg=f"{case['id']} / {path} / {key}",
-            )
-            errors.append(float(np.max(np.abs(actual - wanted))))
+            wanted = np.asarray(exact, dtype=object)
+            if actual.shape != wanted.shape or not np.isfinite(actual).all():
+                raise AssertionError(f"Invalid value or shape for {key}")
+            # Preserve the returned binary64 value and the exact rational target.
+            for y, r in zip(actual.flat, wanted.flat, strict=True):
+                error = abs(Fraction.from_float(float(y)) - r)
+                limit = Fraction(str(config["absolute_tolerance"])) + Fraction(
+                    str(config["relative_tolerance"])
+                ) * abs(r)
+                if error > limit:
+                    raise AssertionError(
+                        f"{case['id']} / {path} / {key}: {error} > {limit}"
+                    )
+                errors.append(float(error))
     return {
         "case": case["id"],
         "path": path,
@@ -135,14 +139,14 @@ def run():
         raise RuntimeError(
             "Install this checkout in editable mode before recording results"
         )
+    from .lean_tnc import recorded_targets
+
+    targets = recorded_targets()
     checks = []
     for case in CASES:
-        values, _ = expected(case)
-        if values != tuple(map(Fraction, case["expected"])):
-            raise AssertionError(f"Unexpected reference scores for {case['id']}")
         if case["profile"] == "released":
             for path in SPEC["profiles"]["released"]["paths"]:
-                checks.append(compare(case, path))
+                checks.append(compare(case, path, targets=targets[case["id"]]))
     return {
         "metric_id": SPEC["metric_id"],
         "zadu": zadu.__version__,

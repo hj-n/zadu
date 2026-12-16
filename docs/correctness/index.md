@@ -17,7 +17,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 
 | Measure | Sources | Formal proof | Checks passed | Max absolute error | Tolerance |
 | --- | --- | --- | ---: | ---: | ---: |
-| [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `not_run` | 12 | 1.11e-16 | 1e-14 |
+| [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 12 | 1.04e-16 | 1e-14 |
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `not_run` | 10 | 2.22e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `not_run` | 10 | 2.78e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
@@ -70,10 +70,29 @@ definitions separately and contribute no checks to the table.
 ## Trustworthiness and Continuity
 
 The [T&C guide](../measures/trustworthiness-continuity.md) explains both
-rank penalties. Its reference orders integer squared distances and uses
-exact fractions for the penalties and means. The inputs cover a change of
-nearest neighbor, reversing the spaces, preserved neighborhoods, two
-neighbors, a tie at the cutoff and coincident rows.
+rank penalties. Lean proves six properties of the exact mathematical
+definition for `1 ≤ k ≤ n − 2`. The proof covers both normalization regimes.
+
+| Property | Result |
+| --- | --- |
+| P1. Normalization | The row divisor is positive, bounds every penalty and is attained by reversing the candidate ranks. |
+| P2. Boundedness | Both local and global scores lie in [0, 1]. |
+| P3. Perfect preservation | Either score equals 1 exactly when all top-k sets agree for every priority in use. |
+| P4. Directional duality | Exchanging spaces swaps the two scores by definition. |
+| P5. Rank invariance | Preserving the distance comparisons, including ties, preserves both scores. |
+| P6. Tie handling | Shared uniform priorities give permutation-invariant global scores, preserve identical spaces and agree with row ID priority without ties. |
+
+The 0.5.4 comparison uses row ID priority and `2k < n`. Six inputs cover
+a change of nearest neighbor, reversing the spaces, preservation, two
+neighbors, a cutoff tie and coincident rows. Four further inputs exercise
+the 2.0 reference only. Lean and a separate Python calculation agree exactly
+on all global and pointwise fractions. The table above measures the error
+of the returned binary64 values against those fractions.
+
+Run `python -m verification.lean_tnc` with elan installed to repeat the proofs
+and comparisons. See `verification/lean/README.md` in the checkout for the
+theorem inventory and setup. The Lean proofs concern the mathematical
+definition. The NumPy comparisons only cover the inputs tested.
 
 ## Reproduce the checks
 

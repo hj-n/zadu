@@ -1,0 +1,297 @@
+{
+  "metric_id": "trustworthiness_continuity",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "751bc3850ecdfd2f29fd277ec7a1d3c92cdb398a0913100b86129d441af48108",
+  "theorems": {
+    "P1": [
+      "TNC.normalization"
+    ],
+    "P2": [
+      "TNC.boundedness"
+    ],
+    "P3": [
+      "TNC.perfect",
+      "TNC.perfect_both"
+    ],
+    "P4": [
+      "TNC.duality"
+    ],
+    "P5": [
+      "TNC.rank_invariance",
+      "TNC.square_order"
+    ],
+    "P6": [
+      "TNC.tie_handling",
+      "TNC.mean_relabel"
+    ]
+  },
+  "dependencies": {
+    "TNC.normalization": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.boundedness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.perfect": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.perfect_both": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.duality": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.rank_invariance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.square_order": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.tie_handling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TNC.mean_relabel": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "direction",
+      "rows": [
+        [
+          "0",
+          "0",
+          "1",
+          "0"
+        ],
+        [
+          "1/2",
+          "1/2",
+          "1",
+          "0"
+        ]
+      ],
+      "scores": [
+        "1/4",
+        "1/2"
+      ]
+    },
+    {
+      "id": "reverse",
+      "rows": [
+        [
+          "1/2",
+          "1/2",
+          "1",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "1",
+          "0"
+        ]
+      ],
+      "scores": [
+        "1/2",
+        "1/4"
+      ]
+    },
+    {
+      "id": "same_order",
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "two_neighbors",
+      "rows": [
+        [
+          "1/3",
+          "1/3",
+          "1/3",
+          "2/3",
+          "0"
+        ],
+        [
+          "2/3",
+          "2/3",
+          "2/3",
+          "2/3",
+          "0"
+        ]
+      ],
+      "scores": [
+        "1/3",
+        "8/15"
+      ]
+    },
+    {
+      "id": "tied_cutoff",
+      "rows": [
+        [
+          "1",
+          "1",
+          "1/2",
+          "1/2"
+        ],
+        [
+          "1",
+          "1",
+          "1/2",
+          "0"
+        ]
+      ],
+      "scores": [
+        "3/4",
+        "5/8"
+      ]
+    },
+    {
+      "id": "coincident_rows",
+      "rows": [
+        [
+          "1",
+          "1/2",
+          "1/2",
+          "1/2"
+        ],
+        [
+          "1",
+          "1/2",
+          "1/2",
+          "0"
+        ]
+      ],
+      "scores": [
+        "5/8",
+        "1/2"
+      ]
+    },
+    {
+      "id": "shared_priorities",
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "expected_cutoff",
+      "rows": [
+        [
+          "5/6",
+          "1",
+          "2/3",
+          "2/3",
+          "1"
+        ],
+        [
+          "5/6",
+          "1",
+          "2/3",
+          "1/3",
+          "1"
+        ]
+      ],
+      "scores": [
+        "5/6",
+        "23/30"
+      ]
+    },
+    {
+      "id": "half",
+      "rows": [
+        [
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "scores": [
+        "0",
+        "0"
+      ]
+    },
+    {
+      "id": "largest_neighborhood",
+      "rows": [
+        [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "scores": [
+        "0",
+        "0"
+      ]
+    }
+  ]
+}

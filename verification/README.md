@@ -18,6 +18,13 @@ The original `python -m verification.tnc --record` command refreshes only
 the T&C row and its files, keeping all other recorded results. To test the guides and check the recorded evidence,
 install `.[dev]` and run `python -m pytest -q verification`.
 
+## T&C proofs
+
+The [Lean project](lean/README.md) proves six properties of T&C. Run
+`python -m verification.lean_tnc` to rebuild the proofs and compare the
+exact scores. Routine Python checks use the [recorded fractions](lean/evidence.json)
+and require no Lean installation.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the
@@ -32,7 +39,8 @@ install `.[dev]` and run `python -m pytest -q verification`.
    case parameters without importing the ZADU implementation. The
    [adapter](checks.py) calls each standalone function and the NumPy runner,
    comparing keys, shapes, scalar scores and all available pointwise entries.
-   [T&C](tnc.py) uses a dedicated fraction-based reference and adapter.
+   [T&C](tnc.py) checks the Lean targets against an independent fraction-based
+   calculation before comparing the public results.
 4. The [results](results/) use short aliases. Each comparison records the
    case, path, target, observed scores and maximum absolute error. A check
    covers all outputs from one call. The Gap Index report also gives
