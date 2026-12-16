@@ -1,7 +1,7 @@
 {
   "metric_id": "pearson_r",
   "zadu": "0.5.4",
-  "revision": "f3c22397019b1a0f8c8c3831418728ddac849c05",
+  "revision": "0d5889f835592b773540c1f6f50a225344ebb10f",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
