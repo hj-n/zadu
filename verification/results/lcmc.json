@@ -1,7 +1,7 @@
 {
   "metric_id": "local_continuity_meta_criteria",
   "zadu": "0.5.4",
-  "revision": "8817010d95f44ac5eac9653f111b9e1409209e2f",
+  "revision": "ab493cee4a7a266f0b7994615f3e57980ce14157",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
