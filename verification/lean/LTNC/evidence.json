@@ -1,7 +1,7 @@
 {
   "metric_id": "label_trustworthiness_and_continuity",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "24922b7b1d8a05c2ba9f9e16c334aebf76921178b2589c9e4f69c1195014a001",
+  "source_sha256": "ad0580195c707063c1466ef0448b7a3f5e0c6a96023edc6f4930e2245797ab6a",
   "theorems": {
     "P1": [
       "LTNC.pair_count",

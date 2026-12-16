@@ -58,5 +58,71 @@
     "expected": {
       "kl_divergence": 1.359452209071554
     }
+  },
+  {
+    "dataset": "kl_a",
+    "params": {
+      "sigma": 0.1
+    },
+    "id": "kl_a_density",
+    "expected": {
+      "kl_divergence": 0.058645046272982455
+    }
+  },
+  {
+    "dataset": "kl_b",
+    "params": {
+      "sigma": 0.1
+    },
+    "id": "kl_b_density",
+    "expected": {
+      "kl_divergence": 0.033210729435366355
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 0.1
+    },
+    "id": "dtm_tetrahedron_density",
+    "expected": {
+      "kl_divergence": 0.0
+    }
+  },
+  {
+    "dataset": "kl_square",
+    "params": {
+      "method": "sne",
+      "perplexity": 2
+    },
+    "profile": "reference_only",
+    "id": "kl_square_sne",
+    "expected": {
+      "kl_divergence": 2.6753904939932243
+    }
+  },
+  {
+    "dataset": "kl_square",
+    "params": {
+      "method": "tsne",
+      "perplexity": 3
+    },
+    "profile": "reference_only",
+    "id": "kl_square_tsne",
+    "expected": {
+      "kl_divergence": 0.017372000379671335
+    }
+  },
+  {
+    "dataset": "kl_scale",
+    "params": {
+      "method": "tsne",
+      "perplexity": 1.241527707383013
+    },
+    "profile": "reference_only",
+    "id": "kl_scale_tsne",
+    "expected": {
+      "kl_divergence": 1.4176485511784296
+    }
   }
 ]

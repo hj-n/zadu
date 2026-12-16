@@ -73,17 +73,53 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference builds Gaussian sums from scalar distances, includes every diagonal term and computes the forward divergence. The fixtures cover multiple bandwidths, repeated locations and a uniform rescaling.",
+    "reference": "Lean and Python compare exact squared distances and input tie counts. Rational intervals bound the density KL errors for both released paths. Reference-only cases include limiting rows and the six-point scale example.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
       "large datasets",
-      "Global optimization of t-SNE scale",
-      "Optimizing the t-SNE scale"
+      "Correctness of the numerical bandwidth solver or a global scale optimizer"
     ]
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P3)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/KL",
+    "evidence": "lean/KL/evidence.json",
+    "domain": "Density KL uses the same positive bandwidth and normalized squared distances as TopoAE. SNE and t-SNE input rows exclude the anchor. The t-SNE example varies a positive output scale.",
+    "scope": "Density KL bounds in nats, perplexity feasibility including limiting rows, and a six-point t-SNE objective with at least two local minima. The proof covers no numerical optimizer.",
+    "theorems": {
+      "P1": [
+        "KL.pinsker",
+        "KL.raw_upper",
+        "KL.density_bounds",
+        "KL.same_zero"
+      ],
+      "P2": [
+        "KL.soft_shift",
+        "KL.perp_strict",
+        "KL.at_zero",
+        "KL.soft_limit",
+        "KL.perp_limit",
+        "KL.common_target",
+        "KL.finite_interior",
+        "KL.unique_width"
+      ],
+      "P3": [
+        "KL.Scale.geometry",
+        "KL.Scale.input_row",
+        "KL.Scale.fitted",
+        "KL.Scale.interior_target",
+        "KL.Scale.joint_eq",
+        "KL.Scale.objective_continuous",
+        "KL.Scale.log_likelihood",
+        "KL.Scale.comparisons",
+        "KL.Scale.lift_likelihood",
+        "KL.Scale.barrier",
+        "KL.Scale.two_minima"
+      ]
+    }
   }
 }

@@ -25,7 +25,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
-| [`kl_div`](../measures/kl-divergence.md) | reviewed | `not_run` | 8 | 2.96e-16 | 1e-12 |
+| [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `not_run` | 8 | 0 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
@@ -183,6 +183,18 @@ Run `python -m verification.lean_dtm` to check the proofs and replay
 twelve inputs. The table counts sixteen released calls on eight inputs.
 Four Chazal inputs are reference only. The reported error bounds the
 distance to both ends of a rational interval containing the exact score.
+
+## Kullback–Leibler Divergence
+
+The [KL guide](../measures/kl-divergence.md#how-density-kl-relates-to-dtm)
+gives two bounds relating density KL to TopoAE DTM. The reference-only
+SNE and t-SNE results characterize feasible perplexities and exhibit
+a t-SNE scale objective with at least two local minima.
+
+Run `python -m verification.lean_kl_div` to audit all three results,
+replay 12 geometry checks and compare seven density cases with both
+released paths. The scale example uses exact rational comparisons.
+The proofs leave numerical optimization outside their scope.
 
 ## Reproduce the checks
 

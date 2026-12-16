@@ -4,6 +4,9 @@
 
 ### Documentation
 
+- Bound density KL using TopoAE DTM and show when their rankings differ.
+  Prove the feasible perplexity range and give a six-point example with two
+  local minima for the reference t-SNE scale objective.
 - Prove how bandwidth and mass bound the two DTM scores. Include a
   projection of a regular tetrahedron where the scores reach opposite
   extremes and explain which method is available in 0.5.4.

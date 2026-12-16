@@ -1,7 +1,7 @@
 {
   "metric_id": "class_aware_trustworthiness_continuity",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "98fcfd934f2753ff42e05c0686a89bd8918fc29e469d17679a032783efb79624",
+  "source_sha256": "bfb62464a5853d25e49365db18a8c4f0d6c89335daae5e0bc38676142cc1ed65",
   "theorems": {
     "P1": [
       "CATNC.split_penalty",

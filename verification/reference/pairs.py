@@ -100,8 +100,18 @@ def conditional(points, perplexity=None):
         if perplexity is None:
             rows.append(distribution(1))
         else:
-            if not squared.count(min(squared)) < perplexity < len(squared):
-                raise ValueError("Use an interior perplexity")
+            nearest = min(squared)
+            ties = squared.count(nearest)
+            if not ties <= perplexity <= len(squared):
+                raise ValueError(
+                    f"Row {i} requires perplexity in [{ties}, {len(squared)}]"
+                )
+            if perplexity == ties:
+                rows.append([1 / ties if d == nearest else 0 for d in squared])
+                continue
+            if perplexity == len(squared):
+                rows.append(distribution(0))
+                continue
             lo, hi = 0.0, 1.0
 
             def entropy(beta, prob=distribution):
