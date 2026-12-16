@@ -1,7 +1,7 @@
 {
   "metric_id": "neighbor_dissimilarity",
   "zadu": "0.5.4",
-  "revision": "cdb1e8b2d05a2b88727f92445a46cf6245e6ee1a",
+  "revision": "0030d627cabc86a88bb9b4e7a4a41f55e9ac5949",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
