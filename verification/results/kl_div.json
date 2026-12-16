@@ -1,7 +1,7 @@
 {
   "metric_id": "kl_divergence",
   "zadu": "0.5.4",
-  "revision": "0a4bdbb7f17bb89c752cf65c694b099f68458d5e",
+  "revision": "979257faaf92bd8bb807b9dd7e490132695a2691",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
