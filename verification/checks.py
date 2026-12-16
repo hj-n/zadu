@@ -11,6 +11,7 @@ from threadpoolctl import threadpool_limits
 from zadu import ZADU, ExecutionConfig
 from zadu.registry import METRIC_BY_ALIAS
 
+from .mrre_witness import witness
 from .reference import calculate
 
 ROOT = Path(__file__).resolve().parent
@@ -21,6 +22,7 @@ def read(path):
 
 
 DATA = read("fixtures/datasets.json")
+DATA["mrre_witness"] = witness()
 
 
 @contextmanager
@@ -108,7 +110,7 @@ def compare_values(observed, target, tol):
     return max(errors, default=0.0)
 
 
-def check(alias, case, path, tol):
+def check(alias, case, path, tol, *, exact=None):
     scores, local, events = execute(alias, case, path)
     expected, rows = calculate(
         alias,
@@ -120,6 +122,12 @@ def check(alias, case, path, tol):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
+    if alias == "mrre":
+        from .lean_mrre import implementation_error, recorded_targets
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        error = implementation_error(scores, local, exact, tol)
     record = {
         "case": case["id"],
         "path": path,

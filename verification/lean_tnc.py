@@ -1,56 +1,26 @@
 """Recheck the T&C proofs and compare Lean's rational scores with ZADU."""
 
 import argparse
-import hashlib
 import json
-import re
 import subprocess
 from fractions import Fraction
 from pathlib import Path
 
+from .lean_common import FOUNDATIONS, PROJECT, audit_dependencies, lake, source_digest
 from .tnc import CASES, ROOT, SPEC, compare, expected
 
-PROJECT = ROOT / "lean"
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
-FOUNDATIONS = {"propext", "Classical.choice", "Quot.sound"}
 
 
 def source_hash():
-    digest = hashlib.sha256()
-    files = [
-        PROJECT / name
-        for name in ("lean-toolchain", "lakefile.toml", "lake-manifest.json")
-    ]
-    files += [*PROJECT.glob("*.lean"), *PROJECT.glob("TNC/*.lean")]
+    files = [*PROJECT.glob("*.lean"), *PROJECT.glob("TNC/*.lean")]
     files += [ROOT / SPEC["fixtures"], ROOT / "metrics" / (SPEC["metric_id"] + ".json")]
-    for path in sorted(files):
-        digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return digest.hexdigest()
+    return source_digest(files)
 
 
 def audit(log):
-    """Check transitive dependencies reported by Lean for every named result."""
-    found = {}
-    for line in log.splitlines():
-        match = re.fullmatch(r"'([^']+)' depends on axioms: \[(.*)\]", line)
-        if match:
-            name, deps = match.groups()
-            axioms = set(deps.split(", "))
-            if not axioms <= FOUNDATIONS:
-                raise ValueError(
-                    f"{name} uses unexpected axioms: {axioms - FOUNDATIONS}"
-                )
-            found[name] = sorted(axioms)
-        elif line.endswith(" does not depend on any axioms"):
-            found[line.split("'")[1]] = []
-        elif line.strip():
-            raise ValueError(f"Unexpected Lean output: {line}")
-    names = {name for group in FORMAL["theorems"].values() for name in group}
-    if not names or set(found) != names:
-        raise ValueError(f"Check the theorem inventory: {names ^ set(found)}")
-    return found
+    return audit_dependencies(log, FORMAL)
 
 
 def exact_targets(answers):
@@ -85,17 +55,6 @@ def recorded_targets():
     ):
         raise ValueError("Unexpected recorded axiom dependencies")
     return exact_targets(evidence["cases"])
-
-
-def lake(*args, stdin=None):
-    return subprocess.run(
-        ["lake", *args],
-        cwd=PROJECT,
-        input=stdin,
-        text=True,
-        stdout=subprocess.PIPE,
-        check=True,
-    ).stdout
 
 
 def main():

@@ -18,7 +18,7 @@ Open a measure name for its definition, parameters and sources. The
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
 | [Trustworthiness and Continuity](trustworthiness-continuity.md)<br>[Venna & Kaski (2001)](https://doi.org/10.1007/3-540-44668-0_68) | `tnc` | `trustworthiness`, `continuity` | [0, 1]; 1 |
-| [Mean Relative Rank Error](mean-relative-rank-error.md)<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | [0, 1]; 1 |
+| [Mean Relative Rank Error](mean-relative-rank-error.md)<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | ≤ 1, can be negative; 1 |
 | [Local Continuity Meta-Criteria](local-continuity-meta-criteria.md)<br>[Chen & Buja (2009)](https://doi.org/10.1198/jasa.2009.0111) | `lcmc` | `lcmc` | [-k/(n-1), 1-k/(n-1)]; 1-k/(n-1) |
 | [Neighborhood Hit](neighborhood-hit.md)<br>[Paulovich et al. (2008)](https://doi.org/10.1109/TVCG.2007.70443) | `nh` | `neighborhood_hit` | [0, 1]; 1 |
 | [Neighbor Dissimilarity](neighbor-dissimilarity.md)<br>[Fujiwara et al. (2023)](https://doi.org/10.1109/PacificVis56936.2023.00021) | `nd` | `neighbor_dissimilarity` | non-negative; 0 |

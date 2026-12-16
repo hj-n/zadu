@@ -18,7 +18,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | Measure | Sources | Formal proof | Checks passed | Max absolute error | Tolerance |
 | --- | --- | --- | ---: | ---: | ---: |
 | [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 12 | 1.04e-16 | 1e-14 |
-| [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `not_run` | 10 | 2.22e-16 | 1e-14 |
+| [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `not_run` | 10 | 2.78e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
@@ -93,6 +93,24 @@ Run `python -m verification.lean_tnc` with elan installed to repeat the proofs
 and comparisons. See `verification/lean/README.md` in the checkout for the
 theorem inventory and setup. The Lean proofs concern the mathematical
 definition. The NumPy comparisons only cover the inputs tested.
+
+## Mean Relative Rank Error
+
+The [MRRE guide](../measures/mean-relative-rank-error.md#score-range-and-normalization)
+explains the normalization choices. The five Lean properties cover the
+sharp maximum error, score bounds, perfect agreement of selected ranks,
+direction reversal and sensitivity to changes at earlier ranks.
+
+For 30 observations at `k=20`, Lean proves that a specific assignment of
+ranks gives `mrre_false` of approximately −0.01119 with `paper` and
+exactly 0 with `theoretical`. The regression test constructs tie-free
+Euclidean coordinates and checks the required ranks at every anchor.
+Both 0.5.4 entry points reproduce the negative score. The theoretical
+normalization is part of the 2.0 reference only.
+
+Run `python -m verification.lean_mrre` for the proofs and exact comparisons.
+The fixture is in `verification/mrre_witness.py` and the global score
+certificate is in `verification/lean/MRRE/Witness.lean`.
 
 ## Reproduce the checks
 

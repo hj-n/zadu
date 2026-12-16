@@ -31,14 +31,47 @@ The row error is E = ∑<sub>r=1…k</sub> |s − r| / r. Its divisor is B = ∑
 Swapping the first two neighbors adds 1 + 1/2 to the unscaled error. The same swap
 farther down the list costs less.
 
+## Score range and normalization
+
+ZADU 0.5.4 uses the divisor above for every call. **Scores can be negative.**
+A value of 1 means every selected neighbor has the same rank in the other
+space. This requires agreement of order as well as membership.
+
+### A reproducible negative score
+
+Take 30 points and the default `k=20`. At every anchor, read the original
+ranks in projected order. In the [verification case](../correctness/index.md#mean-relative-rank-error)
+they are `29, 28, …, 18, 1, 2, …, 17`. The coordinates are Euclidean and
+all distances from each anchor are distinct. The weighted error exceeds
+the divisor, so every `local_mrre_false` and the global `mrre_false` equal
+`−193310915 / 17273270389`, approximately **−0.01119**. The result follows
+from the exact fractions before any floating-point rounding.
+
+### Normalization in the 2.0 design
+
+| Choice | Definition | Score range |
+| --- | --- | --- |
+| `normalization="theoretical"` (default) | Divide by the largest possible weighted error over all rank permutations. | [0, 1] |
+| `normalization="paper"` | Use the 2007/2009 divisor above, as in 0.5.4. | At most 1, with negative values possible |
+
+These options are evaluated in the verification project. The 0.5.4 Python
+API does not accept a `normalization` argument.
+
+To find the exact maximum, try each cut `m` from 0 to `k`. Assign the
+first `m` selected positions the largest ranks in descending order. Fill
+the remaining positions with the smallest ranks in ascending order.
+Evaluate the weighted error at each cut and use the largest value.
+In the 30-point case, `m=12` attains that maximum, giving a
+`theoretical` score of 0. With only two observations, the only possible
+rank stays fixed. The maximum error is zero and the design returns 1.
+
 ## Verification
 
-The reference looks up row identities in sorted lists and sums rational rank
-ratios. It checks both directional means and their per-row values.
-
-The [verification table](../correctness/index.md#measures) reports the measured error
-across both execution paths. See `verification/results/mrre.json` in the source checkout
-for individual results.
+The [verification results](../correctness/index.md#mean-relative-rank-error)
+cover five Lean properties and the separate checks of global and pointwise
+Python results. Run `python -m verification.lean_mrre` from a source checkout
+with the Lean toolchain installed. The exact proof and reproduction steps
+are in `verification/lean/MRRE/README.md`.
 
 [Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/mean_relative_rank_error.py)
 

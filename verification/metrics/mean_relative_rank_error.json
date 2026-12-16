@@ -37,12 +37,18 @@
         "direct",
         "runner"
       ],
-      "ties": "index"
+      "ties": "index",
+      "normalization": "paper (fixed)"
     },
     "reference_only": {
       "target": "2.0",
-      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
-      "ties": "index"
+      "scope": "Use the sharp maximum over rank permutations by default. When only one non-self rank is available, return 1. The paper option reproduces the 2007/2009 divisor used in 0.5.4. Exclude the anchor by row identity and resolve distance ties by row index.",
+      "ties": "index",
+      "default_normalization": "theoretical",
+      "normalizations": [
+        "theoretical",
+        "paper"
+      ]
     }
   },
   "fixtures": "fixtures/mrre.json",
@@ -51,8 +57,8 @@
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
-    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference looks up row identities in sorted lists and sums rational rank ratios. It checks both directional means and their per-row values.",
+    "rationale": "Integer coordinates give exact reference ranks. Compare finite binary64 scores against rational targets with allowance for rounding in the weighted sums and means.",
+    "reference": "Lean evaluates both divisors using exact rationals. A separate Python calculation enumerates small permutations and checks the 30-row case by exact integer distances. Only the paper formula is compared with the released API.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -61,6 +67,34 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P5)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/MRRE",
+    "evidence": "lean/MRRE/evidence.json",
+    "domain": "1 <= k < n. The selected rank is the divisor of each absolute rank displacement.",
+    "scope": "Proofs apply to the mathematical definitions. The negative-score witness is proved for the stated rank assignment. Its Euclidean realization and both released APIs are checked separately.",
+    "theorems": {
+      "P1": [
+        "MRRE.normalization",
+        "MRRE.theoretical_pos",
+        "MRRE.two_rows"
+      ],
+      "P2": [
+        "MRRE.boundedness",
+        "MRRE.paper_counterexample",
+        "MRRE.theoretical_witness"
+      ],
+      "P3": [
+        "MRRE.perfect",
+        "MRRE.perfect_both"
+      ],
+      "P4": [
+        "MRRE.duality"
+      ],
+      "P5": [
+        "MRRE.earlier_costs_more"
+      ]
+    }
   }
 }

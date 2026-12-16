@@ -53,5 +53,16 @@
       "mrre_false": 0.37272727272727274,
       "mrre_missing": 0.403030303030303
     }
+  },
+  {
+    "id": "paper_30",
+    "dataset": "mrre_witness",
+    "params": {
+      "k": 20
+    },
+    "expected": {
+      "mrre_false": -0.01119133265713855,
+      "mrre_missing": 0.42683473707996733
+    }
   }
 ]

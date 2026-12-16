@@ -4,6 +4,9 @@
 
 ### Documentation
 
+- Correct the MRRE score range and include a reproducible negative score
+  at the default neighborhood size. Add Lean proofs for the two MRRE
+  normalization formulas in the verification project.
 - Add Lean proofs of six T&C properties and compare exact rational targets
   with the global and pointwise results from both Python entry points.
 - Document the formulas and sources for all 22 measures. Add reproducible
