@@ -1,7 +1,7 @@
 {
   "metric_id": "spearman_rho",
   "zadu": "0.5.4",
-  "revision": "f4c71b094a23cd8d9ce970034208aab62365951f",
+  "revision": "f62658fd1af9a975c8de0df7b3e2c642a3ad8985",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
