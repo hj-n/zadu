@@ -30,11 +30,42 @@ The original distances play no role. For a preservation question, use
 [Trustworthiness and Continuity](trustworthiness-continuity.md) alongside this
 score.
 
+## Class sizes and chance agreement
+
+For a point in a class of size s, there are only s − 1 other members of
+that class and n − s candidates with different labels. This limits the
+local score to
+
+```text
+max(0, k − (n − s)) / k  ≤  NHᵢ  ≤  min(k, s − 1) / k
+```
+
+For example, a member of a three-point class can score at most 0.2 with
+`k=10`. The global score reaches 1 exactly when every selected neighbor
+shares its anchor's label. It reaches 0 exactly when none does.
+
+To interpret a score, hold the projected neighborhoods fixed and shuffle
+the labels uniformly across rows. For class counts n_c the expected score is
+
+```text
+E[NH(k)] = NH(n − 1) = sum_c n_c (n_c − 1) / (n (n − 1))
+```
+
+This expectation is the same for every valid k. With nine points in one
+class and one in the other, the expected score is 0.8. An observed score
+can vary with k. ZADU returns the raw fraction without subtracting this
+baseline.
+
+Renaming classes consistently and changing the order within a selected
+neighborhood leave the score unchanged. At a tied cutoff, reordering
+input rows can change which neighbors are selected.
+
 ## Verification
 
-The reference counts matching labels in independently sorted neighbor lists. The
-checks include coincident rows, partial agreement and the full list of other
-observations.
+The [Lean proofs and exact results](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/NH)
+cover the four mathematical properties above. The numerical checks compare
+global and pointwise scores with exact fractions and include ties, singleton
+classes and the full neighborhood.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/nh.json` in the source checkout
@@ -45,4 +76,4 @@ for individual results.
 ## References
 
 - [F.V. Paulovich, L.G. Nonato, R. Minghim, H. Levkowitz (2008). Least Square Projection: A Fast High-Precision Multidimensional Projection Technique and Its Application to Document Mapping](https://doi.org/10.1109/TVCG.2007.70443). Section 4.2, Figures 10 and 12.
-- [Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques](https://doi.org/10.1109/TVCG.2019.2944182). Section 6.2 and Table 5.
+- [Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques](https://doi.org/10.1109/TVCG.2019.2944182). Postprint Section 6.1 and Table 5.

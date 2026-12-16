@@ -20,7 +20,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 12 | 1.04e-16 | 1e-14 |
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
-| [`nh`](../measures/neighborhood-hit.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
+| [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `not_run` | 10 | 0 | 1e-14 |
@@ -124,6 +124,18 @@ Run `python -m verification.lean_lcmc` to check the four properties
 and compare the exact rational scores with both Python entry points.
 See `verification/lean/LCMC/README.md` for the sampling model and the
 effect of ties at the cutoff.
+
+## Neighborhood Hit
+
+The [NH guide](../measures/neighborhood-hit.md#class-sizes-and-chance-agreement)
+explains how class sizes constrain the score. Lean proves the bounds, the
+conditions for scores of zero and one, the expectation under uniform
+label permutations, and invariance to class renaming, changes in the original
+coordinates and rank changes that preserve neighborhood membership.
+
+Run `python -m verification.lean_nh` to check the proofs and both Python
+entry points. See `verification/lean/NH/README.md` for the permutation
+experiment and the scope of the numerical comparisons.
 
 ## Reproduce the checks
 

@@ -11,13 +11,13 @@
     {
       "work": "Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques",
       "url": "https://doi.org/10.1109/TVCG.2019.2944182",
-      "location": "Section 6.2 and Table 5"
+      "location": "Postprint Section 6.1 and Table 5"
     }
   ],
   "interpretation": {
     "purpose": "Neighborhood Hit asks how often a point in the projection has the same class as a nearby point.",
     "definition": "Let Yᵢ be the projected neighbors of row i and ℓᵢ its label. Count the rows j in Yᵢ with ℓⱼ = ℓᵢ and divide by k. Average the resulting fractions over all n rows, giving each observation equal weight.\n\nThe original distances play no role. For a preservation question, use [Trustworthiness and Continuity](trustworthiness-continuity.md) alongside this score.",
-    "interpretation": "neighborhood_hit is a fraction between 0 and 1. Higher values mean stronger local class agreement. A large majority class can give a high score even when the layout carries little class information. Compare layouts with the same labels and neighborhood size."
+    "interpretation": "The score lies in [0, 1]. Each point has equal weight. A class of size s supplies at most s − 1 matching neighbors. With a fixed neighbor graph and uniformly permuted labels the expected score equals the full-neighborhood score, ∑ s(s − 1) / (n(n − 1)). NH reports the raw fraction."
   },
   "outputs": {
     "global_keys": [
@@ -50,7 +50,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference counts matching labels in independently sorted neighbor lists. The checks include coincident rows, partial agreement and the full list of other observations.",
+    "reference": "Lean computes the row fractions, global score, class-count baseline and full-neighborhood score exactly. Up to six rows it also averages over all permutations of the labels. Independent Python fractions check the results.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -59,6 +59,36 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P4)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/NH",
+    "evidence": "lean/NH/evidence.json",
+    "domain": "1 <= k < n. Select exactly k distinct non-self neighbors per row. Resolve ties by ascending row index. Each row has one class label.",
+    "scope": "Bounds, extremes and invariances concern the mathematical score. For the chance expectation the directed graph is fixed and only label assignments are permuted. The original input does not enter the definition.",
+    "theorems": {
+      "P1": [
+        "NH.class_bounds",
+        "NH.unit_interval",
+        "NH.bounds"
+      ],
+      "P2": [
+        "NH.perfect_iff",
+        "NH.zero_iff",
+        "NH.single_class",
+        "NH.unique_labels"
+      ],
+      "P3": [
+        "NH.full_row",
+        "NH.full",
+        "NH.shuffled_eq_full",
+        "NH.chance"
+      ],
+      "P4": [
+        "NH.rename",
+        "NH.membership_invariance",
+        "NH.original_independence"
+      ]
+    }
   }
 }

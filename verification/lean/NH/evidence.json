@@ -1,0 +1,343 @@
+{
+  "metric_id": "neighborhood_hit",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "65dc5f1a197f199ebe7180bb77631e524c3cb1053e059c58fb5e915faec871c7",
+  "theorems": {
+    "P1": [
+      "NH.class_bounds",
+      "NH.unit_interval",
+      "NH.bounds"
+    ],
+    "P2": [
+      "NH.perfect_iff",
+      "NH.zero_iff",
+      "NH.single_class",
+      "NH.unique_labels"
+    ],
+    "P3": [
+      "NH.full_row",
+      "NH.full",
+      "NH.shuffled_eq_full",
+      "NH.chance"
+    ],
+    "P4": [
+      "NH.rename",
+      "NH.membership_invariance",
+      "NH.original_independence"
+    ]
+  },
+  "dependencies": {
+    "NH.class_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.unit_interval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.perfect_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.zero_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.single_class": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.unique_labels": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.full_row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.shuffled_eq_full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.chance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.rename": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.membership_invariance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NH.original_independence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "baseline": "2/5",
+      "full": "2/5",
+      "id": "permuted_1",
+      "rows": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0"
+      ],
+      "score": "1/5",
+      "shuffled": "2/5"
+    },
+    {
+      "baseline": "2/5",
+      "full": "2/5",
+      "id": "preserved_2",
+      "rows": [
+        "1/2",
+        "1/2",
+        "0",
+        "1/2",
+        "1"
+      ],
+      "score": "1/2",
+      "shuffled": "2/5"
+    },
+    {
+      "baseline": "2/5",
+      "full": "2/5",
+      "id": "tied_3",
+      "rows": [
+        "0",
+        "1/2",
+        "1/2",
+        "0",
+        "1/2"
+      ],
+      "score": "3/10",
+      "shuffled": "2/5"
+    },
+    {
+      "baseline": "1/5",
+      "full": "1/5",
+      "id": "cloud_4",
+      "rows": [
+        "1/2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "score": "1/12",
+      "shuffled": "1/5"
+    },
+    {
+      "baseline": "2/5",
+      "full": "2/5",
+      "id": "permuted_5",
+      "rows": [
+        "1/4",
+        "1/4",
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "2/5",
+      "shuffled": "2/5"
+    },
+    {
+      "baseline": "1",
+      "full": "1",
+      "id": "nh_single_1",
+      "rows": [
+        "1",
+        "1",
+        "1"
+      ],
+      "score": "1",
+      "shuffled": "1"
+    },
+    {
+      "baseline": "0",
+      "full": "0",
+      "id": "nh_unique_1",
+      "rows": [
+        "0",
+        "0"
+      ],
+      "score": "0",
+      "shuffled": "0"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_pure_1",
+      "rows": [
+        "1",
+        "1",
+        "1",
+        "1"
+      ],
+      "score": "1",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_mixed_1",
+      "rows": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "score": "0",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_partial_1",
+      "rows": [
+        "1",
+        "1",
+        "0",
+        "1"
+      ],
+      "score": "3/4",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_partial_2",
+      "rows": [
+        "1/2",
+        "1/2",
+        "0",
+        "1/2"
+      ],
+      "score": "3/8",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_partial_3",
+      "rows": [
+        "1/3",
+        "1/3",
+        "1/3",
+        "1/3"
+      ],
+      "score": "1/3",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_tie_abc_1",
+      "rows": [
+        "1",
+        "1",
+        "0"
+      ],
+      "score": "2/3",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "1/3",
+      "full": "1/3",
+      "id": "nh_tie_acb_1",
+      "rows": [
+        "0",
+        "0",
+        "1"
+      ],
+      "score": "1/3",
+      "shuffled": "1/3"
+    },
+    {
+      "baseline": "4/5",
+      "full": "4/5",
+      "id": "nh_imbalance_1",
+      "rows": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0"
+      ],
+      "score": "9/10",
+      "shuffled": null
+    },
+    {
+      "baseline": "4/5",
+      "full": "4/5",
+      "id": "nh_imbalance_5",
+      "rows": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "4/5",
+        "4/5",
+        "0"
+      ],
+      "score": "43/50",
+      "shuffled": null
+    },
+    {
+      "baseline": "4/5",
+      "full": "4/5",
+      "id": "nh_imbalance_9",
+      "rows": [
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "8/9",
+        "0"
+      ],
+      "score": "4/5",
+      "shuffled": null
+    }
+  ]
+}

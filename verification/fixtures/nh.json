@@ -48,5 +48,125 @@
     "expected": {
       "neighborhood_hit": 0.4
     }
+  },
+  {
+    "dataset": "nh_single",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_single_1",
+    "expected": {
+      "neighborhood_hit": 1.0
+    }
+  },
+  {
+    "dataset": "nh_unique",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_unique_1",
+    "expected": {
+      "neighborhood_hit": 0.0
+    }
+  },
+  {
+    "dataset": "nh_pure",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_pure_1",
+    "expected": {
+      "neighborhood_hit": 1.0
+    }
+  },
+  {
+    "dataset": "nh_mixed",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_mixed_1",
+    "expected": {
+      "neighborhood_hit": 0.0
+    }
+  },
+  {
+    "dataset": "nh_partial",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_partial_1",
+    "expected": {
+      "neighborhood_hit": 0.75
+    }
+  },
+  {
+    "dataset": "nh_partial",
+    "params": {
+      "k": 2
+    },
+    "id": "nh_partial_2",
+    "expected": {
+      "neighborhood_hit": 0.375
+    }
+  },
+  {
+    "dataset": "nh_partial",
+    "params": {
+      "k": 3
+    },
+    "id": "nh_partial_3",
+    "expected": {
+      "neighborhood_hit": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "nh_tie_abc",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_tie_abc_1",
+    "expected": {
+      "neighborhood_hit": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "nh_tie_acb",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_tie_acb_1",
+    "expected": {
+      "neighborhood_hit": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "nh_imbalance",
+    "params": {
+      "k": 1
+    },
+    "id": "nh_imbalance_1",
+    "expected": {
+      "neighborhood_hit": 0.9
+    }
+  },
+  {
+    "dataset": "nh_imbalance",
+    "params": {
+      "k": 5
+    },
+    "id": "nh_imbalance_5",
+    "expected": {
+      "neighborhood_hit": 0.86
+    }
+  },
+  {
+    "dataset": "nh_imbalance",
+    "params": {
+      "k": 9
+    },
+    "id": "nh_imbalance_9",
+    "expected": {
+      "neighborhood_hit": 0.8
+    }
   }
 ]

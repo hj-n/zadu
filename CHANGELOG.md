@@ -4,6 +4,9 @@
 
 ### Documentation
 
+- Add Lean proofs of Neighborhood Hit bounds, extreme scores, the expected
+  score under label permutations and invariances. Explain how class sizes
+  affect the score.
 - Document the exact LCMC range for every neighborhood size and add Lean
   proofs of the chance correction, bounds, maximum and invariances.
 - Correct the MRRE score range and include a reproducible negative score

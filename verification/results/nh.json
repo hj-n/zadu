@@ -1,7 +1,7 @@
 {
   "metric_id": "neighborhood_hit",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "d220a84c13ecb263be6a97d7aa4727b8f7e29e94",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P4)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
-    "reference": "The reference counts matching labels in independently sorted neighbor lists. The checks include coincident rows, partial agreement and the full list of other observations.",
+    "reference": "Lean computes the row fractions, global score, class-count baseline and full-neighborhood score exactly. Up to six rows it also averages over all permutations of the labels. Independent Python fractions check the results.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -41,7 +41,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "permuted_1",
@@ -55,7 +55,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "preserved_2",
@@ -97,7 +97,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "tied_3",
@@ -111,7 +111,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.1102230246251566e-17
     },
     {
       "case": "cloud_4",
@@ -125,7 +125,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 4.625929269271485e-18
     },
     {
       "case": "cloud_4",
@@ -139,7 +139,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 4.625929269271485e-18
     },
     {
       "case": "permuted_5",
@@ -153,7 +153,7 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 2.2204460492503132e-17
     },
     {
       "case": "permuted_5",
@@ -167,8 +167,344 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
+      "max_abs_error": 2.2204460492503132e-17
+    },
+    {
+      "case": "nh_single_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 1.0
+      },
+      "scores": {
+        "neighborhood_hit": 1.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
       "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_single_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 1.0
+      },
+      "scores": {
+        "neighborhood_hit": 1.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_unique_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.0
+      },
+      "scores": {
+        "neighborhood_hit": 0.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_unique_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.0
+      },
+      "scores": {
+        "neighborhood_hit": 0.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_pure_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 1.0
+      },
+      "scores": {
+        "neighborhood_hit": 1.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_pure_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 1.0
+      },
+      "scores": {
+        "neighborhood_hit": 1.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_mixed_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.0
+      },
+      "scores": {
+        "neighborhood_hit": 0.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_mixed_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.0
+      },
+      "scores": {
+        "neighborhood_hit": 0.0
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_partial_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.75
+      },
+      "scores": {
+        "neighborhood_hit": 0.75
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_partial_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.75
+      },
+      "scores": {
+        "neighborhood_hit": 0.75
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_partial_2",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.375
+      },
+      "scores": {
+        "neighborhood_hit": 0.375
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_partial_2",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.375
+      },
+      "scores": {
+        "neighborhood_hit": 0.375
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nh_partial_3",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "nh_partial_3",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "nh_tie_abc_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.6666666666666666
+      },
+      "scores": {
+        "neighborhood_hit": 0.6666666666666666
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "nh_tie_abc_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.6666666666666666
+      },
+      "scores": {
+        "neighborhood_hit": 0.6666666666666666
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "nh_tie_acb_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "nh_tie_acb_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "scores": {
+        "neighborhood_hit": 0.3333333333333333
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 1.850371707708594e-17
+    },
+    {
+      "case": "nh_imbalance_1",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.9
+      },
+      "scores": {
+        "neighborhood_hit": 0.9
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 2.2204460492503132e-17
+    },
+    {
+      "case": "nh_imbalance_1",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.9
+      },
+      "scores": {
+        "neighborhood_hit": 0.9
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 2.2204460492503132e-17
+    },
+    {
+      "case": "nh_imbalance_5",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.86
+      },
+      "scores": {
+        "neighborhood_hit": 0.86
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 4.4408920985006264e-17
+    },
+    {
+      "case": "nh_imbalance_5",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.86
+      },
+      "scores": {
+        "neighborhood_hit": 0.86
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 4.4408920985006264e-17
+    },
+    {
+      "case": "nh_imbalance_9",
+      "path": "direct",
+      "expected": {
+        "neighborhood_hit": 0.8
+      },
+      "scores": {
+        "neighborhood_hit": 0.8
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 4.9343245538895844e-17
+    },
+    {
+      "case": "nh_imbalance_9",
+      "path": "runner",
+      "expected": {
+        "neighborhood_hit": 0.8
+      },
+      "scores": {
+        "neighborhood_hit": 0.8
+      },
+      "local_keys": [
+        "local_neighborhood_hit"
+      ],
+      "max_abs_error": 4.9343245538895844e-17
     }
   ],
-  "max_abs_error": 0.0
+  "max_abs_error": 4.9343245538895844e-17
 }

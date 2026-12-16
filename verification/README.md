@@ -41,6 +41,13 @@ the proofs and compare the [exact scores](lean/LCMC/evidence.json) with
 both released paths. The cases include forced overlap, the full
 neighborhood and a distance tie at the cutoff.
 
+## Neighborhood Hit proofs
+
+The [NH project](lean/NH/README.md) proves four properties including
+the expected score under uniform permutations of the labels. Run
+`python -m verification.lean_nh` to audit the proofs and compare the
+[exact scores](lean/NH/evidence.json) with both Python entry points.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the
