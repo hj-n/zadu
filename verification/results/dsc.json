@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_consistency",
   "zadu": "0.5.4",
-  "revision": "8c3889994b423c6a782dddc60fa99cc56d9695fb",
+  "revision": "05d2f0f3897954c9f6346474b2d87b4f939fb61a",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
