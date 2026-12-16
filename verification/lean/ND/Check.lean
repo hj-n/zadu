@@ -1,4 +1,4 @@
-import ND.Score
+import ND.One
 import Lean.Data.Json
 
 open Lean ND
@@ -32,7 +32,9 @@ def check (c : Fixture) : Except String Json := do
   let changed := Array.ofFn fun i => decide (neighbors mode c.k a i ≠ neighbors mode c.k b i)
   let same := decide (∀ i j, counts mode c.k a i j = counts mode c.k b i j)
   let sq := squared (similarity mode c.k a) (similarity mode c.k b)
-  return Json.mkObj [("id", .str c.id), ("graph_mode", .str c.graph_mode),
+  let boundSq : ℚ := if c.k = 1 then oneSq n else
+    (n : ℚ) * ↑(n - 1 : ℕ) * ((width mode n c.k : ℚ) / c.k) ^ 2
+  return Json.mkObj [("upper_squared", .str (toString boundSq)), ("id", .str c.id), ("graph_mode", .str c.graph_mode),
     ("changed", toJson changed), ("equal_counts", toJson same), ("squared", .str (toString sq))]
 
 def main : IO Unit := do

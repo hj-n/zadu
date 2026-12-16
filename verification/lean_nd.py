@@ -1,4 +1,4 @@
-"""Audit ND's zero condition and compare exact squared scores with the released paths."""
+"""Audit the ND bounds, replication and zero condition and compare exact squared scores with the released paths."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction as F
@@ -73,12 +73,22 @@ def exact_case(case):
     return changed, not any(delta), F(2 * total, k * k)
 
 
+def upper_squared(n, k, mode):
+    if k == 1:
+        return F((n - 1) * (n - 2))
+    cap = min(k, n - 2) if mode == "directed" else n - 2
+    return n * (n - 1) * F(cap - max(0, 2 * k - n), k) ** 2
+
+
 def exact_targets(answers):
     targets = {}
     for case, answer in zip(inputs(), answers, strict=True):
         if any(case[key] != answer[key] for key in ("id", "graph_mode")):
             raise ValueError("ND fixture or graph mode changed")
         squared = F(answer["squared"])
+        limit = upper_squared(len(case["original"]), case["k"], case["graph_mode"])
+        if F(answer["upper_squared"]) != limit or not 0 <= squared <= limit:
+            raise ValueError(f"Incorrect ND bound for {case['id']}")
         same = answer["equal_counts"]
         if (answer["changed"], same, squared) != exact_case(case) or same != (
             squared == 0
@@ -108,5 +118,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "nd", "ND.Witness", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "nd", "ND.Proofs", SPEC, RELEASED, source_hash, inputs, exact_targets
     )

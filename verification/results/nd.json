@@ -1,7 +1,7 @@
 {
   "metric_id": "neighbor_dissimilarity",
   "zadu": "0.5.4",
-  "revision": "0030d627cabc86a88bb9b4e7a4a41f55e9ac5949",
+  "revision": "8b4871aec75202ed91235150c754fab0b8e80cb4",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "proved (P3)"
+    "formal_proof": "proved (P1\u2013P3)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Integer coordinates give exact reference ranks. Check zero exactly and compare nonzero scores with the square root of the rational target using an absolute tolerance.",
-    "reference": "Lean and an independent Python calculation compare the exact squared score, equality of shared counts and the neighbor sets that changed. Both released paths must reproduce zero exactly when the cleared counts agree on these inputs.",
+    "reference": "Lean and an independent Python calculation check the squared score, squared upper bound, equality of shared counts and the neighbor sets that changed. Cases include maximizers, disjoint copies and changes of every nearest neighbor at zero score.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -29,7 +29,11 @@
   },
   "reference_only": [
     "cloud_6",
-    "pairs_directed"
+    "pairs_directed",
+    "nd_max_5_directed",
+    "nd_max_6_directed",
+    "nd_copies_1_directed",
+    "nd_copies_2_directed"
   ],
   "comparisons": [
     {
@@ -175,7 +179,103 @@
       },
       "local_keys": [],
       "max_abs_error": 0.0
+    },
+    {
+      "case": "nd_max_5_undirected",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 3.4641016151377544
+      },
+      "scores": {
+        "neighbor_dissimilarity": 3.4641016151377544
+      },
+      "local_keys": [],
+      "max_abs_error": 2.0070168443613806e-16
+    },
+    {
+      "case": "nd_max_5_undirected",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 3.4641016151377544
+      },
+      "scores": {
+        "neighbor_dissimilarity": 3.4641016151377544
+      },
+      "local_keys": [],
+      "max_abs_error": 2.0070168443613806e-16
+    },
+    {
+      "case": "nd_max_6_undirected",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 4.47213595499958
+      },
+      "scores": {
+        "neighbor_dissimilarity": 4.47213595499958
+      },
+      "local_keys": [],
+      "max_abs_error": 2.1728460814730025e-16
+    },
+    {
+      "case": "nd_max_6_undirected",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 4.47213595499958
+      },
+      "scores": {
+        "neighbor_dissimilarity": 4.47213595499958
+      },
+      "local_keys": [],
+      "max_abs_error": 2.1728460814730025e-16
+    },
+    {
+      "case": "nd_copies_1_undirected",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 2.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nd_copies_1_undirected",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 2.0
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nd_copies_2_undirected",
+      "path": "direct",
+      "expected": {
+        "neighbor_dissimilarity": 2.8284271247461903
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.8284271247461903
+      },
+      "local_keys": [],
+      "max_abs_error": 1.9334586626905827e-16
+    },
+    {
+      "case": "nd_copies_2_undirected",
+      "path": "runner",
+      "expected": {
+        "neighbor_dissimilarity": 2.8284271247461903
+      },
+      "scores": {
+        "neighbor_dissimilarity": 2.8284271247461903
+      },
+      "local_keys": [],
+      "max_abs_error": 1.9334586626905827e-16
     }
   ],
-  "max_abs_error": 2.168616518103246e-16
+  "max_abs_error": 2.1728460814730025e-16
 }

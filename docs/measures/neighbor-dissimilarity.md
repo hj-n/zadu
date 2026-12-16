@@ -27,6 +27,28 @@ count the neighbors shared by i and j. Set the diagonal to zero.
 
 Compute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.
 
+## Range and sample size
+
+ND has no finite upper bound that applies to all sample sizes. For fixed
+`n` and `k` the following bounds apply to both binary graph conventions.
+Let L = max(0, 2k − n). Use U = n − 2 for the undirected union in 0.5.4
+and U = min(k, n − 2) for the directed graph in the 2.0 reference.
+
+```text
+0 ≤ ND ≤ √(n(n − 1)) (U − L) / k
+```
+
+This bound can be loose. At `k = n − 1` the score is always zero.
+At `k = 1` the exact maximum for symmetric distances with index ties
+is `√((n − 1)(n − 2))` in both modes. For example, with five rows the
+aligned coordinates `X = (0, 0, 0, 0, 0)` and `Y = (2, 1, 1, 0, 0)`
+attain `√12`.
+
+Sample size matters even if the same pattern repeats. Make m separate
+copies of both layouts, keeping the same k neighbors within each copy
+and no edges between copies. ND grows by a factor of √m. Four such
+copies double the score. Compare layouts at fixed `n`, `k` and graph mode.
+
 ## What zero means
 
 ND is zero exactly when every pair of distinct rows shares the same
@@ -50,7 +72,7 @@ actual neighbor lists, see [LCMC](local-continuity-meta-criteria.md).
 
 ## Verification
 
-The [Lean proof and counterexample](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/ND)
+The [Lean proofs and counterexample](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/ND)
 cover both the directed binary graph in equation (3) and the undirected
 union used by ZADU 0.5.4. The 2.0 reference uses the directed graph by
 default. The released API checks use the undirected union and require

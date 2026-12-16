@@ -48,12 +48,15 @@ the expected score under uniform permutations of the labels. Run
 `python -m verification.lean_nh` to audit the proofs and compare the
 [exact scores](lean/NH/evidence.json) with both Python entry points.
 
-## Neighbor Dissimilarity proof
+## Neighbor Dissimilarity proofs
 
-The [ND project](lean/ND/README.md) covers the zero condition (P3)
-and a counterexample in both graph modes. Run `python -m verification.lean_nd`
-to audit the proof, check the [exact squared scores](lean/ND/evidence.json)
-and compare both released paths with the undirected reference.
+The [ND project](lean/ND/README.md) covers fixed-size bounds and the sharp
+one-neighbor maximum (P1), replication and unboundedness (P2), and the
+zero condition and counterexample (P3). Run `python -m verification.lean_nd`
+to audit the proofs, check the [exact squared scores](lean/ND/evidence.json)
+and compare both released paths with the undirected reference. Run
+`python -m verification.nd_maxima` for the separate exhaustive check up
+to five observations.
 
 ## Reading a result
 

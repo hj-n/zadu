@@ -8,6 +8,7 @@ on:
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
       - "verification/lean_nd.py"
+      - "verification/nd_maxima.py"
       - "verification/test_nd.py"
       - "verification/metrics/neighbor_dissimilarity.json"
       - "verification/fixtures/nd.json"
@@ -71,5 +72,5 @@ jobs:
         run: python -m verification.lean_lcmc
       - name: Check NH proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_nh
-      - name: Check the ND zero condition, counterexample and released paths
+      - name: Check ND bounds, replication, zero condition and released paths
         run: python -m verification.lean_nd

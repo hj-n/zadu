@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove Neighbor Dissimilarity bounds, the exact maximum at `k=1` and
+  the effect of independent copies on the score in both graph modes.
 - Prove what a zero Neighbor Dissimilarity score means. Include a tie-free
   example in which every nearest neighbor changes and the score is zero.
 - Add Lean proofs of Neighborhood Hit bounds, extreme scores, the expected
