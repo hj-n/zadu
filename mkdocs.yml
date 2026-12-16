@@ -52,7 +52,10 @@ nav:
       - Execution backends: backends.md
   - Measures:
       - Measure reference: measures/index.md
+      - Trustworthiness and Continuity: measures/trustworthiness-continuity.md
       - Gap Index: measures/gap-index.md
+  - Correctness:
+      - Verification status: correctness/index.md
   - API reference:
       - ZADU: reference/zadu.md
       - Configuration and specifications: reference/configuration.md

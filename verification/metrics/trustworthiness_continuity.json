@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "metric_id": "trustworthiness_continuity",
+  "documentation": "docs/measures/trustworthiness-continuity.md",
+  "sources": [
+    {
+      "work": "Venna and Kaski (2001), Neighborhood Preservation in Nonlinear Projection Methods: An Experimental Study",
+      "url": "https://doi.org/10.1007/3-540-44668-0_68",
+      "location": "Section 2, page 487, equations (1) and (2) and footnote 1",
+      "scope": "Rank penalties and the small-neighborhood coefficient"
+    },
+    {
+      "work": "Venna and Kaski (2005), Local Multidimensional Scaling with Controlled Tradeoff Between Trustworthiness and Continuity",
+      "url": "https://research.cs.aalto.fi/pml/papers/wsom05_lmds.pdf#page=2",
+      "location": "Section 2.1 and Figure 1",
+      "scope": "Names of the two scores"
+    },
+    {
+      "work": "Venna (2007), Dimensionality Reduction for Visual Exploration of Similarity Structures",
+      "url": "https://aaltodoc.aalto.fi/handle/123456789/2875",
+      "location": "Section 3.3, pages 40–41, equations (20)–(22)",
+      "scope": "Full coefficient for the reference calculation"
+    }
+  ],
+  "interpretation": {
+    "row_matching": "Equal row indices identify the same observation. Exclude only the anchor.",
+    "ranks": "One-based increasing Euclidean distance among the other rows.",
+    "trustworthiness": "Use original ranks for neighbors gained in the projection.",
+    "continuity": "Use projected ranks for original neighbors lost in the projection.",
+    "local_denominator": "Sum of the largest min(k, n-1-k) rank excesses above k.",
+    "global": "Arithmetic mean of local scores in each direction."
+  },
+  "outputs": {
+    "trustworthiness": "local_trustworthiness",
+    "continuity": "local_continuity"
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "k": "1 <= k < n/2",
+      "default_k": 20,
+      "ties": "index",
+      "paths": ["direct", "runner"]
+    },
+    "reference_only": {
+      "target": "2.0",
+      "k": "1 <= k <= n-2",
+      "default_k": 20,
+      "ties": "expected",
+      "alternative": "index",
+      "shared_priority": "For each anchor, average penalties over all equally likely orders of the other row IDs. Use one order for both spaces before selecting neighbors. This coupling is a ZADU convention."
+    }
+  },
+  "fixtures": "fixtures/trustworthiness_continuity.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer coordinates give exact squared-distance comparisons. The tolerance allows roundoff in scaling and averaging up to six row scores.",
+    "out_of_scope": ["accelerators", "geodesic distances", "user-supplied ranks", "large inputs"]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "not_run"
+  }
+}

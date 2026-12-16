@@ -28,7 +28,7 @@ output contributes `None` at its position in `local_scores`.
 
 The following measures provide pointwise scores:
 
-- Trustworthiness & Continuity (`tnc`)
+- [Trustworthiness & Continuity](../measures/trustworthiness-continuity.md) (`tnc`)
 - Mean Relative Rank Error (`mrre`)
 - Local Continuity Meta-Criteria (`lcmc`)
 - Neighborhood Hit (`nh`)

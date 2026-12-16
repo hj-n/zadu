@@ -61,6 +61,10 @@ Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).
 
+The [T&C guide](docs/measures/trustworthiness-continuity.md) works through
+four observations by hand. Run the [independent checks](verification/README.md)
+from a source checkout to verify the global and per-row scores.
+
 ## Contributing
 
 To propose a distortion measure, provide its name, paper, and an optional

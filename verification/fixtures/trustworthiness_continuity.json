@@ -1,0 +1,82 @@
+[
+  {
+    "id": "direction",
+    "profile": "released",
+    "original": [[0, 0], [1, 0], [3, 0], [7, 0]],
+    "projection": [[0], [3], [7], [1]],
+    "k": 1,
+    "expected": ["1/4", "1/2"]
+  },
+  {
+    "id": "reverse",
+    "profile": "released",
+    "original": [[0], [3], [7], [1]],
+    "projection": [[0], [1], [3], [7]],
+    "k": 1,
+    "expected": ["1/2", "1/4"]
+  },
+  {
+    "id": "same_order",
+    "profile": "released",
+    "original": [[0], [1], [3], [7], [15]],
+    "projection": [[5], [7], [11], [19], [35]],
+    "k": 2,
+    "expected": ["1", "1"]
+  },
+  {
+    "id": "two_neighbors",
+    "profile": "released",
+    "original": [[0, 1], [1, 0], [2, 1], [5, 0], [8, 2]],
+    "projection": [[0], [3], [7], [15], [1]],
+    "k": 2,
+    "expected": ["1/3", "8/15"]
+  },
+  {
+    "id": "tied_cutoff",
+    "profile": "released",
+    "original": [[0], [1], [3], [7]],
+    "projection": [[0], [2], [-2], [6]],
+    "k": 1,
+    "expected": ["3/4", "5/8"]
+  },
+  {
+    "id": "coincident_rows",
+    "profile": "released",
+    "original": [[0], [0], [0], [2]],
+    "projection": [[0], [1], [1], [2]],
+    "k": 1,
+    "expected": ["5/8", "1/2"]
+  },
+  {
+    "id": "shared_priorities",
+    "profile": "reference_only",
+    "original": [[0], [0], [0], [0]],
+    "projection": [[0], [0], [0], [0]],
+    "k": 1,
+    "expected": ["1", "1"]
+  },
+  {
+    "id": "expected_cutoff",
+    "profile": "reference_only",
+    "original": [[0], [1], [3], [7], [15]],
+    "projection": [[0], [1], [-1], [4], [10]],
+    "k": 1,
+    "expected": ["5/6", "23/30"]
+  },
+  {
+    "id": "half",
+    "profile": "reference_only",
+    "original": [[0], [1], [3], [7]],
+    "projection": [[0], [3], [7], [1]],
+    "k": 2,
+    "expected": ["0", "0"]
+  },
+  {
+    "id": "largest_neighborhood",
+    "profile": "reference_only",
+    "original": [[0], [1], [3], [7], [15], [31]],
+    "projection": [[0], [3], [7], [15], [31], [1]],
+    "k": 4,
+    "expected": ["0", "0"]
+  }
+]

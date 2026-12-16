@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+- Add a worked Trustworthiness and Continuity example, the rank formulas,
+  and reproducible checks for global and pointwise scores.
+
 ## 0.5.4 — 2026-09-14
 
 ### Documentation
