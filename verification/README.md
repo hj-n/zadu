@@ -76,6 +76,15 @@ to check the [exact DSC cases](lean/LTNC/evidence.json) and compare
 both released paths. The proof assumes the range of the pair scores.
 The seeded CH-btw checks remain separate.
 
+## Distance-to-Measure proofs
+
+The [DTM project](lean/DTM/README.md) proves the bandwidth bound for
+TopoAE (P1) and the mass bound for the Chazal comparison (P2). It includes
+a tetrahedron whose projection scores zero under TopoAE and attains
+the Chazal bound over a range of masses. Run `python -m verification.lean_dtm`
+to audit the proofs and replay the [rational inputs](lean/DTM/evidence.json)
+and numerical interval checks.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

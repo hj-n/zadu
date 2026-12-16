@@ -27,3 +27,6 @@ name = "CATNC"
 
 [[lean_lib]]
 name = "LTNC"
+
+[[lean_lib]]
+name = "DTM"

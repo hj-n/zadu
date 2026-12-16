@@ -4,6 +4,9 @@
 
 ### Documentation
 
+- Prove how bandwidth and mass bound the two DTM scores. Include a
+  projection of a regular tetrahedron where the scores reach opposite
+  extremes and explain which method is available in 0.5.4.
 - Prove joint bounds for Label Trustworthiness and Continuity when class-pair
   scores lie in [0, 1]. Show how the number of classes limits the larger score.
 - Prove how class-aware scores recover ordinary T&C and when both

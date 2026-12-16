@@ -27,7 +27,7 @@
   "interpretation": {
     "purpose": "Use this score to measure how much density mass is redistributed among observations after projection.",
     "definition": "For each space, let D be the largest pair distance. At row i sum exp(−(dᵢⱼ / D)² / σ) over all j, including the row itself. Divide these sums by their total across rows. The resulting vectors p and q assign a share of the total mass to each original and projected observation, respectively.\n\nUse a positive sigma, default 0.1. Smaller values emphasize shorter distances. Each space needs a positive diameter. Resizing either layout uniformly preserves the mass vectors. Keep the same bandwidth and row correspondence across comparisons.\n\nCompute ∑ᵢ |pᵢ − qᵢ|. An increase at one row is balanced by decreases elsewhere. Taking absolute values preserves both contributions. A score of zero establishes agreement of density shares. Use [Stress](stress.md) to evaluate the pair lengths themselves.",
-    "interpretation": "distance_to_measure returns the L1 distance between the original and projected sample-mass vectors. It is symmetric and lies between 0 and 2. Lower is better. Dividing by two gives the total variation distance between these vectors."
+    "interpretation": "distance_to_measure returns the L1 distance between the original and projected sample-mass vectors. It is symmetric and lies in [0, 2) in exact arithmetic. Lower is better. Dividing by two gives the total variation distance between these vectors."
   },
   "outputs": {
     "global_keys": [
@@ -61,7 +61,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference constructs probabilities independently from pair distances and sums absolute changes. It exercises duplicate rows and changes of scale and bandwidth.",
+    "reference": "Lean and Python agree exactly on the kernel exponents or squared pointwise DTM values. Python encloses exponentials and square roots with rational intervals and checks both released NumPy paths against the full intervals. Only TopoAE enters the API checks.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -70,6 +70,31 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/DTM",
+    "evidence": "lean/DTM/evidence.json",
+    "domain": "Two aligned samples of n rows. Squared distances divided by the squared diameter lie in [0,1] with zero diagonal. TopoAE uses sigma > 0. Chazal uses 1 < n * mass < n and sorted permutations including self.",
+    "scope": "Real-valued bounds for density L1 and the ZADU mean absolute difference of normalized pointwise DTM values. The four-point witness uses integer coordinates. The Chazal comparison is reference only.",
+    "theorems": {
+      "P1": [
+        "DTM.raw_bounds",
+        "DTM.normalized_l1",
+        "DTM.topoae_bounds",
+        "DTM.Witness.topoae_zero"
+      ],
+      "P2": [
+        "DTM.first_zero",
+        "DTM.weighted_bounds",
+        "DTM.point_bounds",
+        "DTM.chazal_bounds",
+        "DTM.Witness.geometry",
+        "DTM.Witness.normalized",
+        "DTM.Witness.sorted",
+        "DTM.Witness.chazal_attains",
+        "DTM.Witness.counterexample"
+      ]
+    }
   }
 }

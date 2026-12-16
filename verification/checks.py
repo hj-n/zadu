@@ -122,7 +122,13 @@ def check(alias, case, path, tol, *, exact=None):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
-    if alias == "nd":
+    if alias == "dtm":
+        from .lean_dtm import recorded_targets, score_error
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        error = score_error(scores["distance_to_measure"], exact, tol)
+    elif alias == "nd":
         from .lean_nd import recorded_targets, score_error
 
         if exact is None:
@@ -164,6 +170,10 @@ def check_design(alias, case, tol):
     events = case.get("events", ())
     target, _ = calculate(alias, DATA[case["dataset"]], case["params"], events=events)
     compare_values(target, case["expected"], tol)
+    if alias == "dtm":
+        from .lean_dtm import recorded_targets, score_error
+
+        score_error(target["distance_to_measure"], recorded_targets()[case["id"]], tol)
     return case["id"]
 
 

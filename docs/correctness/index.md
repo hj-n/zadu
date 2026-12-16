@@ -24,7 +24,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 14 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
-| [`dtm`](../measures/distance-to-measure.md) | reviewed | `not_run` | 8 | 8.33e-17 | 1e-12 |
+| [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `not_run` | 8 | 2.96e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `not_run` | 8 | 0 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `not_run` | 8 | 1.11e-16 | 1e-12 |
@@ -171,6 +171,18 @@ Lean proves the bounds assuming every pair score lies in [0, 1].
 Run `python -m verification.lean_l_tnc` for the proof and ten exact
 DSC examples. The table counts twelve released DSC calls and two
 separate seeded CH-btw calls. Strict DSC and CH-A are reference only.
+
+## Distance-to-Measure
+
+The [DTM guide](../measures/distance-to-measure.md#when-the-two-scores-disagree)
+shows how the same projection can attain zero density L1 error and
+the largest possible Chazal comparison at mass 1/2. Lean proves both
+parameter-dependent bounds and the example from integer coordinates.
+
+Run `python -m verification.lean_dtm` to check the proofs and replay
+twelve inputs. The table counts sixteen released calls on eight inputs.
+Four Chazal inputs are reference only. The reported error bounds the
+distance to both ends of a rational interval containing the exact score.
 
 ## Reproduce the checks
 

@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_to_measure",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "5c7d51b93d9ac3280bf8e827a4f533a9271a62b1",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1\u2013P2)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference constructs probabilities independently from pair distances and sums absolute changes. It exercises duplicate rows and changes of scale and bandwidth.",
+    "reference": "Lean and Python agree exactly on the kernel exponents or squared pointwise DTM values. Python encloses exponentials and square roots with rational intervals and checks both released NumPy paths against the full intervals. Only TopoAE enters the API checks.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -28,7 +28,10 @@
     ]
   },
   "reference_only": [
-    "cloud_5"
+    "cloud_5",
+    "tetrahedron_fractional",
+    "tetrahedron_two",
+    "tetrahedron_three"
   ],
   "comparisons": [
     {
@@ -41,7 +44,7 @@
         "distance_to_measure": 0.3699579525093317
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.2515554069490075e-16
     },
     {
       "case": "permuted_1",
@@ -53,7 +56,7 @@
         "distance_to_measure": 0.3699579525093317
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 1.2515554069490075e-16
     },
     {
       "case": "preserved_2",
@@ -65,7 +68,7 @@
         "distance_to_measure": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 4.802494619721125e-45
     },
     {
       "case": "preserved_2",
@@ -77,7 +80,7 @@
         "distance_to_measure": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 4.802494619721125e-45
     },
     {
       "case": "tied_3",
@@ -89,7 +92,7 @@
         "distance_to_measure": 0.03524776818306019
       },
       "local_keys": [],
-      "max_abs_error": 8.326672684688674e-17
+      "max_abs_error": 9.755063664474941e-17
     },
     {
       "case": "tied_3",
@@ -101,7 +104,7 @@
         "distance_to_measure": 0.03524776818306019
       },
       "local_keys": [],
-      "max_abs_error": 8.326672684688674e-17
+      "max_abs_error": 9.755063664474941e-17
     },
     {
       "case": "cloud_4",
@@ -113,7 +116,7 @@
         "distance_to_measure": 0.1954193222341642
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 4.7775670142261986e-17
     },
     {
       "case": "cloud_4",
@@ -125,8 +128,104 @@
         "distance_to_measure": 0.1954193222341642
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 4.7775670142261986e-17
+    },
+    {
+      "case": "tetrahedron_narrow",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.0000000000000006e-45
+    },
+    {
+      "case": "tetrahedron_narrow",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.0000000000000006e-45
+    },
+    {
+      "case": "tetrahedron_default",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tetrahedron_default",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tetrahedron_wide",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "tetrahedron_wide",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "exchange",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "scores": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "local_keys": [],
+      "max_abs_error": 1.776356839410601e-16
+    },
+    {
+      "case": "exchange",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "scores": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "local_keys": [],
+      "max_abs_error": 1.776356839410601e-16
     }
   ],
-  "max_abs_error": 8.326672684688674e-17
+  "max_abs_error": 1.776356839410601e-16
 }

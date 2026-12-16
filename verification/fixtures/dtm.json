@@ -46,5 +46,81 @@
     "expected": {
       "distance_to_measure": 0.09017665089053523
     }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 0.001
+    },
+    "id": "tetrahedron_narrow",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 0.1
+    },
+    "id": "tetrahedron_default",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 10.0
+    },
+    "id": "tetrahedron_wide",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_exchange",
+    "params": {
+      "sigma": 0.001
+    },
+    "id": "exchange",
+    "expected": {
+      "distance_to_measure": 1.2
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.375
+    },
+    "profile": "reference_only",
+    "id": "tetrahedron_fractional",
+    "expected": {
+      "distance_to_measure": 0.5773502691896258
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.5
+    },
+    "profile": "reference_only",
+    "id": "tetrahedron_two",
+    "expected": {
+      "distance_to_measure": 0.7071067811865476
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.75
+    },
+    "profile": "reference_only",
+    "id": "tetrahedron_three",
+    "expected": {
+      "distance_to_measure": 0.2391463117381002
+    }
   }
 ]
