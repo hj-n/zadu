@@ -1,7 +1,7 @@
 {
   "metric_id": "neighborhood_hit",
   "zadu": "0.5.4",
-  "revision": "d220a84c13ecb263be6a97d7aa4727b8f7e29e94",
+  "revision": "56afa959059f7055666cebaba500277910bbed36",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
