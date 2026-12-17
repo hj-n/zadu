@@ -125,16 +125,16 @@ def test_selected_rank_metric_outputs_match_full_ranking(k):
         max_working_bytes=24 * len(orig) * 2,
     )
 
-    for metric, extra_arguments in (
-        (trustworthiness_continuity, ()),
-        (class_aware_trustworthiness_continuity, (labels,)),
-        (mean_relative_rank_error, ()),
+    for metric, extra_arguments, options in (
+        (trustworthiness_continuity, (), {"tie_method": "index"}),
+        (class_aware_trustworthiness_continuity, (labels,), {"tie_method": "index"}),
+        (mean_relative_rank_error, (), {}),
     ):
         expected = metric.measure(
             orig,
             emb,
             *extra_arguments,
-            **({"tie_method": "index"} if metric is trustworthiness_continuity else {}),
+            **options,
             k=k,
             rank_comparisons=full.comparisons,
             return_local=True,
@@ -143,7 +143,7 @@ def test_selected_rank_metric_outputs_match_full_ranking(k):
             orig,
             emb,
             *extra_arguments,
-            **({"tie_method": "index"} if metric is trustworthiness_continuity else {}),
+            **options,
             k=k,
             rank_comparisons=selected.comparisons,
             return_local=True,
@@ -185,8 +185,8 @@ def test_numpy_production_resource_matches_full_ranking_oracle_with_ties():
     )
     emb = orig[:, ::-1].copy()
     specs = [
-        {"id": "ca_tnc", "params": {"k": 2}},
-        {"id": "ca_tnc", "params": {"k": 5}},
+        {"id": "ca_tnc", "params": {"k": 2, "tie_method": "index"}},
+        {"id": "ca_tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "mrre", "params": {"k": 4}},
     ]
     runner = ZADU(specs, orig)
@@ -200,7 +200,7 @@ def test_numpy_production_resource_matches_full_ranking_oracle_with_ties():
         orig_distance_matrix=None,
         emb_distance_matrix=None,
     )
-    expected = full_ranking_oracle(orig, emb, 5, membership_ks=(2, 5))
+    expected = full_ranking_oracle(orig, emb, 5, membership_ks=())
 
     _assert_same_comparisons(expected.comparisons, built.value)
     assert built.details["algorithm"] == "blockwise_selected_ranks"

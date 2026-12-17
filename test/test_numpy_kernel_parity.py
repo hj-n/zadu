@@ -85,7 +85,7 @@ def _reference_ca_tnc(base_knn, base_ranking, target_knn, labels, k, kind):
             if false_neighbor or missing_neighbor:
                 distortion += base_ranking[row, index] - k
         local.append(distortion)
-    local = 1 - np.asarray(local) * (2 / (k * (2 * n - 3 * k - 1)))
+    local = 1 - np.asarray(local) / sum(range(max(1, n - 2 * k), n - k))
     return float(np.mean(local)), local
 
 
@@ -207,6 +207,7 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
         emb,
         labels,
         k,
+        tie_method="index",
         knn_ranking_info=ranking_info,
         return_local=True,
     )
@@ -305,8 +306,8 @@ def test_direct_and_precomputed_metric_paths_agree():
     assert tnc.measure(orig, emb, 5, tie_method="index") == pytest.approx(
         tnc.measure(orig, emb, 5, ranking_info, tie_method="index")
     )
-    assert ca_tnc.measure(orig, emb, labels, 5) == pytest.approx(
-        ca_tnc.measure(orig, emb, labels, 5, ranking_info)
+    assert ca_tnc.measure(orig, emb, labels, 5, tie_method="index") == pytest.approx(
+        ca_tnc.measure(orig, emb, labels, 5, ranking_info, tie_method="index")
     )
     assert mrre.measure(orig, emb, 5) == pytest.approx(
         mrre.measure(orig, emb, 5, ranking_info)

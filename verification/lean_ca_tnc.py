@@ -11,7 +11,6 @@ SPEC = read("metrics/class_aware_trustworthiness_continuity.json")
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
 CASES = read(SPEC["fixtures"])
-RELEASED = [c for c in CASES if c.get("profile") != "reference_only"]
 
 
 def inputs():
@@ -19,7 +18,7 @@ def inputs():
         dict(
             id=c["id"],
             k=c["params"]["k"],
-            ties=c["params"].get("tie_method", "index"),
+            ties=c["params"]["tie_method"],
             **DATA[c["dataset"]],
         )
         for c in CASES
@@ -129,5 +128,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "ca_tnc", "CATNC.Witness", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "ca_tnc", "CATNC.Witness", SPEC, CASES, source_hash, inputs, exact_targets
     )

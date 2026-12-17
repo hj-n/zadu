@@ -137,7 +137,7 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
         {"id": "tnc", "params": {"k": 3, "tie_method": "index"}},
         {"id": "tnc", "params": {"k": 7, "tie_method": "index"}},
         {"id": "mrre", "params": {"k": 5}},
-        {"id": "ca_tnc", "params": {"k": 3}},
+        {"id": "ca_tnc", "params": {"k": 3, "tie_method": "index"}},
     ]
     runner = ZADU(specs, orig, return_local=True)
 
@@ -152,7 +152,7 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
         ),
         mean_relative_rank_error.measure(orig, emb, k=5, return_local=True),
         class_aware_trustworthiness_continuity.measure(
-            orig, emb, labels, k=3, return_local=True
+            orig, emb, labels, k=3, tie_method="index", return_local=True
         ),
     ]
     for actual, direct in zip(planned, expected, strict=True):
@@ -164,7 +164,7 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
         if resource["kind"] == "rank_comparisons"
     )
     assert comparison["details"]["requested_ks"] == [3, 5, 7]
-    assert comparison["details"]["membership_ks"] == [3]
+    assert comparison["details"]["membership_ks"] == []
     assert comparison["details"]["fused_metrics"] == [
         "trustworthiness_continuity",
         "trustworthiness_continuity",
@@ -179,15 +179,13 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
     assert comparison["details"]["algorithm"] == "blockwise_selected_ranks"
     assert comparison["details"]["block_count"] == 1
     assert comparison["details"]["block_rows"] == len(orig)
-    assert comparison["bytes"] == 3 * len(orig) * 7 * 4 + 2 * len(orig) * 3
+    assert comparison["bytes"] == 3 * len(orig) * 7 * 4
     original_knn = next(
         resource
         for resource in runner.last_run_info["resources"]
         if resource["kind"] == "stable_knn" and resource["space"] == "orig"
     )
-    assert original_knn["bytes"] + comparison["bytes"] == (
-        4 * len(orig) * 7 * 4 + 2 * len(orig) * 3
-    )
+    assert original_knn["bytes"] + comparison["bytes"] == (4 * len(orig) * 7 * 4)
     assert comparison["released"] is True
     assert all(
         resource["kind"] != "neighbor_ranking"

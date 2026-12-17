@@ -112,18 +112,6 @@ def validate_tnc_tie_method(method: str) -> None:
         raise ValueError('tie_method must be "expected" or "index"')
 
 
-def validate_trustworthiness_k(n_samples: int, k: int) -> int:
-    """Validate the domain of the class-aware T&C normalization."""
-
-    k_int = validate_neighbor_k(n_samples, k)
-    if k_int >= n_samples / 2:
-        raise ValueError(
-            "k must be smaller than n / 2 for trustworthiness/continuity "
-            f"normalization (n={n_samples}), got k={k_int}"
-        )
-    return k_int
-
-
 def validate_positive_real(value: Real, name: str) -> float:
     """Validate a finite, strictly positive scalar parameter."""
 
@@ -150,8 +138,6 @@ def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
         k = n_samples - 1
     if rule == "tnc":
         return validate_tnc_k(n_samples, k)
-    if rule == "trustworthiness":
-        return validate_trustworthiness_k(n_samples, k)
     return validate_neighbor_k(n_samples, k)
 
 

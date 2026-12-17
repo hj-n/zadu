@@ -77,15 +77,8 @@ def _bounds(row, n):
     return lo, hi
 
 
-def _direction(base, target, ids, k, joint):
-    lo, hi = base
-    left, right = target
-    end = int(right[ids[k - 1]])
-    sure = k if end == k else int(left[ids[k - 1]]) - 1
-    # Always selected in the target. For a uniform base rank in [L,H],
-    # sum the positive excesses, including ties wholly beyond k.
-    low = lo[ids[:sure]]
-    high = hi[ids[:sure]]
+def _certain(low, high, k):
+    """Sum the positive excess averaged over each uniform base rank."""
     beyond = low > k
     total = Fraction(int(np.sum(low[beyond] + high[beyond] - 2 * k)), 2)
     partial = np.flatnonzero((~beyond) & (high > k))
@@ -96,30 +89,52 @@ def _direction(base, target, ids, k, joint):
         total += Fraction(
             partial.size * excess * (excess + 1), 2 * int(high[p] - low[p] + 1)
         )
+    return total
+
+
+def _boundary(starts, ends, counts, weights, k, w, h, joint):
+    """Only weights are label-dependent. All peers affect priority."""
+    total = Fraction()
+    beyond = starts >= k
+    if beyond.any():
+        sizes = weights[beyond]
+        e = int(sizes @ (starts[beyond] - k))
+        c = int(sizes @ (counts[beyond] - 1))
+        a = int(sizes @ (ends[beyond] - starts[beyond])) - c
+        total += _linear(a, c, e, w, h)
+    for p in np.flatnonzero((~beyond) & (ends > k)):
+        c = int(counts[p]) - 1
+        a = int(ends[p] - starts[p]) - c
+        total += int(weights[p]) * joint(a, w - 1 - c, c, int(starts[p]) - k, h)
+    return total
+
+
+def _direction(base, target, ids, k, joint, include, ordinary):
+    lo, hi = base
+    left, right = target
+    end = int(right[ids[k - 1]])
+    sure = k if end == k else int(left[ids[k - 1]]) - 1
+    selected = ids[:sure]
+    low, high = lo[selected], hi[selected]
+    total = _certain(low, high, k) if ordinary else 0
+    filtered = 0
+    if include is not None:
+        keep = include[selected]
+        filtered = _certain(low[keep], high[keep], k)
     if end > k:
-        # Candidates in the target boundary group with the same base
-        # interval have the same peers by count, hence equal expectation.
+        # Group by full base interval before counting eligible candidates.
         group = ids[sure:end]
         w, h = len(group), k - sure - 1
-        starts, reps, counts = np.unique(
-            lo[group], return_index=True, return_counts=True
+        starts, reps, inverse, counts = np.unique(
+            lo[group], return_index=True, return_inverse=True, return_counts=True
         )
         ends = hi[group[reps]]
-        # Sum the three coefficients before doing rational arithmetic.
-        # A collapsed projection can have thousands of distinct base ranks.
-        beyond = starts >= k
-        if beyond.any():
-            sizes = counts[beyond]
-            e = int(sizes @ (starts[beyond] - k))
-            c = int(sizes @ (sizes - 1))
-            a = int(sizes @ (ends[beyond] - starts[beyond])) - c
-            total += _linear(a, c, e, w, h)
-        # At most one overlapping base interval needs the full joint law.
-        for p in np.flatnonzero((~beyond) & (ends > k)):
-            c = int(counts[p]) - 1
-            a = int(ends[p] - starts[p]) - c
-            total += int(counts[p]) * joint(a, w - 1 - c, c, int(starts[p]) - k, h)
-    return float(total)
+        if ordinary:
+            total += _boundary(starts, ends, counts, counts, k, w, h, joint)
+        if include is not None:
+            weights = np.bincount(inverse[include[group]], minlength=len(counts))
+            filtered += _boundary(starts, ends, counts, weights, k, w, h, joint)
+    return float(total), float(filtered)
 
 
 def _distance_rows(points, distance_block, rows):
@@ -133,9 +148,22 @@ def _distance_rows(points, distance_block, rows):
 
 
 def expected_penalties(
-    orig, emb, ks, *, work_bytes=DEFAULT_WORK_BYTES, distance_block=None
+    orig,
+    emb,
+    ks,
+    *,
+    ca_ks=(),
+    labels=None,
+    work_bytes=DEFAULT_WORK_BYTES,
+    distance_block=None,
 ):
-    """Return (k, direction, anchor) penalties without retaining all ranks."""
+    """Return ordinary then class-aware (k, direction, anchor) penalties.
+
+    Compute both requests from one pair of full rank rows. A change of
+    labels only changes which candidates contribute to the class-aware sum.
+    """
+    if ca_ks and labels is None:
+        raise ValueError("Class-aware penalties require labels")
     n = len(orig)
     rows = min(n, max(1, work_bytes // (EXPECTED_CELL_BYTES * n)))
     xs = (
@@ -144,19 +172,46 @@ def expected_penalties(
         else _distance_rows(orig, distance_block, rows)
     )
     ys = rank_rows(emb, n - 1, rows)
-    result = np.zeros((len(ks), 2, n))
+    result = np.zeros((len(ks) + len(ca_ks), 2, n))
+    normal = {k: j for j, k in enumerate(ks)}
+    aware = {k: j for j, k in enumerate(ca_ks, len(ks))}
+    requests = [
+        (k, normal.get(k), aware.get(k)) for k in sorted(normal.keys() | aware.keys())
+    ]
     joint = lru_cache(maxsize=512)(_joint)
     for i, (x, y) in enumerate(zip(xs, ys, strict=True)):
-        if not (x.tied.any() or y.tied.any()):
-            rx, ry = x.inverse(n), y.inverse(n)
-            for j, k in enumerate(ks):
-                result[j, 0, i] = np.maximum(rx[y.indices[:k]] - k, 0).sum()
-                result[j, 1, i] = np.maximum(ry[x.indices[:k]] - k, 0).sum()
-        elif not (
-            np.array_equal(x.indices, y.indices) and np.array_equal(x.tied, y.tied)
+        if np.array_equal(x.indices, y.indices) and np.array_equal(x.tied, y.tied):
+            continue
+        masks = (None, None)
+        if ca_ks:
+            same = labels == labels[i]
+            masks = (~same, same)
+        tied = x.tied.any() or y.tied.any()
+        bx, by = (
+            (_bounds(x, n), _bounds(y, n)) if tied else (x.inverse(n), y.inverse(n))
+        )
+        for d, (base, target, ids) in enumerate(
+            ((bx, by, y.indices), (by, bx, x.indices))
         ):
-            bx, by = _bounds(x, n), _bounds(y, n)
-            for j, k in enumerate(ks):
-                result[j, 0, i] = _direction(bx, by, y.indices, k, joint)
-                result[j, 1, i] = _direction(by, bx, x.indices, k, joint)
+            for k, plain, ca in requests:
+                if tied:
+                    total, filtered = _direction(
+                        base,
+                        target,
+                        ids,
+                        k,
+                        joint,
+                        masks[d] if ca is not None else None,
+                        plain is not None,
+                    )
+                else:
+                    excess = np.maximum(base[ids[:k]] - k, 0)
+                    if plain is not None:
+                        total = excess.sum()
+                    if ca is not None:
+                        filtered = excess.sum(where=masks[d][ids[:k]])
+                if plain is not None:
+                    result[plain, d, i] = total
+                if ca is not None:
+                    result[ca, d, i] = filtered
     return result

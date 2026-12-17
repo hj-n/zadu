@@ -228,6 +228,8 @@ def check(alias, case, path, tol, *, exact=None):
         "local_keys": sorted(local),
         "max_abs_error": error,
     }
+    if alias == "ca_tnc":
+        record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)
     return record

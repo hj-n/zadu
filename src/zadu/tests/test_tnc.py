@@ -47,8 +47,6 @@ def test_full_domain(method):
     )
     with pytest.raises(ValueError, match="n - 2"):
         ZADU([make_spec("tnc", tie_method=method)], z[:-1])
-    with pytest.raises(ValueError, match="n / 2"):
-        ZADU([make_spec("ca_tnc", k=2)], x)
 
 
 def test_overlapping_boundary_groups():

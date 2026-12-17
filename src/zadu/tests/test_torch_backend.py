@@ -490,12 +490,14 @@ def test_torch_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device):
     )
     template = ZADU(
         [
-            {"id": "ca_tnc", "params": {"k": 3}},
+            {"id": "ca_tnc", "params": {"k": 3, "tie_method": "index"}},
             {"id": "mrre", "params": {"k": 4}},
         ],
         orig,
     )._execution_plan.rank_comparison_plan
     assert template is not None
+    # Exercise optional backend masks even though T&C now uses rank excess.
+    template = replace(template, membership_ks=(3,))
     bytes_per_row = orig.shape[0] * 24 + max(template.membership_ks) ** 2
     fixed_working_bytes = 16 * orig.shape[0] * template.k
     plan = replace(

@@ -63,6 +63,7 @@ class ResourceRequirement:
     spaces: tuple[Space, ...]
     uses_k: bool = False
     parameter_name: str | None = None
+    class_aware: bool = False
 
 
 DISTANCE_MATRICES = ResourceRequirement(
@@ -125,6 +126,13 @@ TOPOGRAPHIC_PRODUCT_STATISTICS = ResourceRequirement(
 EXPECTED_TNC = ResourceRequirement(
     "tnc_penalties", ResourceKind.EXPECTED_TNC, (Space.PAIRED,), uses_k=True
 )
+EXPECTED_CA_TNC = ResourceRequirement(
+    "tnc_penalties",
+    ResourceKind.EXPECTED_TNC,
+    (Space.PAIRED,),
+    uses_k=True,
+    class_aware=True,
+)
 RANK_COMPARISONS = ResourceRequirement(
     "rank_comparisons",
     ResourceKind.RANK_COMPARISONS,
@@ -145,6 +153,7 @@ class ResourceRequest:
     space: Space
     k: int | None = None
     parameter: float | None = None
+    class_aware: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,6 +165,7 @@ class ResourceKey:
     k: int | None = None
     parameter: float | None = None
     ks: tuple[int, ...] = ()
+    ca_ks: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,6 +434,8 @@ class ResourceCache:
         orig: npt.NDArray,
         emb: npt.NDArray,
         metric_index: int | None = None,
+        *,
+        labels: npt.NDArray | None = None,
     ) -> None:
         """Build each paired resource at its first consumer, before scoring."""
 
@@ -447,6 +459,8 @@ class ResourceCache:
                     orig,
                     emb,
                     key.ks,
+                    ca_ks=key.ca_ks,
+                    labels=labels if key.ca_ks else None,
                     work_bytes=self.plan.resource_working_bytes[key],
                     geodesic=self.geodesic,
                 )
@@ -639,6 +653,8 @@ class ResourceCache:
         key = self.plan.resolve(request)
         value = self._values[key]
         if request.kind is ResourceKind.EXPECTED_TNC:
+            if request.class_aware:
+                return value[len(key.ks) + key.ca_ks.index(request.k)]
             return value[key.ks.index(request.k)]
         if request.kind in {
             ResourceKind.DISTANCE_MATRIX,

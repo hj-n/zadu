@@ -198,7 +198,13 @@ def build_execution_plan(
                 else None
             )
             requests = tuple(
-                ResourceRequest(requirement.kind, space, k, parameter)
+                ResourceRequest(
+                    requirement.kind,
+                    space,
+                    k,
+                    parameter,
+                    class_aware=requirement.class_aware,
+                )
                 for space in requirement.spaces
             )
             bindings.append(ResourceBinding(requirement, requests))
@@ -265,14 +271,17 @@ def build_execution_plan(
             )
         )
 
-    # Ordinary index T&C uses the positive rank excess directly.
-    rank_membership_ks = widths("ca_tnc")
-    expected_ks = tuple(
-        sorted({r.k for r in all_requests if r.kind is ResourceKind.EXPECTED_TNC})
-    )
+    # Both index measures use positive rank excess directly.
+    rank_membership_ks: tuple[int, ...] = ()
+    expected = [r for r in all_requests if r.kind is ResourceKind.EXPECTED_TNC]
     expected_key = (
-        ResourceKey(ResourceKind.EXPECTED_TNC, Space.PAIRED, ks=expected_ks)
-        if expected_ks
+        ResourceKey(
+            ResourceKind.EXPECTED_TNC,
+            Space.PAIRED,
+            ks=tuple(sorted({r.k for r in expected if not r.class_aware})),
+            ca_ks=tuple(sorted({r.k for r in expected if r.class_aware})),
+        )
+        if expected
         else None
     )
     lcmc_ks = widths("lcmc")
@@ -1153,7 +1162,12 @@ def _estimate_cache_bytes(
             assert key.k is not None
             total += key.k * np.dtype(np.float64).itemsize
         elif key.kind is ResourceKind.EXPECTED_TNC:
-            total += 2 * n_samples * len(key.ks) * np.dtype(np.float64).itemsize
+            total += (
+                2
+                * n_samples
+                * (len(key.ks) + len(key.ca_ks))
+                * np.dtype(np.float64).itemsize
+            )
         elif key.kind is ResourceKind.RANK_COMPARISONS:
             assert key.k is not None
             total += 3 * n_samples * key.k * index_bytes

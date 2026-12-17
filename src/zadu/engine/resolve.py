@@ -61,7 +61,7 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     }
     if definition.k_rule:
         params["k"] = resolve_neighbor_k(n_samples, params["k"], definition.k_rule)
-    if definition.alias == "tnc":
+    if definition.alias in {"tnc", "ca_tnc"}:
         validate_tnc_tie_method(params["tie_method"])
     if "sigma" in params:
         params["sigma"] = validate_positive_real(params["sigma"], "sigma")

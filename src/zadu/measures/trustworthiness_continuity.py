@@ -16,7 +16,7 @@ def _maximum(n: int, k: int) -> int:
     return (n - k) * (n - k - 1) // 2
 
 
-def _penalty(ranks, k):
+def _penalty(ranks, k, ids=None, labels=None, *, same=False):
     # Bound temporary storage even for k near n. Cast before subtracting
     # because validated integer cache inputs may be unsigned.
     result = np.empty(len(ranks), dtype=np.int64)
@@ -25,6 +25,10 @@ def _penalty(ranks, k):
         block = ranks[start : start + rows, :k]
         excess = np.subtract(block, k, dtype=np.int64)
         np.maximum(excess, 0, out=excess)
+        if labels is not None:
+            candidates = ids[start : start + rows, :k]
+            matches = labels[candidates] == labels[start : start + rows, None]
+            excess[~matches if same else matches] = 0
         result[start : start + rows] = excess.sum(axis=1)
     return result
 
@@ -46,6 +50,30 @@ def measure(
     Use tie_method="index" to resolve ties by row ID or supply rank caches.
     """
     orig, emb = validate_pair(orig, emb)
+    return _measure(
+        orig,
+        emb,
+        k,
+        knn_ranking_info,
+        return_local,
+        rank_comparisons,
+        tie_method,
+        tnc_penalties,
+    )
+
+
+def _measure(
+    orig,
+    emb,
+    k,
+    knn_ranking_info,
+    return_local,
+    rank_comparisons,
+    tie_method,
+    tnc_penalties,
+    labels=None,
+):
+    """Shared scoring path for ordinary and class-aware T&C."""
     n = len(orig)
     k = validate_tnc_k(n, k)
     validate_tnc_tie_method(tie_method)
@@ -55,7 +83,12 @@ def measure(
                 'Rank caches lack tie intervals. Use tie_method="index" or omit them.'
             )
         if tnc_penalties is None:
-            tnc_penalties = expected_penalties(orig, emb, (k,))[0]
+            if labels is None:
+                tnc_penalties = expected_penalties(orig, emb, (k,))[0]
+            else:
+                tnc_penalties = expected_penalties(
+                    orig, emb, (), ca_ks=(k,), labels=labels
+                )[0]
         elif np.shape(tnc_penalties) != (2, n):
             raise ValueError("Expected T&C penalties must have shape (2, n)")
         trust, cont = tnc_penalties
@@ -67,7 +100,11 @@ def measure(
                 raise ValueError("Supply only one index rank cache")
             rx = rank_comparisons.orig_ranks_of_emb
             ry = rank_comparisons.emb_ranks_of_orig
-            if any(r.ndim != 2 or r.shape[0] != n or r.shape[1] < k for r in (rx, ry)):
+            ix, iy = rank_comparisons.orig_indices, rank_comparisons.emb_indices
+            if any(
+                r.ndim != 2 or r.shape[0] != n or r.shape[1] < k
+                for r in (rx, ry, ix, iy)
+            ):
                 raise ValueError(
                     "Rank comparisons must cover n rows and at least k neighbors"
                 )
@@ -78,14 +115,22 @@ def measure(
             else:
                 ix, x, iy, y = knn.checked_ranking(knn_ranking_info, n, k)
             rx, ry = gather_ranks(x, iy), gather_ranks(y, ix)
-        trust, cont = _penalty(rx, k), _penalty(ry, k)
+        trust = _penalty(rx, k, iy, labels, same=False)
+        cont = _penalty(ry, k, ix, labels, same=True)
 
     maximum = _maximum(n, k)
     t = 1 - trust / maximum
     c = 1 - cont / maximum
-    scores = {"trustworthiness": float(t.mean()), "continuity": float(c.mean())}
+    prefix = "ca_" if labels is not None else ""
+    scores = {
+        prefix + "trustworthiness": float(t.mean()),
+        prefix + "continuity": float(c.mean()),
+    }
     if return_local:
-        return scores, {"local_trustworthiness": t, "local_continuity": c}
+        return scores, {
+            "local_" + prefix + "trustworthiness": t,
+            "local_" + prefix + "continuity": c,
+        }
     return scores
 
 

@@ -661,7 +661,8 @@ class ZADU:
                 if definition.needs_label
             ]
             raise ValueError(f"Label is required for measure(s): {', '.join(names)}")
-        return validate_labels(label, self.orig.shape[0])
+        minimum = 2 if any(d.alias == "ca_tnc" for d in self._definitions) else 1
+        return validate_labels(label, self.orig.shape[0], min_classes=minimum)
 
     def _measure_validated(self, emb_array, label_array):
         """Measure one validated projection and return its result and diagnostics."""
@@ -714,7 +715,7 @@ class ZADU:
         metric_timings = []
         for index, metric in enumerate(self._metrics):
             definition = metric.definition
-            cache.prepare_paired(self.orig, emb_array, index)
+            cache.prepare_paired(self.orig, emb_array, index, labels=label_array)
             exec_params = dict(metric.params)
             if "orig" in definition.inputs:
                 exec_params["orig"] = self.orig
@@ -891,7 +892,7 @@ class ZADU:
         self._sync_resource_views()
 
     def _prepare_paired_resources(self) -> None:
-        self._resource_cache.prepare_paired(self.orig, self.emb)
+        self._resource_cache.prepare_paired(self.orig, self.emb, labels=self.label)
 
     def _sync_resource_views(self) -> None:
         self.orig_distance_matrix = self._resource_cache.distance_matrix(Space.ORIGINAL)

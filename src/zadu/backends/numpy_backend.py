@@ -629,12 +629,16 @@ class NumpyResourceProvider:
         emb: npt.NDArray,
         ks: tuple[int, ...],
         *,
+        ca_ks: tuple[int, ...] = (),
+        labels: npt.NDArray | None = None,
         work_bytes: int,
         geodesic: bool,
     ) -> BuiltResource:
         rows = work_bytes // (EXPECTED_CELL_BYTES * len(orig))
         details = {
-            "requested_ks": list(ks),
+            "requested_ks": sorted(set(ks + ca_ks)),
+            "ordinary_ks": list(ks),
+            "class_aware_ks": list(ca_ks),
             "algorithm": "shared_priority_expectation",
             "block_rows": rows,
             "block_count": math.ceil(len(orig) / rows),
@@ -650,6 +654,8 @@ class NumpyResourceProvider:
             orig,
             emb,
             ks,
+            ca_ks=ca_ks,
+            labels=labels,
             work_bytes=work_bytes,
             distance_block=self.geodesic_distance_block if geodesic else None,
         )

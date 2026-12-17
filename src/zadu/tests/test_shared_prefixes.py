@@ -28,7 +28,7 @@ def test_one_original_prefix_across_seven_metrics(reverse):
     specs = [
         (
             make_spec(name, k=k, tie_method="index")
-            if name == "tnc"
+            if name in {"tnc", "ca_tnc"}
             else make_spec(name, k=k)
         )
         for name, k in requests

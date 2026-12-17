@@ -121,6 +121,8 @@ class ExactResourceProvider(Protocol):
         emb: npt.NDArray,
         ks: tuple[int, ...],
         *,
+        ca_ks: tuple[int, ...] = (),
+        labels: npt.NDArray | None = None,
         work_bytes: int,
         geodesic: bool,
     ) -> BuiltResource: ...
