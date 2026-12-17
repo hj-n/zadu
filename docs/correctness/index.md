@@ -1,7 +1,7 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The T&C and CA-T&C rows
+sources and identifies the implementation under review. The T&C, CA-T&C and MRRE rows
 cover the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -19,7 +19,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | Measure | Sources | Formal proof | Checks passed | Max absolute error | Tolerance |
 | --- | --- | --- | ---: | ---: | ---: |
 | [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 20 | 1.04e-16 | 1e-14 |
-| [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
+| [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 28 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
@@ -107,8 +107,9 @@ For 30 observations at `k=20`, Lean proves that a specific assignment of
 ranks gives `mrre_false` of approximately −0.01119 with `paper` and
 exactly 0 with `theoretical`. The regression test constructs tie-free
 Euclidean coordinates and checks the required ranks at every anchor.
-Both 0.5.4 entry points reproduce the negative score. The theoretical
-normalization is part of the 2.0 reference only.
+Both development entry points check seven inputs under both divisors,
+including the two-row boundary. The default is `theoretical`. Select
+`paper` to use the 0.5.4 divisor.
 
 Run `python -m verification.lean_mrre` for the proofs and exact comparisons.
 The fixture is in `verification/mrre_witness.py` and the global score

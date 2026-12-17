@@ -1,7 +1,7 @@
 {
   "metric_id": "mean_relative_rank_error",
   "zadu": "0.5.4",
-  "revision": "87aa7df79daec70892a5be09e243fd8800c601d9",
+  "revision": "2489ef46073cb387d1601cd5ffb7025c85e0e8b6",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Integer coordinates give exact reference ranks. Compare finite binary64 scores against rational targets with allowance for rounding in the weighted sums and means.",
-    "reference": "Lean evaluates both divisors using exact rationals. A separate Python calculation enumerates small permutations and checks the 30-row case by exact integer distances. Only the paper formula is compared with the released API.",
+    "reference": "Lean evaluates both divisors using exact rationals. A separate Python calculation enumerates small permutations and checks the 30-row case by exact integer distances. Both divisors are compared on the direct and scheduled APIs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -44,7 +44,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "permuted_1",
@@ -61,7 +63,47 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_1_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 0.26666666666666666,
+        "mrre_missing": 0.4
+      },
+      "scores": {
+        "mrre_false": 0.2666666666666667,
+        "mrre_missing": 0.4
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 7.401486830834377e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_1_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 0.26666666666666666,
+        "mrre_missing": 0.4
+      },
+      "scores": {
+        "mrre_false": 0.2666666666666667,
+        "mrre_missing": 0.4
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 7.401486830834377e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -78,7 +120,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -95,7 +139,47 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "preserved_2_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "preserved_2_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "theoretical",
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -112,7 +196,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -129,7 +215,47 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "tied_3_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 0.6571428571428571,
+        "mrre_missing": 0.6571428571428571
+      },
+      "scores": {
+        "mrre_false": 0.6571428571428571,
+        "mrre_missing": 0.6571428571428571
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 6.344131569286608e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "tied_3_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 0.6571428571428571,
+        "mrre_missing": 0.6571428571428571
+      },
+      "scores": {
+        "mrre_false": 0.6571428571428571,
+        "mrre_missing": 0.6571428571428571
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 6.344131569286608e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -146,7 +272,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.7365026795419115e-16
+      "max_abs_error": 1.7365026795419115e-16,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -163,7 +291,47 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.7365026795419115e-16
+      "max_abs_error": 1.7365026795419115e-16,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 0.7,
+        "mrre_missing": 0.7333333333333333
+      },
+      "scores": {
+        "mrre_false": 0.7000000000000001,
+        "mrre_missing": 0.7333333333333334
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 6.661338147750939e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 0.7,
+        "mrre_missing": 0.7333333333333333
+      },
+      "scores": {
+        "mrre_false": 0.7000000000000001,
+        "mrre_missing": 0.7333333333333334
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 6.661338147750939e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -180,7 +348,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.1775092685418326e-16
+      "max_abs_error": 1.1775092685418326e-16,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -197,7 +367,47 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.1775092685418326e-16
+      "max_abs_error": 1.1775092685418326e-16,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_5_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 0.26071428571428573,
+        "mrre_missing": 0.29642857142857143
+      },
+      "scores": {
+        "mrre_false": 0.2607142857142858,
+        "mrre_missing": 0.2964285714285715
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 1.7446361815538174e-16,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_5_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 0.26071428571428573,
+        "mrre_missing": 0.29642857142857143
+      },
+      "scores": {
+        "mrre_false": 0.2607142857142858,
+        "mrre_missing": 0.2964285714285715
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 1.7446361815538174e-16,
+      "normalization": "theoretical",
+      "tie_method": "index"
     },
     {
       "case": "paper_30",
@@ -214,7 +424,9 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.6705595325464481e-16
+      "max_abs_error": 1.6705595325464481e-16,
+      "normalization": "paper",
+      "tie_method": "index"
     },
     {
       "case": "paper_30",
@@ -231,8 +443,124 @@
         "local_mrre_false",
         "local_mrre_missing"
       ],
-      "max_abs_error": 1.6705595325464481e-16
+      "max_abs_error": 1.6705595325464481e-16,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "paper_30_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 0.0,
+        "mrre_missing": 0.43317822808675716
+      },
+      "scores": {
+        "mrre_false": 0.0,
+        "mrre_missing": 0.43317822808675704
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 9.828557467684868e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "paper_30_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 0.0,
+        "mrre_missing": 0.43317822808675716
+      },
+      "scores": {
+        "mrre_false": 0.0,
+        "mrre_missing": 0.43317822808675704
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 9.828557467684868e-17,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor_theoretical",
+      "path": "direct",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor_theoretical",
+      "path": "runner",
+      "expected": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "scores": {
+        "mrre_false": 1.0,
+        "mrre_missing": 1.0
+      },
+      "local_keys": [
+        "local_mrre_false",
+        "local_mrre_missing"
+      ],
+      "max_abs_error": 0.0,
+      "normalization": "theoretical",
+      "tie_method": "index"
     }
   ],
-  "max_abs_error": 1.7365026795419115e-16
+  "max_abs_error": 1.7446361815538174e-16
 }

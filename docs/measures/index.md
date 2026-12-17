@@ -18,7 +18,7 @@ Open a measure name for its definition, parameters and sources. The
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
 | [Trustworthiness and Continuity](trustworthiness-continuity.md)<br>[Venna & Kaski (2001)](https://doi.org/10.1007/3-540-44668-0_68) | `tnc` | `trustworthiness`, `continuity` | [0, 1]; 1 |
-| [Mean Relative Rank Error](mean-relative-rank-error.md)<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | ≤ 1, can be negative; 1 |
+| [Mean Relative Rank Error](mean-relative-rank-error.md)<br>[Lee & Verleysen (2009)](https://doi.org/10.1016/j.neucom.2008.12.017) | `mrre` | `mrre_false`, `mrre_missing` | [0, 1] by default, ≤ 1 with `paper`; 1 |
 | [Local Continuity Meta-Criteria](local-continuity-meta-criteria.md)<br>[Chen & Buja (2009)](https://doi.org/10.1198/jasa.2009.0111) | `lcmc` | `lcmc` | [max(0, 2k−m)/k − k/m, 1 − k/m] with m = n−1; 1 − k/m |
 | [Neighborhood Hit](neighborhood-hit.md)<br>[Paulovich et al. (2008)](https://doi.org/10.1109/TVCG.2007.70443) | `nh` | `neighborhood_hit` | [0, 1]; 1 |
 | [Neighbor Dissimilarity](neighbor-dissimilarity.md)<br>[Fujiwara et al. (2023)](https://doi.org/10.1109/PacificVis56936.2023.00021) | `nd` | `neighbor_dissimilarity` | [Depends on n and k](neighbor-dissimilarity.md#range-and-sample-size), ≥ 0; 0 |
@@ -77,7 +77,11 @@ For Steadiness and Cohesiveness, omission and `k=None` both select
 `floor(sqrt(n))`.
 
 ZADU returns MRRE as **one minus normalized rank error**, so larger values are
-better. LCMC's upper bound is `1 - k / (n - 1)`, not 1. Topographic Product is
+better. The development default `normalization="theoretical"` uses the largest
+attainable error. Use `normalization="paper"` for the 0.5.4 divisor, which
+allows negative scores. MRRE always breaks ties by row index.
+
+LCMC's upper bound is `1 - k / (n - 1)`, not 1. Topographic Product is
 signed; closeness to zero, rather than a larger raw value, indicates its target.
 
 ### Density bandwidth

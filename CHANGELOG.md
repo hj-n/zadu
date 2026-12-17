@@ -4,6 +4,11 @@
 
 ### Computation
 
+- MRRE now defaults to `normalization="theoretical"`, which scales rank
+  errors by the largest attainable error and gives scores in [0, 1].
+  Select `normalization="paper"` for the 0.5.4 divisor and its possible
+  negative scores. MRRE uses `tie_method="index"` and accepts `1 <= k < n`.
+
 - T&C and class-aware T&C now default to `tie_method="expected"` and support
   `1 <= k <= n - 2`. Choose `tie_method="index"` to keep row ID priority
   or pass precomputed index ranks. The two measures share ranking work

@@ -1,7 +1,7 @@
 # Mean Relative Rank Error in Lean
 
 The [specification](../../metrics/mean_relative_rank_error.json) distinguishes
-the fixed 0.5.4 formula from the two normalization choices in the 2.0 design.
+the fixed 0.5.4 formula from the two normalization choices in the development API.
 The selected list supplies the denominator of each rank displacement. All
 ranks use ascending row ID to break ties after removing the anchor.
 
@@ -72,8 +72,9 @@ The first command audits [axiom dependencies](Audit.lean), evaluates
 [the Lean definitions](Check.lean) on seven inputs under both formulas,
 and checks the [recorded fractions](evidence.json). Small examples use
 independent exhaustive permutation search. The 30-row example uses
-the proved maximizing cut. Only the six 0.5.4 fixtures run through the
-direct function and NumPy runner. The two-row boundary is reference only.
+the proved maximizing cut. Both the direct function and the NumPy runner
+check all seven inputs under both normalizations, including the two-row
+boundary. This gives 28 comparisons covering local and global outputs.
 
 After reviewing any change, regenerate the evidence with
 `python -m verification.lean_mrre --record`. The fresh build and checks

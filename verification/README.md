@@ -28,9 +28,9 @@ and require no Lean installation.
 ## MRRE proofs
 
 The [MRRE project](lean/MRRE/README.md) proves five properties. The
-[30-row case](mrre_witness.py) exercises the released API and demonstrates
-a negative score with the paper divisor. The verification-only 2.0 default
-uses the maximum possible error. Run `python -m verification.lean_mrre`
+[30-row case](mrre_witness.py) exercises both Python entry points under
+both normalizations. The published divisor gives a negative false score.
+The default uses the maximum possible error and gives zero. Run `python -m verification.lean_mrre`
 to rebuild and check [the exact results](lean/MRRE/evidence.json).
 
 ## LCMC proofs
