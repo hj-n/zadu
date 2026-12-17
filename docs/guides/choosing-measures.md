@@ -56,5 +56,5 @@ different meanings and units; report them separately.
 
 For reproducibility, record the ZADU version, measure parameters, preprocessing,
 sample selection, and backend/device/dtype. Set `random_state` for S&C and
-`random_seed` for CADI. A single execution worker does not make an unseeded
+`random_seed` for sampled CADI. A single execution worker does not make an unseeded
 randomized measure deterministic.

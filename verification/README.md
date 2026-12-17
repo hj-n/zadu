@@ -241,7 +241,10 @@ The tools and fixtures live outside the runtime package.
 The [CADI project](lean/CADI/README.md) proves the exact extrema of the
 full pair mean at fixed target class size. Run `python -m verification.lean_cadi`
 to audit [the evidence](lean/CADI/evidence.json) and replay eight line
-examples. Only the two single-pair examples enter the sampled API checks.
+examples through both public paths in exact mode. The numerical suite
+also checks the uniform and legacy samplers, unit and paper scales,
+singleton anchors and zero rays. Run `python -m pytest -q src/zadu/tests/test_cadi.py`
+for seeded row IDs, generator state, numerical extremes and invalid options.
 
 ## Gap Index proofs
 

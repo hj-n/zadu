@@ -100,6 +100,12 @@ Use `mode="paper"` for the observed pointwise scale or `mode="legacy"`
 for the 0.5.4 scoring conventions. Check sampling coverage before comparing
 local scores. Unobserved rows in the first two modes receive `NaN`.
 
+[Class Angular Distortion Index](docs/measures/class-angular-distortion-index.md)
+samples eligible triples uniformly in the development version, with 40 draws
+per row by default. Use `sampling="exact"` for the full mean or
+`sampling="legacy"` for the 0.5.4 conventions. The paper scale multiplies
+the uniform or exact unit score by four.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

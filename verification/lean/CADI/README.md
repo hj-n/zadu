@@ -53,8 +53,8 @@ Run `python -m verification.lean_cadi` at the repository root.
 [Audit.lean](Audit.lean) lists the dependencies to check.
 [Check.lean](Check.lean) enumerates unordered pairs from integer
 coordinates and records [exact rational results](evidence.json).
-The Python reference uses the cosine law. The two released API paths
-are compared with the exact endpoints at m = 2, where every draw
-uses the same pair. Larger examples use the exhaustive reference.
+The Python reference uses the cosine law. All eight line examples are
+compared with the direct function and the runner in `sampling="exact"`
+mode. The numerical suite checks sampled draws separately.
 A random sample can overrepresent pairs crossing the split, so the
 theorem gives no tighter per-run limit for the sampler.

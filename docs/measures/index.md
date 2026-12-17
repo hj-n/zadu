@@ -34,7 +34,7 @@ Open a measure name for its definition, parameters and sources. The
 | [Internal Validation Measure](internal-validation-measure.md)<br>[Silhouette](https://doi.org/10.1016/0377-0427%2887%2990125-7), [Calinski-Harabasz](https://doi.org/10.1080/03610927408827101), [Davies-Bouldin](https://doi.org/10.1109/TPAMI.1979.4766909) | `ivm` | selected measure name | depends on selection; depends on selection |
 | [Clustering and External Validation](clustering-and-external-validation-measure.md)<br>[Adjusted Rand](https://doi.org/10.1007/BF01908075), [AMI/NMI](https://www.jmlr.org/papers/v11/vinh10a.html), [V-measure](https://aclanthology.org/D07-1043/) | `c_evm` | `{clustering}_{measure}` | depends on selection; depends on selection |
 | [Label Trustworthiness and Continuity](label-trustworthiness-and-continuity.md)<br>[Jeon et al. (2024)](https://doi.org/10.1109/TVCG.2023.3327187) | `l_tnc` | `label_trustworthiness`, `label_continuity` | [0, 1] by default, [−1, 1] on the author scale |
-| [Class Angular Distortion Index](class-angular-distortion-index.md)<br>[Gunaratne et al. (2026)](https://doi.org/10.1111/cgf.70465) | `cadi` | `class_angular_distortion_index` | [0, 1]; 0 |
+| [Class Angular Distortion Index](class-angular-distortion-index.md)<br>[Gunaratne et al. (2026)](https://doi.org/10.1111/cgf.70465) | `cadi` | `class_angular_distortion_index` | [0, 1] by default, [0, 4] on the paper scale. Best is 0 |
 
 ## Global measures
 
@@ -118,10 +118,13 @@ density scale you want to compare, and keep it fixed across projections.
 
 ### CADI
 
-`n_triplets=0` selects `10 * n` sampled triplets; a positive integer selects an
-explicit count. `random_seed=None` uses a new random generator. Set an integer
-seed for repeatable samples. At least two classes are required, and one class
-must contain at least two samples.
+[CADI](class-angular-distortion-index.md#sampling) requires two rows from one
+class and an anchor from another. `sampling="uniform_triplets"` draws `40 * n`
+eligible triples by default. `sampling="legacy"` keeps the 0.5.4 conventions
+and defaults to `10 * n` draws. Set a positive `n_triplets` to override the
+count or an integer `random_seed` to repeat draws. For `sampling="exact"`
+leave both at their defaults of `0` and `None`. Use `scale="paper"` to
+multiply the default unit result by four in uniform or exact mode.
 
 ### Gap Index
 

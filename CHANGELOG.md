@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **CADI now samples eligible triples uniformly with 40 draws per row by
+  default.** Choose `sampling="exact"` for the full mean. Both modes use
+  angle zero for a zero-length ray and accept `scale="paper"` for the
+  unscaled squared cosine difference. Use `sampling="legacy"` for the
+  0.5.4 class selection, 10 draws per row and zero cosine convention.
 - **SnC now uses ranks weighted k through 1, all sampled group pairs and
   the theoretical maximum change by default.** Choose `mode="paper"` for
   the observed scale or `mode="legacy"` for the historical scoring rules.

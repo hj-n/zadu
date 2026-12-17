@@ -3,37 +3,82 @@
 CADI asks how the apparent angular spread of one class changes when viewed from a
 point in another class.
 
-`class_angular_distortion_index` lies in [0, 1]. Lower is better. A translation, rotation or uniform change of scale preserves angles. Distance changes along the same rays may be invisible to this score.
+Lower values indicate better preservation. The default score lies in [0, 1].
+The paper scale lies in [0, 4]. Translations, rotations and uniform scaling
+preserve angles. Moving endpoints along the same rays can also leave the score
+unchanged.
 
 ## Usage
 
 Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
+Supply one label per row. At least one class must contain two endpoints and
+at least one row must lie outside that class.
 
 ```python
-from zadu import ZADU
+from zadu import ZADU, make_spec
 
-specs = [{"id": "cadi", "params": {"random_seed": 42}}]
+specs = [make_spec("cadi", random_seed=42)]
 scores = ZADU(specs, original).measure(projection, label=labels)[0]
 ```
 
-Supply one label per row.
+To evaluate the full mean in the units of the published formula, use
+`sampling="exact"` and `scale="paper"` together.
+
+```python
+from zadu.measures import class_angular_distortion_index as cadi
+
+full = cadi.measure(original, projection, labels, sampling="exact", scale="paper")
+print(full["class_angular_distortion_index"])
+```
 
 ## Definition
 
-Choose an anchor x in one class and two distinct observations y and z in a second
-class. Compute the cosine of the angle between y − x and z − x separately in the
-two spaces. If either ray has zero length, 0.5.4 uses a cosine of zero.
+Choose an anchor i and an unordered pair of distinct rows j and k.
+The endpoints must belong to the same class and the anchor must belong
+to a different class. A singleton can supply the anchor.
 
-A sampled triple contributes (cos θ<sub>X</sub> − cos θ<sub>Y</sub>)² / 4. Average over the sampled triples. Division by four places the largest possible squared change on a unit scale.
+In each space, take the cosine of the angle between the rays from i to j
+and from i to k. If either ray has length zero, set the angle to zero
+and its cosine to 1 in that space. The unit loss is
+`(cos θX − cos θY)² / 4`. The development default estimates the mean
+over all eligible triples. Both spaces use the same row IDs.
 
 ### Sampling
 
-Select the endpoint class uniformly among classes with at least two rows. Select
-the anchor class uniformly from the remaining classes. Sample one anchor and two
-different endpoints uniformly within those classes. This needs at least two
-classes and at least three observations.
+| `sampling` | Population and evaluation | Default draws |
+| --- | --- | ---: |
+| `"uniform_triplets"` | Draw eligible triples uniformly with replacement | 40n |
+| `"exact"` | Average over every eligible triple | No sampling |
+| `"legacy"` | Reproduce the 0.5.4 sampling order and cosine convention | 10n |
 
-`n_triplets=0` uses ten times the sample count. A positive integer fixes the draw count. Set `random_seed` to repeat a draw sequence. Check several seeds when differences are small.
+For n rows, a class of size m supplies `(n − m) × m(m − 1)/2` eligible
+triples. Uniform sampling chooses the endpoint class in proportion to this
+count. It draws the anchor uniformly from outside that class and two
+different endpoints uniformly from inside it. Each unordered pair has
+two equally likely orders.
+
+For example, classes of sizes 1, 2 and 3 supply 0, 4 and 9 triples.
+The last class supplies 9/13 of all triples. In legacy mode each eligible
+endpoint class has probability 1/2 in this example. Legacy mode then chooses
+an anchor class uniformly from the remaining classes and samples rows
+uniformly within their classes. It assigns cosine 0 to a zero-length ray.
+
+### Parameters and units
+
+- `n_triplets=0` selects the default count for the chosen sampler.
+  A positive integer overrides it.
+- `random_seed=None` creates a fresh generator. Pass an integer for repeatable
+  draws or a NumPy Generator for a stream of draws. Compare projections with
+  the same labels, row order and integer seed. Check several seeds when the
+  differences are small.
+- `sampling="exact"` requires `n_triplets=0` and `random_seed=None`.
+  It uses floating-point arithmetic and can cost more than sampling.
+  The implementation uses products of normalized ray matrices to sum
+  pair losses without storing a list of all triples. It evaluates cosine
+  blocks directly for zero rays, high feature counts and near cancellation.
+- `scale="unit"` is the default. `scale="paper"` multiplies the same result
+  by four and is available for uniform sampling and the full mean.
+  A scaled sample is still an estimate. Legacy mode accepts only `"unit"`.
 
 ## Maximum for a full class
 
@@ -64,17 +109,20 @@ this limit if it includes a disproportionate share of opposite-side pairs.
 
 Lean proves the bound and both endpoints for every m in the stated
 domain. Run `python -m verification.lean_cadi` to check the proof and
-eight exact examples.
+eight line examples against both public paths in exact mode.
 
-The verifier reconstructs seeded draws with a separate class sampler and uses the
-cosine law on edge lengths. A three-point layout fixes the angle regardless of the
-order of the endpoints.
+For small inputs, the verifier enumerates triples or reconstructs seeded draws
+from lists of eligible classes. It computes angles from edge lengths by the
+cosine law. The proof covers the full pair mean for the stated domain.
+Sampling and floating-point arithmetic are checked numerically.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/cadi.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/class_angular_distortion_index.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/18f457aae498747cf4dab533663f857385cd878c/src/zadu/measures/class_angular_distortion_index.py)
+
+[Sampling and full-mean calculations](https://github.com/hj-n/zadu/blob/18f457aae498747cf4dab533663f857385cd878c/src/zadu/kernels/cadi.py)
 
 ## References
 

@@ -72,9 +72,10 @@ I/O for lower RAM use and runs through NumPy even with an accelerator selected.
 | `metric_working_bytes` | Planned scratch for metrics with a workspace declaration |
 
 Blocking and disk ordering preserve the metric definition. Floating-point
-results may differ across dtypes or reduction orders. S&C and CADI retain their
-own randomized algorithms; “exact” execution does not mean those measures
-enumerate every possible walk or triplet.
+results may differ across dtypes or reduction orders. S&C and CADI use
+sampling by default even when the execution backend performs exact neighbor
+search. Set [CADI](../measures/class-angular-distortion-index.md#sampling)
+to `sampling="exact"` to evaluate its full population mean.
 
 See [Execution backends](../backends.md) to select a device, or
 [Execution DAG](../development/execution-dag.md) for resource-sharing details.

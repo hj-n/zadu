@@ -2,7 +2,8 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm` and SnC rows cover the development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC and CADI rows cover the
+development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -39,7 +40,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 28 | 1.08e-16 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 26 | 2.22e-16 | 1e-12 |
 | [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 24 | 1.99e-16 | 1e-12 |
-| [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 10 | 1.11e-16 | 1e-12 |
+| [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 56 | 1.67e-16 | 1e-12 |
 | [`gi`](../measures/gap-index.md) | reviewed | `proved (P1–P2)` | 26 | 1.16e-14 | 1e-12 |
 
 The largest absolute error for a Gap Index regional deformation was `1.97e-12` (tolerance `1e-09` for that case).
@@ -294,8 +295,10 @@ fitted values for tied original distances.
 The [class-size bound](../measures/class-angular-distortion-index.md#maximum-for-a-full-class)
 applies to the exact mean over one target class viewed from a fixed
 anchor, with nonzero displacements. Run `python -m verification.lean_cadi`
-to check the proof and the one-dimensional examples. Only the two
-examples with a single eligible pair have a deterministic sampled score.
+to check the proof and compare eight line layouts with both public
+entry points in `sampling="exact"` mode. The table also includes seeded
+draws, unequal class sizes, coincident rows and both score scales.
+The class-size bound applies to the full pair mean. A sample may exceed it.
 
 ## Gap Index
 
