@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC and NH rows cover the development implementation. Other rows cover
+LCMC, NH and ND rows cover the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -24,7 +24,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
-| [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
+| [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 32 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
@@ -151,11 +151,12 @@ explains the general bounds, the exact one-neighbor maximum and how
 replication changes the score. Lean proves these results, unboundedness
 across sample sizes and the zero condition in both modes. The verifier
 includes a tie-free example where every nearest neighbor changes at
-zero score. Only the released undirected mode enters the table.
+zero score. Both API paths check ten undirected and six directed inputs.
 
 Run `python -m verification.lean_nd` to check the proofs and replay the
-examples. The verifier requires exact agreement on zero and uses the
-listed tolerance for nonzero results.
+examples. The verifier requires exact agreement on zero. For nonzero
+results, it checks both the listed absolute tolerance and a two-ULP limit
+at the nearest binary64 value.
 
 ## Class-Aware Trustworthiness and Continuity
 

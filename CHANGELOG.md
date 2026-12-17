@@ -4,6 +4,14 @@
 
 ### Computation
 
+- **Neighbor Dissimilarity changes its default graph.** ND now uses
+  `graph_mode="directed"` with binary edges. Choose `"undirected"` for
+  the 0.5.4 union graph. Both modes support `tie_method="index"`.
+  ND accumulates integer squared differences before taking the square root
+  and dividing by k.
+- `knn.snn` now defaults to `weighting="binary"` in both directions.
+  Set `weighting="rank"` to retain the old directed helper's weights.
+
 - Neighborhood Hit accepts `tie_method="index"` explicitly and counts
   matches in the first `k` projected neighbors. It processes labels in
   blocks and divides the total match count by `n × k` for the global score.

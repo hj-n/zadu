@@ -154,13 +154,15 @@ The first command builds the proofs, [audits dependencies](Audit.lean) and
 checks the [recorded evidence](evidence.json) against independent Python
 sets and exact fractions. It compares changed neighbor sets, equality
 of the cleared counts, the squared bound and the rational squared score on 16 inputs.
-The [released API checks](../../results/nd.json) cover ten undirected
-inputs via both the direct function and NumPy runner. The six directed
-inputs exercise the 2.0 reference only.
+The [API checks](../../results/nd.json) cover ten undirected and six
+directed inputs through both the direct function and the NumPy runner.
+The directed binary graph is the development default.
 
 Zero must match exactly. For a nonzero score, the verifier squares the
 endpoints of a nonnegative tolerance interval and checks that it contains
-the exact squared target. The reported error uses a high-precision decimal
+the exact squared target. The tolerance is the smaller of the public absolute
+tolerance and two ULPs at the nearest binary64 value. This is a regression
+criterion for these examples. The reported error uses a high-precision decimal
 square root. The formal theorem concerns the mathematical definition.
 The numerical checks cover the tested inputs. Run
 `python -m verification.lean_nd --record` to refresh the exact evidence

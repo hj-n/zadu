@@ -62,6 +62,10 @@ MRRE, LCMC and NH always use `tie_method="index"`. MRRE defaults to `normalizati
 for scores in [0, 1]. Set `normalization="paper"` for the 0.5.4 divisor,
 which can yield negative scores.
 
+[Neighbor Dissimilarity](docs/measures/neighbor-dissimilarity.md) now
+defaults to a directed binary graph. To retain the 0.5.4 union graph,
+set `graph_mode="undirected"`. Both modes break ties by row index.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

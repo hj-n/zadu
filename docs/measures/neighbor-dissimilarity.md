@@ -6,6 +6,23 @@ other’s nearest-neighbor lists.
 
 `neighbor_dissimilarity` is nonnegative. Zero means that the two shared-neighbor count matrices agree. Different graphs can produce the same counts. Compare scores at fixed sample count and `k`.
 
+## Choosing the graph mode
+
+**The development default changes to `graph_mode="directed"`.** This is
+the binary graph used for Neighbor Dissimilarity in equation (3).
+When comparing with ZADU 0.5.4, select `graph_mode="undirected"` to
+keep the earlier graph convention. Report the mode alongside `n` and `k`.
+
+| Mode | Neighbors of row i |
+| --- | --- |
+| `directed` (default) | Exactly the k rows selected by i |
+| `undirected` | The selected rows plus every row that selected i |
+
+For example, take original coordinates `[0, 1, 3, 7]` and projected
+coordinates `[1, 0, 7, 3]` at `k=1`. There are no distance ties.
+ND is √2 for the directed graphs. The unions have the same shared
+counts, so undirected ND is zero.
+
 ## Usage
 
 Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
@@ -13,26 +30,53 @@ Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
 ```python
 from zadu import ZADU
 
-specs = [{"id": "nd", "params": {"k": 10}}]
-scores = ZADU(specs, original).measure(projection)[0]
+specs = [
+    {"id": "nd", "params": {"k": 10}},
+    {"id": "nd", "params": {"k": 10, "graph_mode": "undirected"}},
+]
+scores, union_scores = ZADU(specs, original).measure(projection)
 ```
 
-Use an integer `1 <= k < n`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index.
+Use an integer `1 <= k < n`. The default `k=20` needs at least 21 rows.
+Each row excludes itself. The only supported tie policy is
+`tie_method="index"`, which breaks ties by ascending row index. ZADU
+0.5.4 accepts neither `graph_mode` nor `tie_method`.
 
 ## Definition
 
-In each space, connect i and j if either row selects the other among its k nearest
-neighbors. Give every edge weight 1. For the resulting undirected graph, let Sᵢⱼ
-count the neighbors shared by i and j. Set the diagonal to zero.
+In each space, connect each row to its k nearest neighbors with directed edges of weight 1. For the undirected option, include an edge both ways whenever either row selects the other. Let Sᵢⱼ count the outgoing neighbors shared by i and j. Set the diagonal to zero.
 
 Compute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.
+
+For the binary adjacency matrix A, shared counts come from A Aᵀ.
+The implementation accumulates the squared positive and negative changes
+in **unscaled integer counts** separately. If the two sums are P and M,
+the score is `sqrt(max(P, M)) / k`. The divisor remains k even when the
+union gives some rows more than k neighbors.
+
+### Precomputed neighbors and weights
+
+The standalone function accepts `knn_info=(original_ids, projected_ids)`
+for ordered neighbor tables. It uses the first k columns. Alternatively,
+`snn_info=(original_counts, projected_counts)` supplies unscaled, symmetric
+shared-count matrices with a zero diagonal. Supply matrices constructed
+for the requested mode and k. Structural checks alone cannot establish
+which graph produced a matrix.
+
+ND always uses binary edges. The separate `zadu.measures.utils.knn.snn`
+helper accepts `directed=True` or `False` independently of `weighting`.
+The default `weighting="binary"` assigns 1 to each edge. To reproduce
+the 0.5.4 directed helper, choose `directed=True, weighting="rank"`.
+This assigns weights k, …, 1 in nearest-first order. With rank weights
+and an undirected union, reciprocal edges keep the larger weight.
+Weighted products are unsuitable as binary ND counts.
 
 ## Range and sample size
 
 ND has no finite upper bound that applies to all sample sizes. For fixed
 `n` and `k` the following bounds apply to both binary graph conventions.
-Let L = max(0, 2k − n). Use U = n − 2 for the undirected union in 0.5.4
-and U = min(k, n − 2) for the directed graph in the 2.0 reference.
+Let L = max(0, 2k − n). Use U = min(k, n − 2) for the directed graph
+and U = n − 2 for the undirected union.
 
 ```text
 0 ≤ ND ≤ √(n(n − 1)) (U − L) / k
@@ -74,15 +118,16 @@ actual neighbor lists, see [LCMC](local-continuity-meta-criteria.md).
 
 The [Lean proofs and counterexample](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/ND)
 cover both the directed binary graph in equation (3) and the undirected
-union used by ZADU 0.5.4. The 2.0 reference uses the directed graph by
-default. The released API checks use the undirected union and require
-zero scores to match exactly.
+union used by ZADU 0.5.4. Both entry points check both modes.
+Zero scores must match exactly. For nonzero scores on the public examples,
+the tests check the absolute tolerance and a limit of two units in the
+last place (ULPs) at the nearest binary64 value.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/nd.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/neighbor_dissimilarity.py)
+[0.5.4 implementation of the undirected union](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/neighbor_dissimilarity.py)
 
 ## References
 

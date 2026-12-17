@@ -81,6 +81,10 @@ better. The development default `normalization="theoretical"` uses the largest
 attainable error. Use `normalization="paper"` for the 0.5.4 divisor, which
 allows negative scores. MRRE always breaks ties by row index.
 
+ND now defaults to `graph_mode="directed"`. Use `graph_mode="undirected"`
+for the 0.5.4 graph convention. Both modes use binary edges and
+`tie_method="index"`.
+
 NH uses `tie_method="index"` and counts matching labels among the first
 `k` projected neighbors. One class gives 1 and all unique labels give 0.
 

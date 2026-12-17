@@ -55,7 +55,7 @@ The [ND project](lean/ND/README.md) covers fixed-size bounds and the sharp
 one-neighbor maximum (P1), replication and unboundedness (P2), and the
 zero condition and counterexample (P3). Run `python -m verification.lean_nd`
 to audit the proofs, check the [exact squared scores](lean/ND/evidence.json)
-and compare both released paths with the undirected reference. Run
+and compare both Python paths with both graph modes. Run
 `python -m verification.nd_maxima` for the separate exhaustive check up
 to five observations.
 
