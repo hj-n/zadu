@@ -1,7 +1,7 @@
 {
   "metric_id": "stress",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "ce2471ed9d32f44710631ad06fa9efa99c1190d5915973afd099f4c65e6babc4",
+  "source_sha256": "9d09ace0255b2659c8798b689939fe70a02a8dcb77ac5850cf0211f1859fc26c",
   "theorems": {
     "P1": [
       "Stress.total_le",

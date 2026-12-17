@@ -51,6 +51,36 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1, full pair mean)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/CADI",
+    "evidence": "lean/CADI/evidence.json",
+    "declaration": "CADI.sharp",
+    "domain": "One anchor and m ≥ 2 aligned target observations in any two finite Euclidean dimensions. All displacements from the anchor are nonzero.",
+    "scope": "The mean squared cosine change divided by four over all unordered target pairs has minimum 0 and maximum floor(m²/4) / binom(m,2). Both are attained on a line. A finite random sample can exceed this maximum.",
+    "theorems": {
+      "P1": [
+        "CADI.round_signs",
+        "CADI.imbalance",
+        "CADI.row",
+        "CADI.cosine_ray",
+        "CADI.self",
+        "CADI.unit_bound",
+        "CADI.product",
+        "CADI.projection",
+        "CADI.parity_cost",
+        "CADI.unordered",
+        "CADI.loss_bound",
+        "CADI.floor_identity",
+        "CADI.denom",
+        "CADI.ceiling_eq",
+        "CADI.bounds",
+        "CADI.sign_sq",
+        "CADI.balance",
+        "CADI.attained",
+        "CADI.sharp"
+      ]
+    }
   }
 }

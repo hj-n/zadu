@@ -11,6 +11,7 @@ from threadpoolctl import threadpool_limits
 from zadu import ZADU, ExecutionConfig
 from zadu.registry import METRIC_BY_ALIAS
 
+from .cadi_witness import line
 from .mrre_witness import witness
 from .proc_grid import compressed_grid
 from .reference import calculate
@@ -26,6 +27,9 @@ def read(path):
 
 DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
+for case in read("fixtures/cadi.json"):
+    if "line" in case:
+        DATA[case["dataset"]] = line(**case["line"])
 for case in read("fixtures/stress.json"):
     if "spike" in case:
         DATA[case["dataset"]] = spike(**case["spike"])
@@ -177,6 +181,7 @@ def check(alias, case, path, tol, *, exact=None):
         or (alias == "ivm" and "endpoint" in case)
         or (alias == "topo" and "grid" in case)
         or (alias == "proc" and "side" in case)
+        or (alias == "cadi" and "line" in case)
     ):
         from .lean_common import implementation_error
 
@@ -186,6 +191,8 @@ def check(alias, case, path, tol, *, exact=None):
             from .lean_lcmc import recorded_targets
         elif alias == "l_tnc":
             from .lean_l_tnc import recorded_targets
+        elif alias == "cadi":
+            from .lean_cadi import recorded_targets
         elif alias == "proc":
             from .lean_proc import recorded_targets
         elif alias == "topo":
@@ -232,9 +239,13 @@ def check_design(alias, case, tol, *, exact=None):
         from .lean_dsc import recorded_targets
 
         implementation_error(target, {}, recorded_targets()[case["id"]], tol)
-    elif alias == "proc" and "side" in case:
+    elif (alias == "proc" and "side" in case) or (alias == "cadi" and "line" in case):
         from .lean_common import implementation_error
-        from .lean_proc import recorded_targets
+
+        if alias == "cadi":
+            from .lean_cadi import recorded_targets
+        else:
+            from .lean_proc import recorded_targets
 
         if exact is None:
             exact = recorded_targets()[case["id"]]

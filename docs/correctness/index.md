@@ -37,7 +37,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 28 | 1.08e-16 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 26 | 2.22e-16 | 1e-12 |
 | [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 24 | 1.99e-16 | 1e-12 |
-| [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
+| [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 10 | 1.11e-16 | 1e-12 |
 | [`gi`](../measures/gap-index.md) | reviewed | `not_run` | 6 | 1.16e-14 | 1e-12 |
 
 The largest absolute error for a Gap Index regional deformation was `1.97e-12` (tolerance `1e-09` for that case).
@@ -280,3 +280,11 @@ python -m verification --all
 Each command prints JSON with the revision, environment, targets and errors.
 The source checkout includes the recorded runs in `verification/results/`
 and instructions for refreshing them in `verification/README.md`.
+
+## Class Angular Distortion Index
+
+The [class-size bound](../measures/class-angular-distortion-index.md#maximum-for-a-full-class)
+applies to the exact mean over one target class viewed from a fixed
+anchor, with nonzero displacements. Run `python -m verification.lean_cadi`
+to check the proof and the one-dimensional examples. Only the two
+examples with a single eligible pair have a deterministic sampled score.

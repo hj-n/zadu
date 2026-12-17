@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product, Procrustes and Stress proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product, Procrustes, Stress and CADI proofs
 
 on:
   pull_request:
@@ -7,6 +7,12 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_cadi.py"
+      - "verification/test_cadi.py"
+      - "verification/cadi_witness.py"
+      - "verification/fixtures/cadi.json"
+      - "verification/metrics/class_angular_distortion_index.json"
+      - "verification/reference/classes.py"
       - "verification/lean_stress.py"
       - "verification/test_stress.py"
       - "verification/stress_witness.py"
@@ -121,7 +127,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean Stress/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean Stress/*.lean CADI/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -156,3 +162,5 @@ jobs:
         run: python -m verification.lean_proc
       - name: Check sharp finite-sample bounds for all three Stress scores
         run: python -m verification.lean_stress
+      - name: Check sharp CADI bounds for exhaustive pair means
+        run: python -m verification.lean_cadi

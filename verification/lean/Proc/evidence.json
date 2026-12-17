@@ -1,7 +1,7 @@
 {
   "metric_id": "procrustes",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "cc639ddf6ff819c1f324116cb85458c89fe26adfed6003aa929d584e4d30a3c0",
+  "source_sha256": "69fc810b205352b82d6f3394d8ddc5539f8e22f3fd0935da215f99670b78db47",
   "theorems": {
     "P1": [
       "Proc.normSq_nn",

@@ -35,7 +35,36 @@ classes and at least three observations.
 
 `n_triplets=0` uses ten times the sample count. A positive integer fixes the draw count. Set `random_seed` to repeat a draw sequence. Check several seeds when differences are small.
 
+## Maximum for a full class
+
+Fix one anchor and a target class with m ≥ 2 observations. Suppose no
+target observation coincides with the anchor in either space. When every
+unordered pair counts equally, the **largest possible mean** of the
+unit losses is ⌊m²/4⌋ divided by the number of pairs, m(m − 1)/2.
+
+| Target class size | Maximum mean |
+| ---: | ---: |
+| 2 | 1 |
+| 3 or 4 | 2/3 |
+| 5 | 3/5 |
+| 10 | 5/9 |
+| 100 | 50/99 |
+
+Place every target point to the right of the anchor on a line. Move
+half of them, rounding down, to the left. Only pairs on opposite sides
+change their cosine from 1 to −1. This attains the maximum in the table.
+Higher dimensions cannot increase it. Keeping all directions unchanged
+attains the minimum of zero.
+
+The maximum approaches 1/2 as the target class grows. It applies to
+one anchor and one target class. A finite random sample can exceed
+this limit if it includes a disproportionate share of opposite-side pairs.
+
 ## Verification
+
+Lean proves the bound and both endpoints for every m in the stated
+domain. Run `python -m verification.lean_cadi` to check the proof and
+eight exact examples.
 
 The verifier reconstructs seeded draws with a separate class sampler and uses the
 cosine law on edge lengths. A three-point layout fixes the angle regardless of the

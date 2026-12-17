@@ -41,5 +41,123 @@
     "expected": {
       "class_angular_distortion_index": 0.3333333333333333
     }
+  },
+  {
+    "id": "cadi_min_2",
+    "dataset": "cadi_min_2",
+    "line": {
+      "m": 2,
+      "split": false
+    },
+    "params": {
+      "random_seed": 17
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.0
+    }
+  },
+  {
+    "id": "cadi_max_2",
+    "dataset": "cadi_max_2",
+    "line": {
+      "m": 2,
+      "split": true
+    },
+    "params": {
+      "random_seed": 17
+    },
+    "expected": {
+      "class_angular_distortion_index": 1.0
+    }
+  },
+  {
+    "id": "cadi_max_3",
+    "dataset": "cadi_max_3",
+    "line": {
+      "m": 3,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6666666666666666
+    },
+    "profile": "reference_only"
+  },
+  {
+    "id": "cadi_max_4",
+    "dataset": "cadi_max_4",
+    "line": {
+      "m": 4,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6666666666666666
+    },
+    "profile": "reference_only"
+  },
+  {
+    "id": "cadi_max_5",
+    "dataset": "cadi_max_5",
+    "line": {
+      "m": 5,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6
+    },
+    "profile": "reference_only"
+  },
+  {
+    "id": "cadi_max_10",
+    "dataset": "cadi_max_10",
+    "line": {
+      "m": 10,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5555555555555556
+    },
+    "profile": "reference_only"
+  },
+  {
+    "id": "cadi_max_99",
+    "dataset": "cadi_max_99",
+    "line": {
+      "m": 99,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5050505050505051
+    },
+    "profile": "reference_only"
+  },
+  {
+    "id": "cadi_max_100",
+    "dataset": "cadi_max_100",
+    "line": {
+      "m": 100,
+      "split": true
+    },
+    "params": {
+      "exact": true
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5050505050505051
+    },
+    "profile": "reference_only"
   }
 ]

@@ -1,0 +1,175 @@
+{
+  "metric_id": "class_angular_distortion_index",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "8ae31095f534cf8d17435416d612eba1208d43525cbbe856d28274fbc499a21d",
+  "theorems": {
+    "P1": [
+      "CADI.round_signs",
+      "CADI.imbalance",
+      "CADI.row",
+      "CADI.cosine_ray",
+      "CADI.self",
+      "CADI.unit_bound",
+      "CADI.product",
+      "CADI.projection",
+      "CADI.parity_cost",
+      "CADI.unordered",
+      "CADI.loss_bound",
+      "CADI.floor_identity",
+      "CADI.denom",
+      "CADI.ceiling_eq",
+      "CADI.bounds",
+      "CADI.sign_sq",
+      "CADI.balance",
+      "CADI.attained",
+      "CADI.sharp"
+    ]
+  },
+  "dependencies": {
+    "CADI.round_signs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.imbalance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.cosine_ray": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.self": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.unit_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.projection": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.parity_cost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.unordered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.loss_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.floor_identity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.denom": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.ceiling_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.sign_sq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.balance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CADI.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "cadi_min_2",
+      "loss": "0",
+      "mean": "0",
+      "pairs": 1
+    },
+    {
+      "id": "cadi_max_2",
+      "loss": "1",
+      "mean": "1",
+      "pairs": 1
+    },
+    {
+      "id": "cadi_max_3",
+      "loss": "2",
+      "mean": "2/3",
+      "pairs": 3
+    },
+    {
+      "id": "cadi_max_4",
+      "loss": "4",
+      "mean": "2/3",
+      "pairs": 6
+    },
+    {
+      "id": "cadi_max_5",
+      "loss": "6",
+      "mean": "3/5",
+      "pairs": 10
+    },
+    {
+      "id": "cadi_max_10",
+      "loss": "25",
+      "mean": "5/9",
+      "pairs": 45
+    },
+    {
+      "id": "cadi_max_99",
+      "loss": "2450",
+      "mean": "50/99",
+      "pairs": 4851
+    },
+    {
+      "id": "cadi_max_100",
+      "loss": "2500",
+      "mean": "50/99",
+      "pairs": 4950
+    }
+  ]
+}

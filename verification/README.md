@@ -214,3 +214,10 @@ anchor. This preserves identical neighborhoods even for coincident rows.
 The enumeration is limited to seven rows.
 
 The tools and fixtures live outside the runtime package.
+
+## CADI proof
+
+The [CADI project](lean/CADI/README.md) proves the exact extrema of the
+full pair mean at fixed target class size. Run `python -m verification.lean_cadi`
+to audit [the evidence](lean/CADI/evidence.json) and replay eight line
+examples. Only the two single-pair examples enter the sampled API checks.

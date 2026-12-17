@@ -1,7 +1,7 @@
 {
   "metric_id": "class_angular_distortion_index",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "424597714add7157a77589f5295e1ef2dc1bbf35",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1, full pair mean)"
   },
   "comparison": {
     "backend": "numpy",
@@ -29,7 +29,13 @@
     ]
   },
   "reference_only": [
-    "permuted_4"
+    "permuted_4",
+    "cadi_max_3",
+    "cadi_max_4",
+    "cadi_max_5",
+    "cadi_max_10",
+    "cadi_max_99",
+    "cadi_max_100"
   ],
   "comparisons": [
     {
@@ -100,6 +106,54 @@
       },
       "scores": {
         "class_angular_distortion_index": 0.078125
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cadi_min_2",
+      "path": "direct",
+      "expected": {
+        "class_angular_distortion_index": 0.0
+      },
+      "scores": {
+        "class_angular_distortion_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cadi_min_2",
+      "path": "runner",
+      "expected": {
+        "class_angular_distortion_index": 0.0
+      },
+      "scores": {
+        "class_angular_distortion_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cadi_max_2",
+      "path": "direct",
+      "expected": {
+        "class_angular_distortion_index": 1.0
+      },
+      "scores": {
+        "class_angular_distortion_index": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "cadi_max_2",
+      "path": "runner",
+      "expected": {
+        "class_angular_distortion_index": 1.0
+      },
+      "scores": {
+        "class_angular_distortion_index": 1.0
       },
       "local_keys": [],
       "max_abs_error": 0.0

@@ -57,3 +57,6 @@ name = "Proc"
 
 [[lean_lib]]
 name = "Stress"
+
+[[lean_lib]]
+name = "CADI"

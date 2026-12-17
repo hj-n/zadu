@@ -1,7 +1,7 @@
 {
   "metric_id": "neighborhood_hit",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "5d4768b96714c35d7193b4bacdb84adc0e868d4f923afbfbc4f14e91b518e7fc",
+  "source_sha256": "fa93a594991c4ef69ff2c4b4a42719a7d36f9aa2de7427e43b6c1b70881ad867",
   "theorems": {
     "P1": [
       "NH.class_bounds",
