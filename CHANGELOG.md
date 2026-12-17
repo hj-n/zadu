@@ -4,11 +4,18 @@
 
 ### Computation
 
+- IVM computes Silhouette from coordinate differences in row blocks.
+  Caliński–Harabasz uses exact scatter ratios and rejects zero within-class
+  scatter. Davies–Bouldin accepts `p` for centroid distance and `q` for
+  the radius power mean, defaulting to 2 and 1. Coincident centroids
+  raise `ValueError`, while distinct centers can be arbitrarily close.
+  CH and DB scores that overflow float64 raise `OverflowError`.
+
 - **Label T&C replaces CH-btw with CH-A.** Use `cvm="ch_a"` for the
   2025 adjusted Caliński–Harabasz formula with a deterministic 1/2
   baseline. The formula and numerical results change. Requests for
   `"ch_btw"` now raise a migration error. Use 0.5.4 for historical
-  CH-btw runs. The ordinary CH score in `ivm` is unchanged.
+  CH-btw runs. IVM retains the standard CH formula.
 - Label T&C defaults to strict DSC accuracy on each pair of labels.
   Use `tie_method="first_label"` for the previous tie rule.
   `dsc_scale="author"` selects first-label ties and the research code’s

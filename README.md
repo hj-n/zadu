@@ -82,6 +82,12 @@ for the research code’s DSC scale. The development version replaces
 Caliński–Harabasz score from [Jeon et al. (2025)](https://doi.org/10.1109/TPAMI.2025.3548011).
 Recompute historical comparisons before combining results.
 
+[Internal validation](docs/measures/internal-validation-measure.md)
+scores a fixed labeling on the projection. Choose Silhouette (default),
+Caliński–Harabasz or Davies–Bouldin. The development version accepts
+`p` for centroid distances and `q` for the radius power mean with
+`measure="davies_bouldin"`.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

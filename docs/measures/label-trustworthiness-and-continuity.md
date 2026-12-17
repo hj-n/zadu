@@ -61,7 +61,7 @@ NumPy version, seed, row order and evaluation order.
 
 Use `{"id": "l_tnc", "params": {"cvm": "ch_a"}}`. Omit both DSC options.
 The standard [Caliński–Harabasz score](internal-validation-measure.md)
-under `ivm` is unchanged.
+under `ivm` uses the original variance ratio and requires positive within-class scatter.
 
 For each pair in each space, apply [Jeon et al. (2025), Section 5.1](https://doi.org/10.1109/TPAMI.2025.3548011).
 Let n count the points in the pair, B be the between-class sum of squares,

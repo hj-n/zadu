@@ -17,7 +17,18 @@ specs = [{"id": "ivm", "params": {"measure": "silhouette"}}]
 scores = ZADU(specs, original).measure(projection, label=labels)[0]
 ```
 
-Supply one label per row. The score uses only the projection and labels. The runner also takes the original array.
+Supply one label per row. Every row participates, including rows labeled
+`-1`. The score uses only the projection and labels. The runner also takes
+the original array. Each request returns a single global score.
+
+In the development version, only Davies–Bouldin accepts `p` and `q`.
+The following request uses Manhattan distance between centers and
+the root mean square radius within each class.
+
+```python
+specs = [{"id": "ivm", "params": {"measure": "davies_bouldin", "p": 1, "q": 2}}]
+scores = ZADU(specs, original).measure(projection, label=labels)[0]
+```
 
 ## Definition
 
@@ -31,7 +42,10 @@ Supply one label per row. The score uses only the projection and labels. The run
 
 For each point let a be the mean Euclidean distance to the other members of its
 own class and b the smallest mean distance to any other class. Average (b − a) /
-max(a, b) across rows. A singleton or a zero denominator contributes zero.
+max(a, b) across rows. A row scores zero if it is a singleton or if a = b.
+The implementation takes coordinate differences directly in blocks of
+rows. This preserves small separations after large translations when
+the input still represents those separations.
 
 #### How the number of classes limits the mean Silhouette
 
@@ -78,20 +92,41 @@ which allows distinct observations at zero distance.
 For g classes and n rows, sum squared distances from points to their class
 centroids to get W. Sum squared distances from each class centroid to the grand
 mean, weighted by class size, to get B. The variance ratio is (B / (g − 1)) / (W /
-(n − g)). Interpret this ratio on inputs with positive within-class scatter.
+(n − g)). The implementation accumulates the scatter ratio exactly
+for binary64 coordinates before conversion to a Python float. When
+W = 0 the ratio is undefined and raises `ValueError`, including when
+each class occupies its own single location. B = 0 with W > 0 gives zero.
+
+For the three groups in Table II of Caliński and Harabasz (1974),
+B = 21, W = 8.5 and n = 6 give (21 / 2) / (8.5 / 3) = 63 / 17.
 
 ### Davies–Bouldin
 
-Let Sᵢ be the mean distance to centroid i within class i. For each class choose
-the largest (Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖₂ over other classes j, then average these maxima
-across classes. Use distinct centroids for a well-defined ratio. Each class gets
-equal weight.
+For class i, let μᵢ be its centroid. Compute the Euclidean radius
+r = ‖y − μᵢ‖₂ of each member. The class scatter Sᵢ is the power mean of order q.
+Compute it as `(sum(r**q) / class_size)**(1/q)`. For each class choose the largest
+(Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖ₚ over all other classes j. Average the maxima
+with equal weight per class.
+
+- `p` is finite and at least 1. The default 2 gives Euclidean distance
+  between centroids. Changing `p` leaves the individual radii Euclidean.
+- `q` is finite and positive. The default 1 gives the arithmetic mean
+  of the radii. For classes (0, 2, 4) and (10, 11, 12), the score is
+  2/9 at `q=1` and √6/9 at `q=2`.
+
+A singleton has zero scatter. If any two centroids coincide, the
+score is undefined and raises `ValueError`. The implementation checks
+centroids exactly before evaluating distances. A positive separation
+remains eligible at any scale. Both CH and DB raise `OverflowError`
+if the final score overflows float64.
 
 ## Verification
 
-The verifier computes means, pair distances, scatters and worst rival ratios
-directly. It evaluates all three options on two labeled layouts without calling
-the library scoring functions.
+The verifier computes class means, pair distances and worst rival ratios
+independently. For CH it sums squared distances over unordered pairs
+and divides by group size to obtain each scatter. The checks include
+Table II, translated coordinates, very close centers and changes to
+the Davies–Bouldin exponents.
 
 For Silhouette, twelve additional layouts check both endpoints against
 exact rational means. A separate test checks both endpoints through
@@ -102,7 +137,7 @@ The [verification table](../correctness/index.md#measures) reports the measured 
 across both execution paths. See `verification/results/ivm.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/internal_validation_measure.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/29682aaa8a5384b18f41f8a9742a7522c3a16eae/src/zadu/measures/internal_validation_measure.py)
 
 ## References
 

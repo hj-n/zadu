@@ -129,7 +129,10 @@ Silhouette at fixed row and class counts. It constructs both endpoints
 on a line. Run `python -m verification.lean_ivm` to replay the
 [evidence](lean/IVM/evidence.json) and `python -m pytest -q verification/test_ivm.py`
 to check both endpoints for all valid class counts up to 30 rows.
-The proof applies only to the Silhouette option.
+The proof applies only to the Silhouette option. The numerical checks
+use a rational pairwise scatter calculation for Caliński–Harabasz and
+evaluate Davies–Bouldin with both default and explicit exponents.
+Each DB comparison records the effective `p` and `q`.
 
 ## Steadiness and Cohesiveness proofs
 

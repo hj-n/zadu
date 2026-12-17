@@ -149,7 +149,10 @@ positive distances in its ratios. IVM requires between 2 and `n - 1` classes.
 `ivm` accepts `silhouette`, `calinski_harabasz`, or `davies_bouldin` as its
 `measure`. Silhouette ranges from −1 to 1 (higher is better),
 Calinski–Harabasz is non-negative (higher is better), and Davies–Bouldin is
-non-negative (lower is better).
+non-negative (lower is better). Label `-1` counts as a class. CH requires
+positive within-class scatter. Only Davies–Bouldin accepts `p` (centroid
+norm, default 2, at least 1) and `q` (radius power mean, default 1,
+positive). Require finite exponents and distinct centroids.
 
 ### Clustering and external validation
 
