@@ -1,7 +1,7 @@
 {
   "metric_id": "class_angular_distortion_index",
   "zadu": "0.5.4",
-  "revision": "424597714add7157a77589f5295e1ef2dc1bbf35",
+  "revision": "9c70b0837cda5b41bc7de4b9940d9499c1238189",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
