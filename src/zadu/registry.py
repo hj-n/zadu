@@ -187,7 +187,14 @@ METRICS = (
     _metric(
         "clustering_and_external_validation_measure",
         "c_evm",
-        params=("measure", "clustering", "clustering_args"),
+        params=(
+            "measure",
+            "clustering",
+            "clustering_args",
+            "noise_policy",
+            "average_method",
+            "beta",
+        ),
         inputs=("emb",),
         label=True,
     ),

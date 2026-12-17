@@ -38,7 +38,11 @@ for case in read("fixtures/cadi.json"):
 for case in read("fixtures/stress.json"):
     if "spike" in case:
         DATA[case["dataset"]] = spike(**case["spike"])
-for case in read("fixtures/ivm.json") + read("fixtures/l_tnc.json"):
+for case in (
+    read("fixtures/ivm.json")
+    + read("fixtures/l_tnc.json")
+    + read("fixtures/c_evm.json")
+):
     if "coordinates" in case:
         DATA[case["dataset"]] = case["coordinates"]
 for case in read("fixtures/proc.json"):
@@ -239,6 +243,14 @@ def check(alias, case, path, tol, *, exact=None):
         if record.get("measure") == "davies_bouldin":
             record.setdefault("p", 2)
             record.setdefault("q", 1)
+    if alias == "c_evm":
+        record.update(case["params"])
+        if record["clustering"] == "dbscan":
+            record.setdefault("noise_policy", "exclude")
+        if record["measure"] in ("ami", "nmi"):
+            record.setdefault("average_method", "arithmetic")
+        elif record["measure"] == "vmeasure":
+            record.setdefault("beta", 1)
     if alias == "mrre":
         record["normalization"] = case["params"]["normalization"]
     if alias == "nd":

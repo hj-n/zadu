@@ -22,11 +22,16 @@
       "work": "Andrew Rosenberg, Julia Hirschberg (2007). V-Measure: A Conditional Entropy-Based External Cluster Evaluation Measure",
       "url": "https://aclanthology.org/D07-1043/",
       "location": "Section 2, pp. 411–412"
+    },
+    {
+      "work": "Martin Ester, Hans-Peter Kriegel, Jörg Sander, Xiaowei Xu (1996). A Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with Noise",
+      "url": "https://cdn.aaai.org/KDD/1996/KDD96-037.pdf",
+      "location": "Definition 6, p. 228"
     }
   ],
   "interpretation": {
     "purpose": "Cluster a projection, then compare the fitted partition with the supplied labels. The class names and the cluster IDs may use completely different numbering.",
-    "definition": "### Fitting the partition\n\nclustering=\"kmeans\" uses the number of distinct reference labels as the default cluster count, random_state=0 and n_init=\"auto\". Override estimator options with clustering_args. For clustering=\"dbscan\", set eps in projection units and choose min_samples. The fitted noise label participates as one group in 0.5.4.\n\n### Pair agreement\n\nThe default measure=\"arand\" computes adjusted Rand. Let P and Q count unordered pairs grouped together in the reference and fitted partitions. Let A count pairs grouped together in both and E = PQ / (n(n − 1)/2). The adjusted score is (A − E) / ((P + Q)/2 − E) for a positive denominator.\n\n### Information scores\n\nFor contingency counts nᵢⱼ with margins aᵢ and bⱼ, mutual information I sums (nᵢⱼ/n) log(n nᵢⱼ / (aᵢ bⱼ)) over nonempty cells. Write H for the mean of the two partition entropies.\n\n- nmi returns I/H for positive H.\n- ami subtracts the fixed-margin expected information from both I and H before taking their ratio.\n- vmeasure combines homogeneity and completeness by harmonic mean. With equal weights it equals arithmetic NMI.\n\nThe scoring functions handle equivalent trivial partitions separately.",
+    "definition": "### Fitting the partition\n\nclustering=\"kmeans\" uses the number of distinct reference labels as the default cluster count, random_state=0 and n_init=\"auto\". Override estimator options with clustering_args. For clustering=\"dbscan\", set eps in projection units and choose min_samples. Fit once on all rows. Exclude predicted noise by default, keeping at least two reference classes. Use as_cluster to retain noise as one group.\n\n### Pair agreement\n\nThe default measure=\"arand\" computes adjusted Rand. Let P and Q count unordered pairs grouped together in the reference and fitted partitions. Let A count pairs grouped together in both and E = PQ / (n(n − 1)/2). The adjusted score is (A − E) / ((P + Q)/2 − E) for a positive denominator.\n\n### Information scores\n\nFor contingency counts nᵢⱼ with margins aᵢ and bⱼ, mutual information I sums (nᵢⱼ/n) log(n nᵢⱼ / (aᵢ bⱼ)) over nonempty cells. Use the arithmetic mean of the entropies for H by default. AMI and NMI also support the geometric mean, minimum and maximum.\n\n- nmi returns I/H for positive H.\n- ami subtracts the fixed-margin expected information from both I and H before taking their ratio.\n- vmeasure combines homogeneity and completeness by the harmonic mean weighted by a finite positive beta (default 1). With equal weights it equals arithmetic NMI.\n\nThe scoring functions handle equivalent trivial partitions separately.",
     "interpretation": "Read the result under {clustering}_{measure}, for example kmeans_arand. All four measures have a target of 1. Adjusted scores can be negative. NMI and V-measure range from 0 to 1. Use at least two reference classes."
   },
   "outputs": {
@@ -51,7 +56,7 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "Exclude DBSCAN noise by default, with as_cluster for compatibility. Expose information-score means and the V-measure beta weight."
     }
@@ -63,12 +68,12 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "Two separated groups give a known partition for K-means. A second layout includes one isolated point for DBSCAN. The reference uses the prescribed partitions and enumerates label assignments for expected mutual information. All eight output keys are checked.",
+    "reference": "Two separated groups give a known partition for K-means. A second layout includes one isolated point for DBSCAN. The reference uses the prescribed partitions and enumerates label assignments for expected mutual information. All eight output keys are checked. Both DBSCAN noise policies, four entropy averages, weighted V, singleton agreement and a negative AMI are included.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
       "large datasets",
-      "General clustering optimality and trivial partitions"
+      "General clustering optimality"
     ]
   },
   "review": {

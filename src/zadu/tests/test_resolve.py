@@ -18,6 +18,8 @@ def test_effective_defaults_follow_direct_function(metric):
         for key, param in inspect.signature(metric.load().measure).parameters.items()
         if key in metric.user_params
     }
+    if metric.alias == "c_evm":
+        expected = {"measure": "arand", "clustering": "kmeans", "clustering_args": None}
     if metric.alias == "ivm":
         expected = {"measure": "silhouette"}
     if metric.alias == "l_tnc":

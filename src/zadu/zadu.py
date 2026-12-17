@@ -714,6 +714,8 @@ class ZADU:
         score_results = []
         local_results = []
         metric_timings = []
+        partitions = {}
+        partition_info = {}
         for index, metric in enumerate(self._metrics):
             definition = metric.definition
             cache.prepare_paired(self.orig, emb_array, index, labels=label_array)
@@ -745,7 +747,12 @@ class ZADU:
             if self.verbose:
                 print(f"Computing {definition.id}")
             metric_started = perf_counter()
-            result = definition.load().measure(**exec_params)
+            if definition.alias == "c_evm":
+                result, partition_info[index] = definition.load().evaluate(
+                    **exec_params, cache=partitions
+                )
+            else:
+                result = definition.load().measure(**exec_params)
             metric_timings.append((definition.id, perf_counter() - metric_started))
             if self.return_local and definition.supports_local:
                 score, local = result
@@ -767,6 +774,8 @@ class ZADU:
             total_seconds=preparation_seconds + perf_counter() - run_started,
             snc_effective_workers=snc_effective_workers,
         )
+        for index, info in partition_info.items():
+            run_info["metrics"][index]["partition"] = info
         if self.return_local:
             return (score_results, local_results), run_info
         return score_results, run_info

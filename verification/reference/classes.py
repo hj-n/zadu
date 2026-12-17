@@ -3,7 +3,7 @@
 from collections import Counter
 from fractions import Fraction
 from itertools import combinations, permutations
-from math import comb, dist, exp, fsum, log
+from math import comb, dist, exp, fsum, log, sqrt
 from statistics import mean, pstdev
 
 import numpy as np
@@ -82,9 +82,17 @@ def internal(points, labels, measure="silhouette", p=2, q=1):
     return {measure: value}, {}
 
 
-def external(labels, partition, measure, clustering, exclude_noise=False, beta=1):
+def external(
+    labels,
+    partition,
+    measure,
+    clustering,
+    noise_policy="exclude",
+    average_method="arithmetic",
+    beta=1,
+):
     """Partitions are supplied analytically. Enumerate fixed-size label assignments for AMI."""
-    if exclude_noise:
+    if clustering == "dbscan" and noise_policy == "exclude":
         labels, partition = zip(
             *[(a, b) for a, b in zip(labels, partition, strict=True) if b != -1],
             strict=True,
@@ -98,6 +106,8 @@ def external(labels, partition, measure, clustering, exclude_noise=False, beta=1
         table = Counter(zip(labels, order, strict=True))
         return fsum(v / n * log(n * v / (a[i] * b[j])) for (i, j), v in table.items())
 
+    if len(a) == len(b) == len(Counter(zip(labels, partition, strict=True))):
+        return {clustering + "_" + measure: 1.0}, {}
     if measure == "arand":
 
         def choose(counts):
@@ -112,13 +122,19 @@ def external(labels, partition, measure, clustering, exclude_noise=False, beta=1
             -fsum(v / n * log(v / n) for v in counts.values()) for counts in (a, b)
         )
         mi = information(partition)
+        normalizer = {
+            "arithmetic": (hx + hy) / 2,
+            "min": min(hx, hy),
+            "max": max(hx, hy),
+            "geometric": sqrt(hx * hy),
+        }[average_method]
         if measure == "ami":
             chance = mean(information(order) for order in set(permutations(partition)))
-            value = (mi - chance) / ((hx + hy) / 2 - chance)
+            value = (mi - chance) / (normalizer - chance)
         elif measure == "vmeasure":
             value = (1 + beta) * mi / (hx + beta * hy)
         elif measure == "nmi":
-            value = 2 * mi / (hx + hy)
+            value = mi / normalizer
         else:
             raise KeyError(measure)
     return {clustering + "_" + measure: value}, {}

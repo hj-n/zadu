@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from inspect import signature
 from types import MappingProxyType
-from typing import Any, get_args
+from typing import Any
 
 from ..measures.utils.validation import (
     positive_count,
@@ -85,18 +85,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
             params[key] = validate_positive_real(params[key], key)
     if definition.alias == "cadi":
         params["n_triplets"] = resolve_triplets(n_samples, params["n_triplets"])
-    # Use each public Literal as the source for supported option values.
-    choices = {}
-    if definition.alias == "c_evm":
-        choices.update(measure=module.EVMMeasure, clustering=module.ClusteringMethod)
-    elif definition.alias in {"ivm", "l_tnc"}:
+    if definition.alias in {"ivm", "l_tnc", "c_evm"}:
         params = module.resolve_options(**params)
-    for key, literal in choices.items():
-        if not isinstance(params[key], str):
-            raise TypeError(f"{key} must be a string")
-        params[key] = params[key].lower()
-        if params[key] not in get_args(literal):
-            raise ValueError(f"Invalid {key} for {definition.id}: {params[key]!r}")
     effective = MappingProxyType(params)
     return ResolvedMetric(
         definition, effective, frozenset(supplied), definition.requirements(effective)
