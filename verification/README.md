@@ -74,8 +74,9 @@ inputs through both NumPy paths. Each fixture specifies its tie policy.
 The [Label T&C project](lean/LTNC/README.md) proves the joint bounds
 for bounded class-pair inputs (P1). Run `python -m verification.lean_l_tnc`
 to check the [exact DSC cases](lean/LTNC/evidence.json) and compare
-both released paths. The proof assumes the range of the pair scores.
-The seeded CH-btw checks remain separate.
+both NumPy entry points. The proof assumes bounded pair scores.
+The author scale is checked on exact examples outside that bound.
+The numerical report checks CH-A separately.
 
 ## Distance-to-Measure proofs
 

@@ -4,6 +4,16 @@
 
 ### Computation
 
+- **Label T&C replaces CH-btw with CH-A.** Use `cvm="ch_a"` for the
+  2025 adjusted Caliński–Harabasz formula with a deterministic 1/2
+  baseline. The formula and numerical results change. Requests for
+  `"ch_btw"` now raise a migration error. Use 0.5.4 for historical
+  CH-btw runs. The ordinary CH score in `ivm` is unchanged.
+- Label T&C defaults to strict DSC accuracy on each pair of labels.
+  Use `tie_method="first_label"` for the previous tie rule.
+  `dsc_scale="author"` selects first-label ties and the research code’s
+  2a − 1 scale. Negative results are retained on that scale.
+
 - **Distance Consistency now requires a uniquely nearest own centroid.**
   Both `dsc` entry points default to `tie_method="strict"`. Choose
   `"first_label"` for the 0.5.4 tie rule. The comparison uses float64

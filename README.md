@@ -75,6 +75,13 @@ and `tie_method="index"`. Smaller residuals indicate a closer fit.
 is strictly closer than all rivals. Set `tie_method="first_label"` to
 choose the first sorted label on ties.
 
+[Label T&C](docs/measures/label-trustworthiness-and-continuity.md)
+compares class pairs using strict DSC by default. Choose `dsc_scale="author"`
+for the research code’s DSC scale. The development version replaces
+`cvm="ch_btw"` with `cvm="ch_a"`, the deterministic adjusted
+Caliński–Harabasz score from [Jeon et al. (2025)](https://doi.org/10.1109/TPAMI.2025.3548011).
+Recompute historical comparisons before combining results.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

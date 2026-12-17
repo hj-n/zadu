@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes and DSC rows cover the development implementation.
+LCMC, NH, ND, Procrustes, DSC and Label T&C rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -24,7 +24,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 2.22e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
-| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
+| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 60 | 4.44e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 32 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
@@ -57,7 +57,7 @@ The largest absolute error for a Gap Index regional deformation was `1.97e-12` (
   This checks scoring conditional on those samples. It leaves the sampling
   distribution and clustering algorithm unverified.
 - **Randomness.** CADI replays seeded triplet draws and computes angles by
-  the law of cosines. Label T&C uses seeded permutations for `ch_btw`.
+  the law of cosines. Label T&C uses deterministic class scores.
 - **Gap Index.** The table reports the scalar. Additional checks match
   triangles by row IDs and compare area shares and signed deformations.
   On `thin_share`, an edge length ratio near a million amplifies rounding.
@@ -177,9 +177,11 @@ coincident points, shared tie priorities and the largest valid neighborhood.
 The [Label T&C guide](../measures/label-trustworthiness-and-continuity.md#joint-score-bounds)
 explains how the number of class pairs limits the two scores jointly.
 Lean proves the bounds assuming every pair score lies in [0, 1].
-Run `python -m verification.lean_l_tnc` for the proof and ten exact
-DSC examples. The table counts twelve released DSC calls and two
-separate seeded CH-btw calls. Within Label T&C, strict DSC and CH-A are reference only.
+Run `python -m verification.lean_l_tnc` for the proof and 27 exact
+DSC comparisons across three configurations. The author scale can give
+negative pair scores, so its examples carry no joint bound. The table
+includes 54 DSC calls and six CH-A calls across the two NumPy entry points.
+The CH-A checks use a separate numerical reference.
 
 ## Distance-to-Measure
 

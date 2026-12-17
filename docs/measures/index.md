@@ -33,7 +33,7 @@ Open a measure name for its definition, parameters and sources. The
 | [Distance Consistency](distance-consistency.md)<br>[Sips et al. (2009)](https://doi.org/10.1111/j.1467-8659.2009.01467.x) | `dsc` | `distance_consistency` | [0, 1]; 1 |
 | [Internal Validation Measure](internal-validation-measure.md)<br>[Silhouette](https://doi.org/10.1016/0377-0427%2887%2990125-7), [Calinski-Harabasz](https://doi.org/10.1080/03610927408827101), [Davies-Bouldin](https://doi.org/10.1109/TPAMI.1979.4766909) | `ivm` | selected measure name | depends on selection; depends on selection |
 | [Clustering and External Validation](clustering-and-external-validation-measure.md)<br>[Adjusted Rand](https://doi.org/10.1007/BF01908075), [AMI/NMI](https://www.jmlr.org/papers/v11/vinh10a.html), [V-measure](https://aclanthology.org/D07-1043/) | `c_evm` | `{clustering}_{measure}` | depends on selection; depends on selection |
-| [Label Trustworthiness and Continuity](label-trustworthiness-and-continuity.md)<br>[Jeon et al. (2024)](https://doi.org/10.1109/TVCG.2023.3327187) | `l_tnc` | `label_trustworthiness`, `label_continuity` | [0, 1]; 1 |
+| [Label Trustworthiness and Continuity](label-trustworthiness-and-continuity.md)<br>[Jeon et al. (2024)](https://doi.org/10.1109/TVCG.2023.3327187) | `l_tnc` | `label_trustworthiness`, `label_continuity` | [0, 1] by default, [−1, 1] on the author scale |
 | [Class Angular Distortion Index](class-angular-distortion-index.md)<br>[Gunaratne et al. (2026)](https://doi.org/10.1111/cgf.70465) | `cadi` | `class_angular_distortion_index` | [0, 1]; 0 |
 
 ## Global measures
@@ -174,7 +174,12 @@ order wins. Both modes include each point in its own class mean.
 
 ### Label trustworthiness and continuity
 
-`l_tnc` accepts `dsc` or `ch_btw` as its `cvm`.
+`l_tnc` defaults to `cvm="dsc"`, `tie_method="strict"` and
+`dsc_scale="accuracy"`. Choose `tie_method="first_label"` for sorted-label
+ties. `dsc_scale="author"` selects that tie policy and permits negative scores.
+
+The [CH-A option](label-trustworthiness-and-continuity.md#moving-from-ch-btw-to-ch-a)
+uses `cvm="ch_a"` alone. It replaces the 0.5.4 `ch_btw` formula.
 
 Invalid option strings raise `ValueError` with the allowed values.
 

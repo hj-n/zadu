@@ -1,7 +1,7 @@
 {
   "metric_id": "label_trustworthiness_and_continuity",
   "zadu": "0.5.4",
-  "revision": "8e92fae4dbb619abc2680340405daae19a5a8712",
+  "revision": "c4ce69fd563df7dc4b9798c19c415b1f8acad36a",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "Lean and an independent Python calculation evaluate exact DSC fixtures under the released and strict tie policies. The released CH-btw option uses a separate numerical reference with fixed shuffles. CH-A is reference only.",
+    "reference": "Lean evaluates pairwise DSC under both tie policies and aggregates the accuracy and author scales. Python independently checks the exact scores. CH-A uses a separate numerical logistic calculation.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -28,13 +28,7 @@
       "Degenerate radial variance"
     ]
   },
-  "reference_only": [
-    "cloud_5",
-    "centroids_6",
-    "lt_binary_strict",
-    "lt_three_strict",
-    "lt_six_strict"
-  ],
+  "reference_only": [],
   "comparisons": [
     {
       "case": "cloud_1",
@@ -48,7 +42,10 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "cloud_1",
@@ -62,7 +59,108 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "cloud_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "cloud_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.8333333333333334,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "cloud_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "cloud_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "cloud_5",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.6497245934971565,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.6497245934971565,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "ch_a"
+    },
+    {
+      "case": "cloud_5",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.6497245934971565,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.6497245934971565,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "ch_a"
     },
     {
       "case": "reverse_classes_2",
@@ -76,7 +174,10 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "reverse_classes_2",
@@ -90,7 +191,78 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "reverse_classes_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "reverse_classes_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.8333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.8333333333333334
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "reverse_classes_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "reverse_classes_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
     {
       "case": "two_pairs_3",
@@ -104,7 +276,10 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "two_pairs_3",
@@ -118,35 +293,210 @@
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
-      "case": "two_pairs_4",
+      "case": "two_pairs_strict",
       "path": "direct",
       "expected": {
-        "label_trustworthiness": 0.7658889697847187,
+        "label_trustworthiness": 1,
         "label_continuity": 1
       },
       "scores": {
-        "label_trustworthiness": 0.7658889697847189,
+        "label_trustworthiness": 1.0,
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 2.220446049250313e-16
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
     },
     {
-      "case": "two_pairs_4",
+      "case": "two_pairs_strict",
       "path": "runner",
       "expected": {
-        "label_trustworthiness": 0.7658889697847187,
+        "label_trustworthiness": 1,
         "label_continuity": 1
       },
       "scores": {
-        "label_trustworthiness": 0.7658889697847189,
+        "label_trustworthiness": 1.0,
         "label_continuity": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 2.220446049250313e-16
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "two_pairs_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "two_pairs_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "two_pairs_ch_a",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.9648695000811052,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.9648695000811047,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.440892098500626e-16,
+      "cvm": "ch_a"
+    },
+    {
+      "case": "two_pairs_ch_a",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.9648695000811052,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.9648695000811047,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.440892098500626e-16,
+      "cvm": "ch_a"
+    },
+    {
+      "case": "centroids_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "centroids_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "centroids_6",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "centroids_6",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "centroids_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "centroids_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
     {
       "case": "lt_binary_dsc",
@@ -160,7 +510,10 @@
         "label_continuity": 0.5
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "lt_binary_dsc",
@@ -174,7 +527,78 @@
         "label_continuity": 0.5
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_binary_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.0
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_binary_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.0
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_binary_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.0
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_binary_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 1,
+        "label_continuity": 0.0
+      },
+      "scores": {
+        "label_trustworthiness": 1.0,
+        "label_continuity": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
     {
       "case": "lt_three_dsc",
@@ -188,7 +612,10 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "lt_three_dsc",
@@ -202,7 +629,78 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_three_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_three_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_three_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_three_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
     {
       "case": "lt_four_dsc",
@@ -216,7 +714,10 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     {
       "case": "lt_four_dsc",
@@ -230,8 +731,313 @@
         "label_continuity": 0.8333333333333334
       },
       "local_keys": [],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_four_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_four_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.6666666666666667,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.6666666666666666,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_four_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.5555555555555556,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.5555555555555556,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_four_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.5555555555555556,
+        "label_continuity": 0.6666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.5555555555555556,
+        "label_continuity": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_six_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.8666666666666667,
+        "label_continuity": 0.8666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.8666666666666667,
+        "label_continuity": 0.8666666666666667
+      },
+      "local_keys": [],
+      "max_abs_error": 2.960594732333751e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_six_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.8666666666666667,
+        "label_continuity": 0.8666666666666667
+      },
+      "scores": {
+        "label_trustworthiness": 0.8666666666666667,
+        "label_continuity": 0.8666666666666667
+      },
+      "local_keys": [],
+      "max_abs_error": 2.960594732333751e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_six_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.7333333333333334,
+        "label_continuity": 0.7333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7333333333333333,
+        "label_continuity": 0.7333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 5.181040781584064e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_six_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.7333333333333334,
+        "label_continuity": 0.7333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7333333333333333,
+        "label_continuity": 0.7333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 5.181040781584064e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_six_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.7333333333333334,
+        "label_continuity": 0.7333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7333333333333333,
+        "label_continuity": 0.7333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 5.181040781584064e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_six_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.7333333333333334,
+        "label_continuity": 0.7333333333333334
+      },
+      "scores": {
+        "label_trustworthiness": 0.7333333333333333,
+        "label_continuity": 0.7333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 5.181040781584064e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_negative_dsc",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.33333333333333326,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_negative_dsc",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.33333333333333326,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_negative_strict",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.33333333333333326,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_negative_strict",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.33333333333333326,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    {
+      "case": "lt_negative_author",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": -0.3333333333333335,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": -0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_negative_author",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": -0.3333333333333335,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": -0.3333333333333333,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 1.850371707708594e-17,
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    {
+      "case": "lt_negative_ch_a",
+      "path": "direct",
+      "expected": {
+        "label_trustworthiness": 0.0743731028655008,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.0743731028655008,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "ch_a"
+    },
+    {
+      "case": "lt_negative_ch_a",
+      "path": "runner",
+      "expected": {
+        "label_trustworthiness": 0.0743731028655008,
+        "label_continuity": 1
+      },
+      "scores": {
+        "label_trustworthiness": 0.0743731028655008,
+        "label_continuity": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "cvm": "ch_a"
     }
   ],
-  "max_abs_error": 2.220446049250313e-16
+  "max_abs_error": 4.440892098500626e-16
 }

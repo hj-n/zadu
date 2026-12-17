@@ -62,9 +62,13 @@ the aggregation. The [Python verifier](../../lean_l_tnc.py) compares
 squared distances by cross multiplication and checks the pair count,
 directional counts, scores and lower bound in the [evidence](evidence.json).
 
-Six released DSC cases run through both NumPy entry points. Four more
-cases use the strict DSC reference. The [released report](../../results/l_tnc.json)
-also includes two numerical checks of seeded CH-btw, outside this proof.
+Nine layouts run through both NumPy entry points with strict DSC,
+first-label accuracy and the author scale. For the author cases Lean
+transforms each pair value before aggregation. Python independently
+applies 2s − 1 to each final first-label score s. These cases have
+`lower: null` because a negative pair score breaks the theorem’s premise.
+The [numerical report](../../results/l_tnc.json) also includes six CH-A calls
+outside this proof.
 No theorem here establishes the range of a class validation measure or
 the correctness of floating-point code. Refresh reviewed evidence with
 `python -m verification.lean_l_tnc --record`.
