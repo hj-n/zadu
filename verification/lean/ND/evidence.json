@@ -1,7 +1,7 @@
 {
   "metric_id": "neighbor_dissimilarity",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "4802f216fbb3342aae837bb6a6488e46d61dbbb93ec726588e02e9bced1a2888",
+  "source_sha256": "cf8ea60bdd38020db29b6db100368ef4c56a55a3c2ad9bcf16c84574daa95922",
   "theorems": {
     "P1": [
       "ND.bounds",

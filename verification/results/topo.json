@@ -1,7 +1,7 @@
 {
   "metric_id": "topographic_product",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "1e6483f4f7d36bbebb9ac04e7bc1293c02a62104",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows.",
+    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows. Six planar grids check zero overlap and compare the signed score with exact cancellation.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -124,6 +124,150 @@
       },
       "local_keys": [],
       "max_abs_error": 1.9081958235744878e-17
+    },
+    {
+      "case": "topo_grid_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_4",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 6.938893903907228e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 6.938893903907228e-18
+    },
+    {
+      "case": "topo_grid_4",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 6.938893903907228e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 6.938893903907228e-18
+    },
+    {
+      "case": "topo_grid_4_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 6.938893903907228e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 6.938893903907228e-18
+    },
+    {
+      "case": "topo_grid_4_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 6.938893903907228e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 6.938893903907228e-18
+    },
+    {
+      "case": "topo_grid_21",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 9.667248105579594e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 9.667248105579594e-18
+    },
+    {
+      "case": "topo_grid_21",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 9.667248105579594e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 9.667248105579594e-18
+    },
+    {
+      "case": "topo_grid_21_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 3.2224160351931983e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 3.2224160351931983e-18
+    },
+    {
+      "case": "topo_grid_21_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 3.2224160351931983e-18
+      },
+      "local_keys": [],
+      "max_abs_error": 3.2224160351931983e-18
     }
   ],
   "max_abs_error": 4.163336342344337e-17

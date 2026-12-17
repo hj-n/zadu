@@ -48,7 +48,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows.",
+    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows. Six planar grids check zero overlap and compare the signed score with exact cancellation.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -57,6 +57,49 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Topo",
+    "evidence": "lean/Topo/evidence.json",
+    "domain": "For every positive k, use two aligned planar grids with (k+1)² points and no distance ties at any anchor. Self has rank zero.",
+    "scope": "The top-k sets are disjoint at every anchor, yet the signed Topographic Product is zero at every valid cutoff. The construction uses stretch (k+1)³. Additional compact grids undergo finite checks.",
+    "theorems": {
+      "P1": [
+        "Topo.axis_bounds",
+        "Topo.axis_inj",
+        "Topo.midpoint",
+        "Topo.gap_inj",
+        "Topo.gap_lt",
+        "Topo.sq_X",
+        "Topo.sq_Y",
+        "Topo.dominates",
+        "Topo.no_ties",
+        "Topo.rows_eq",
+        "Topo.rank_self",
+        "Topo.rank_lt",
+        "Topo.rank_mono",
+        "Topo.rank_inj",
+        "Topo.rank_exists",
+        "Topo.pick_rank",
+        "Topo.strict_X",
+        "Topo.strict_Y",
+        "Topo.rank_swap",
+        "Topo.same_row",
+        "Topo.neighbor_count",
+        "Topo.disjoint",
+        "Topo.sq_nn",
+        "Topo.distance_order",
+        "Topo.positive",
+        "Topo.selected_pos",
+        "Topo.ratio_pos",
+        "Topo.pick_swap",
+        "Topo.d_swap",
+        "Topo.reciprocal",
+        "Topo.cancels",
+        "Topo.zero",
+        "Topo.witness"
+      ]
+    }
   }
 }

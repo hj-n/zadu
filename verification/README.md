@@ -138,6 +138,15 @@ to check the fixed groups, reversed inputs and positive-weight domain.
 Both normalizers belong to the reference calculation. The released
 API checks separately replay the partitions sampled at runtime.
 
+## Topographic Product proof
+
+The [Topo project](lean/Topo/README.md) constructs tie-free planar grids
+with disjoint top-k sets and an exact zero at every cutoff. Run
+`python -m verification.lean_topo` to audit the [evidence](lean/Topo/evidence.json)
+and compare six grids through both entry points. Run
+`python -m pytest -q verification/test_topo.py` to exercise the default
+cutoff and all cutoffs on the 16-point grid.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

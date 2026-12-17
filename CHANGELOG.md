@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove that Topographic Product can be zero at every cutoff while all
+  top-k neighbors change. Include the 441-point example at the default k.
 - Prove that the theoretical SNC scale bounds both global reference scores.
   Show how the observed pointwise scale can produce a negative score on five points.
 - Prove the exact minimum and maximum mean Silhouette for fixed sample

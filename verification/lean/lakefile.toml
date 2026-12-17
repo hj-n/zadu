@@ -48,3 +48,6 @@ name = "IVM"
 
 [[lean_lib]]
 name = "SNC"
+
+[[lean_lib]]
+name = "Topo"

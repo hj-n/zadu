@@ -38,10 +38,32 @@ The two ratios compare the same pair of neighbors in different geometries.
 Independent uniform changes of scale cancel. Use distinct locations in each space
 to keep every selected length positive.
 
+## Can zero hide complete neighbor loss?
+
+Yes. Take a 21 × 21 grid with slightly uneven spacing. Stretch the vertical
+axis in the original and the horizontal axis in the projection. Each point's
+20 nearest neighbors now lie along a different axis. At the default `k=20`,
+**none of the 8,820 directed neighbor relationships survive**, yet the exact
+Topographic Product is zero.
+
+Transposing row and column indices exchanges the two distance orders. At
+each rank the two corresponding ratios are reciprocals, so their logarithms
+cancel. Increasing the cutoff to include every other observation still
+gives zero. If neighbor identity matters, compare the top-k sets directly
+or inspect [Trustworthiness and Continuity](trustworthiness-continuity.md).
+
+The same construction works for any positive k. Set m = k + 1, use axis
+coordinates u(i) = m²i + i² for 0 ≤ i < m and give row (i, j) the coordinates
+(u(i), m³u(j)) in the original and (m³u(i), u(j)) in the projection.
+There are no distance ties at any anchor. Zero overlap holds through k.
+The signed score is zero at every valid cutoff.
+
 ## Verification
 
 The reference evaluates the equivalent harmonic weighting of each log ratio. The
 fixtures cover a single rank, an intermediate cutoff and all other rows.
+Six additional grids check the neighbor sets and reciprocal ratios with
+integer squared distances before comparing both API scores with zero.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/topo.json` in the source checkout

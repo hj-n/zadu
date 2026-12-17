@@ -1,0 +1,35 @@
+import Topo.Score
+
+#print axioms Topo.axis_bounds
+#print axioms Topo.axis_inj
+#print axioms Topo.midpoint
+#print axioms Topo.gap_inj
+#print axioms Topo.gap_lt
+#print axioms Topo.sq_X
+#print axioms Topo.sq_Y
+#print axioms Topo.dominates
+#print axioms Topo.no_ties
+#print axioms Topo.rows_eq
+#print axioms Topo.rank_self
+#print axioms Topo.rank_lt
+#print axioms Topo.rank_mono
+#print axioms Topo.rank_inj
+#print axioms Topo.rank_exists
+#print axioms Topo.pick_rank
+#print axioms Topo.strict_X
+#print axioms Topo.strict_Y
+#print axioms Topo.rank_swap
+#print axioms Topo.same_row
+#print axioms Topo.neighbor_count
+#print axioms Topo.disjoint
+#print axioms Topo.sq_nn
+#print axioms Topo.distance_order
+#print axioms Topo.positive
+#print axioms Topo.selected_pos
+#print axioms Topo.ratio_pos
+#print axioms Topo.pick_swap
+#print axioms Topo.d_swap
+#print axioms Topo.reciprocal
+#print axioms Topo.cancels
+#print axioms Topo.zero
+#print axioms Topo.witness

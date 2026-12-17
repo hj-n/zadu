@@ -1,0 +1,250 @@
+{
+  "metric_id": "topographic_product",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "9a3fb06ae6a29f254afd094fbe0528383b31bc9db852d632325ab33872f3a1a3",
+  "theorems": {
+    "P1": [
+      "Topo.axis_bounds",
+      "Topo.axis_inj",
+      "Topo.midpoint",
+      "Topo.gap_inj",
+      "Topo.gap_lt",
+      "Topo.sq_X",
+      "Topo.sq_Y",
+      "Topo.dominates",
+      "Topo.no_ties",
+      "Topo.rows_eq",
+      "Topo.rank_self",
+      "Topo.rank_lt",
+      "Topo.rank_mono",
+      "Topo.rank_inj",
+      "Topo.rank_exists",
+      "Topo.pick_rank",
+      "Topo.strict_X",
+      "Topo.strict_Y",
+      "Topo.rank_swap",
+      "Topo.same_row",
+      "Topo.neighbor_count",
+      "Topo.disjoint",
+      "Topo.sq_nn",
+      "Topo.distance_order",
+      "Topo.positive",
+      "Topo.selected_pos",
+      "Topo.ratio_pos",
+      "Topo.pick_swap",
+      "Topo.d_swap",
+      "Topo.reciprocal",
+      "Topo.cancels",
+      "Topo.zero",
+      "Topo.witness"
+    ]
+  },
+  "dependencies": {
+    "Topo.axis_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.axis_inj": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.gap_inj": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.gap_lt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.sq_X": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.sq_Y": [
+      "propext"
+    ],
+    "Topo.dominates": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.no_ties": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rows_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_self": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_lt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_mono": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_inj": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_exists": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.pick_rank": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.strict_X": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.strict_Y": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.rank_swap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.same_row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.neighbor_count": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.disjoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.sq_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.distance_order": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.positive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.selected_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.ratio_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.pick_swap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.d_swap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.reciprocal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.cancels": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Topo.witness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "topo_grid_2",
+      "n": 4,
+      "nonunit": 0,
+      "ranks": 1,
+      "scale": 8
+    },
+    {
+      "id": "topo_grid_2_compact",
+      "n": 4,
+      "nonunit": 0,
+      "ranks": 1,
+      "scale": 2
+    },
+    {
+      "id": "topo_grid_4",
+      "n": 16,
+      "nonunit": 32,
+      "ranks": 3,
+      "scale": 64
+    },
+    {
+      "id": "topo_grid_4_compact",
+      "n": 16,
+      "nonunit": 32,
+      "ranks": 3,
+      "scale": 4
+    },
+    {
+      "id": "topo_grid_21",
+      "n": 441,
+      "nonunit": 8372,
+      "ranks": 20,
+      "scale": 9261
+    },
+    {
+      "id": "topo_grid_21_compact",
+      "n": 441,
+      "nonunit": 8372,
+      "ranks": 20,
+      "scale": 21
+    }
+  ]
+}

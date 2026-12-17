@@ -32,7 +32,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 36 | 8.88e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
-| [`topo`](../measures/topographic-product.md) | reviewed | `not_run` | 8 | 4.16e-17 | 1e-12 |
+| [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `not_run` | 10 | 0 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
@@ -240,6 +240,13 @@ and evaluate the five-point example with both input orders and scales.
 The four API checks in the table separately cover the released 0.5.4
 calculation on sampled partitions. The proof excludes walk sampling,
 cluster fitting and pointwise scores.
+
+## Topographic Product
+
+Lean proves that [zero can coexist with disjoint neighborhoods](../measures/topographic-product.md#can-zero-hide-complete-neighbor-loss)
+for every positive k. Run `python -m verification.lean_topo` to check the
+proof and compare six grids through both entry points. The table also
+includes the original four examples checked against the harmonic formula.
 
 ## Reproduce the checks
 

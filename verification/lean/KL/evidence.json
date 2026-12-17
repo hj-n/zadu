@@ -1,7 +1,7 @@
 {
   "metric_id": "kl_divergence",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "1a131be0ace45fa255c8b43c44465a6c38d6d65730337ad46dfea5b57561bf28",
+  "source_sha256": "3e83dcb40cc4d278ba775728e86450b4eab61c75b97bb65b2289cb7a0de4b682",
   "theorems": {
     "P1": [
       "KL.pinsker",

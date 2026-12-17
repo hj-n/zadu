@@ -13,6 +13,7 @@ from zadu.registry import METRIC_BY_ALIAS
 
 from .mrre_witness import witness
 from .reference import calculate
+from .topo_grid import grid
 
 ROOT = Path(__file__).resolve().parent
 
@@ -23,6 +24,9 @@ def read(path):
 
 DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
+for case in read("fixtures/topo.json"):
+    if "grid" in case:
+        DATA[case["dataset"]] = grid(case["grid"], case["compact"])
 
 
 @contextmanager
@@ -156,6 +160,7 @@ def check(alias, case, path, tol, *, exact=None):
         alias in {"mrre", "lcmc", "nh", "ca_tnc", "dsc"}
         or (alias == "l_tnc" and case["params"].get("cvm", "dsc") == "dsc")
         or (alias == "ivm" and "endpoint" in case)
+        or (alias == "topo" and "grid" in case)
     ):
         from .lean_common import implementation_error
 
@@ -165,6 +170,8 @@ def check(alias, case, path, tol, *, exact=None):
             from .lean_lcmc import recorded_targets
         elif alias == "l_tnc":
             from .lean_l_tnc import recorded_targets
+        elif alias == "topo":
+            from .lean_topo import recorded_targets
         elif alias == "ivm":
             from .lean_ivm import recorded_targets
         elif alias == "dsc":
@@ -177,6 +184,10 @@ def check(alias, case, path, tol, *, exact=None):
         if exact is None:
             exact = recorded_targets()[case["id"]]
         error = implementation_error(scores, local, exact, tol)
+        if alias == "topo":
+            # The harmonic reference above rounds individual logarithms.
+            # Report the exact target used to compute the recorded error.
+            expected = {key: float(value) for key, value in exact[0].items()}
     record = {
         "case": case["id"],
         "path": path,
