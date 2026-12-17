@@ -1,7 +1,7 @@
 {
   "metric_id": "local_continuity_meta_criteria",
   "zadu": "0.5.4",
-  "revision": "ab493cee4a7a266f0b7994615f3e57980ce14157",
+  "revision": "df8e925cf31b7036e8ff3e6840dbfdaa88204822",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -41,7 +41,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "permuted_1",
@@ -55,7 +56,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -69,7 +71,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -83,7 +86,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -97,7 +101,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -111,7 +116,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -125,7 +131,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -139,7 +146,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -153,7 +161,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -167,7 +176,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "only_neighbor",
@@ -181,7 +191,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "only_neighbor",
@@ -195,7 +206,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "disjoint",
@@ -209,7 +221,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "disjoint",
@@ -223,7 +236,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "forced_overlap",
@@ -232,12 +246,13 @@
         "lcmc": -0.16666666666666666
       },
       "scores": {
-        "lcmc": -0.16666666666666663
+        "lcmc": -0.16666666666666666
       },
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "forced_overlap",
@@ -246,12 +261,13 @@
         "lcmc": -0.16666666666666666
       },
       "scores": {
-        "lcmc": -0.16666666666666663
+        "lcmc": -0.16666666666666666
       },
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "cutoff_abc",
@@ -265,7 +281,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 9.25185853854297e-18
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "cutoff_abc",
@@ -279,7 +296,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 9.25185853854297e-18
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "cutoff_acb",
@@ -293,7 +311,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 9.25185853854297e-18
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "cutoff_acb",
@@ -307,7 +326,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 9.25185853854297e-18
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
     },
     {
       "case": "within_top",
@@ -321,7 +341,8 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "within_top",
@@ -335,8 +356,9 @@
       "local_keys": [
         "local_lcmc"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     }
   ],
-  "max_abs_error": 3.700743415417188e-17
+  "max_abs_error": 2.2204460492503132e-17
 }

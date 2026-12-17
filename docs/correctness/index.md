@@ -1,8 +1,8 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The T&C, CA-T&C and MRRE rows
-cover the development implementation. Other rows cover
+sources and identifies the implementation under review. The T&C, CA-T&C, MRRE and
+LCMC rows cover the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -20,7 +20,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | --- | --- | --- | ---: | ---: | ---: |
 | [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 20 | 1.04e-16 | 1e-14 |
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 28 | 1.74e-16 | 1e-14 |
-| [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
+| [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 2.22e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
@@ -122,6 +122,8 @@ gives the exact range for each neighborhood size. Lean proves the zero
 baseline for uniform sampling, both bounds, the condition for reaching
 the maximum, and invariance under space exchange or reordering within
 unchanged neighbor sets. The proof allows `k = n − 1`.
+The development implementation uses `tie_method="index"`. Both Python
+entry points check 11 inputs, including two orderings of a cutoff tie.
 
 Run `python -m verification.lean_lcmc` to check the four properties
 and compare the exact rational scores with both Python entry points.

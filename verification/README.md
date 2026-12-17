@@ -38,7 +38,7 @@ to rebuild and check [the exact results](lean/MRRE/evidence.json).
 The [LCMC project](lean/LCMC/README.md) proves four properties for every
 valid neighborhood size. Run `python -m verification.lean_lcmc` to audit
 the proofs and compare the [exact scores](lean/LCMC/evidence.json) with
-both released paths. The cases include forced overlap, the full
+both development entry points. The cases include forced overlap, the full
 neighborhood and a distance tie at the cutoff.
 
 ## Neighborhood Hit proofs

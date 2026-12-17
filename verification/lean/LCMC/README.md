@@ -57,4 +57,4 @@ score and do not cover floating-point arithmetic.
 
 Run `python -m verification.lean_lcmc --record` to refresh the evidence
 after a reviewed change. See the [numerical report](../../results/lcmc.json)
-for both released paths.
+for both development entry points with `tie_method="index"`.

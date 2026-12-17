@@ -4,6 +4,10 @@
 
 ### Computation
 
+- LCMC now accepts `tie_method="index"` explicitly. The direct function
+  and runner apply the chance correction to integer overlap counts before
+  division, including for the global score. Negative scores are preserved.
+
 - MRRE now defaults to `normalization="theoretical"`, which scales rank
   errors by the largest attainable error and gives scores in [0, 1].
   Select `normalization="paper"` for the 0.5.4 divisor and its possible
