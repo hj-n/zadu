@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
@@ -246,6 +246,7 @@ class NeighborStatistics:
 
     local_lcmc: dict[int, npt.NDArray]
     neighbor_dissimilarity: dict[int, float]
+    global_lcmc: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -279,7 +280,8 @@ def resource_nbytes(value: Any) -> int:
     if isinstance(value, NeighborStatistics):
         return int(
             sum(array.nbytes for array in value.local_lcmc.values())
-            + len(value.neighbor_dissimilarity) * np.dtype(np.float64).itemsize
+            + (len(value.global_lcmc) + len(value.neighbor_dissimilarity))
+            * np.dtype(np.float64).itemsize
         )
     if isinstance(value, np.ndarray):
         return int(value.nbytes)

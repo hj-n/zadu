@@ -2,7 +2,8 @@
   {
     "dataset": "permuted",
     "params": {
-      "k": 1
+      "k": 1,
+      "tie_method": "index"
     },
     "id": "permuted_1",
     "expected": {
@@ -12,7 +13,8 @@
   {
     "dataset": "preserved",
     "params": {
-      "k": 2
+      "k": 2,
+      "tie_method": "index"
     },
     "id": "preserved_2",
     "expected": {
@@ -22,7 +24,8 @@
   {
     "dataset": "tied",
     "params": {
-      "k": 2
+      "k": 2,
+      "tie_method": "index"
     },
     "id": "tied_3",
     "expected": {
@@ -32,7 +35,8 @@
   {
     "dataset": "cloud",
     "params": {
-      "k": 2
+      "k": 2,
+      "tie_method": "index"
     },
     "id": "cloud_4",
     "expected": {
@@ -42,7 +46,8 @@
   {
     "dataset": "permuted",
     "params": {
-      "k": 4
+      "k": 4,
+      "tie_method": "index"
     },
     "id": "permuted_5",
     "expected": {
@@ -52,7 +57,8 @@
   {
     "dataset": "only_neighbor",
     "params": {
-      "k": 1
+      "k": 1,
+      "tie_method": "index"
     },
     "id": "only_neighbor",
     "expected": {
@@ -62,7 +68,8 @@
   {
     "dataset": "disjoint",
     "params": {
-      "k": 1
+      "k": 1,
+      "tie_method": "index"
     },
     "id": "disjoint",
     "expected": {
@@ -72,7 +79,8 @@
   {
     "dataset": "forced_overlap",
     "params": {
-      "k": 2
+      "k": 2,
+      "tie_method": "index"
     },
     "id": "forced_overlap",
     "expected": {
@@ -82,7 +90,8 @@
   {
     "dataset": "cutoff_abc",
     "params": {
-      "k": 1
+      "k": 1,
+      "tie_method": "index"
     },
     "id": "cutoff_abc",
     "expected": {
@@ -92,7 +101,8 @@
   {
     "dataset": "cutoff_acb",
     "params": {
-      "k": 1
+      "k": 1,
+      "tie_method": "index"
     },
     "id": "cutoff_acb",
     "expected": {
@@ -102,7 +112,8 @@
   {
     "dataset": "within_top",
     "params": {
-      "k": 2
+      "k": 2,
+      "tie_method": "index"
     },
     "id": "within_top",
     "expected": {

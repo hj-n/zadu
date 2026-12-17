@@ -32,9 +32,9 @@
       ],
       "ties": "index"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index. Apply the chance correction to integer overlap counts before dividing for local and global scores.",
       "ties": "index"
     }
   },

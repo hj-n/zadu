@@ -7,6 +7,8 @@ should be copied into the optimized implementation.
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
 from scipy.spatial.distance import cdist
@@ -105,7 +107,7 @@ def _reference_lcmc(orig_knn, emb_knn, n, k):
     local = []
     for row in range(n):
         overlap = np.intersect1d(orig_knn[row], emb_knn[row]).shape[0]
-        local.append((overlap - (k * k) / (n - 1)) / k)
+        local.append(float(Fraction(overlap, k) - Fraction(k, n - 1)))
     local = np.asarray(local)
     return float(np.mean(local)), local
 

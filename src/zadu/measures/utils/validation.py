@@ -112,11 +112,15 @@ def validate_tnc_tie_method(method: str) -> None:
         raise ValueError('tie_method must be "expected" or "index"')
 
 
-def validate_mrre_options(tie_method: str, normalization: str) -> None:
+def validate_index_tie_method(tie_method: str, metric: str) -> None:
     if not isinstance(tie_method, str):
         raise TypeError("tie_method must be a string")
     if tie_method != "index":
-        raise ValueError('MRRE requires tie_method="index"')
+        raise ValueError(f'{metric} requires tie_method="index"')
+
+
+def validate_mrre_options(tie_method: str, normalization: str) -> None:
+    validate_index_tie_method(tie_method, "MRRE")
     if not isinstance(normalization, str):
         raise TypeError("normalization must be a string")
     if normalization not in ("theoretical", "paper"):

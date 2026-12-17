@@ -114,7 +114,7 @@ METRICS = (
     _metric(
         "local_continuity_meta_criteria",
         "lcmc",
-        params=("k",),
+        params=("k", "tie_method"),
         resources=(NEIGHBOR_STATISTICS,),
         local=True,
         k_rule="neighbor",

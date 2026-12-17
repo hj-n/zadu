@@ -272,7 +272,10 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     pair_count = n * (n - 1) // 2
     index_bytes = compact_index_dtype(n).itemsize
     expected_bytes = (
-        2 * pair_count * 8 + 2 * n * 10 * index_bytes + 3 * n * 5 * index_bytes + n * 8
+        2 * pair_count * 8
+        + 2 * n * 10 * index_bytes
+        + 3 * n * 5 * index_bytes
+        + (n + 1) * 8  # LCMC local scores and one global score
     )
     assert first.estimated_cache_bytes == expected_bytes
     assert first.ranking_k == 5

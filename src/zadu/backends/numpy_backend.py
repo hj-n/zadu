@@ -29,15 +29,13 @@ from zadu.engine.resources import (
     compact_index_dtype,
 )
 from zadu.kernels import PairAccumulator
+from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
 from zadu.measures.utils import knn
 from zadu.measures.utils import pairwise_dist as pdist
 from zadu.measures.utils.validation import validate_positive_real
-from zadu.measures.utils.vectorized import (
-    rowwise_intersection_count,
-    rowwise_membership,
-)
+from zadu.measures.utils.vectorized import rowwise_membership
 
 from .base import BuiltResource
 
@@ -806,13 +804,13 @@ class NumpyResourceProvider:
         embedded = np.asarray(embedded_value)[:, : plan.k]
         n_samples = original.shape[0]
         local_lcmc = {}
+        global_lcmc = {}
         for k in plan.lcmc_ks:
-            intersections = rowwise_intersection_count(
+            global_lcmc[k], local_lcmc[k] = overlap_scores(
                 original[:, :k],
                 embedded[:, :k],
                 max_block_bytes=plan.work_budget_bytes,
             )
-            local_lcmc[k] = (intersections - (k * k) / (n_samples - 1)) / k
 
         neighbor_dissimilarity = {}
         nd_block_count = 0
@@ -847,6 +845,7 @@ class NumpyResourceProvider:
 
         value = NeighborStatistics(
             local_lcmc=local_lcmc,
+            global_lcmc=global_lcmc,
             neighbor_dissimilarity=neighbor_dissimilarity,
         )
         return BuiltResource(

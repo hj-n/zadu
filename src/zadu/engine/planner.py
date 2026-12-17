@@ -1173,6 +1173,6 @@ def _estimate_cache_bytes(
             total += 3 * n_samples * key.k * index_bytes
             total += 2 * n_samples * sum(rank_membership_ks)
         elif key.kind is ResourceKind.NEIGHBOR_STATISTICS:
-            total += n_samples * len(lcmc_ks) * np.dtype(np.float64).itemsize
+            total += (n_samples + 1) * len(lcmc_ks) * np.dtype(np.float64).itemsize
             total += len(nd_ks) * np.dtype(np.float64).itemsize
     return int(total)
