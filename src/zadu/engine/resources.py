@@ -32,6 +32,7 @@ class ResourceKind(str, Enum):
     PAIR_STATISTICS = "pair_statistics"
     ORDERED_PAIR_STATISTICS = "ordered_pair_statistics"
     TOPOGRAPHIC_PRODUCT_STATISTICS = "topographic_product_statistics"
+    EXPECTED_TNC = "expected_tnc"
     RANK_COMPARISONS = "rank_comparisons"
     NEIGHBOR_STATISTICS = "neighbor_statistics"
 
@@ -121,6 +122,9 @@ TOPOGRAPHIC_PRODUCT_STATISTICS = ResourceRequirement(
     (Space.PAIRED,),
     uses_k=True,
 )
+EXPECTED_TNC = ResourceRequirement(
+    "tnc_penalties", ResourceKind.EXPECTED_TNC, (Space.PAIRED,), uses_k=True
+)
 RANK_COMPARISONS = ResourceRequirement(
     "rank_comparisons",
     ResourceKind.RANK_COMPARISONS,
@@ -151,6 +155,7 @@ class ResourceKey:
     space: Space
     k: int | None = None
     parameter: float | None = None
+    ks: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -435,6 +440,17 @@ class ResourceCache:
         emb_distance_matrix = self.distance_matrix(Space.EMBEDDED)
         orig_condensed = self.condensed_pairs(Space.ORIGINAL)
         emb_condensed = self.condensed_pairs(Space.EMBEDDED)
+        for key in self.plan.resources_for(Space.PAIRED):
+            if key.kind is ResourceKind.EXPECTED_TNC and needed(key):
+                start = perf_counter()
+                built = self.provider.build_expected_tnc(
+                    orig,
+                    emb,
+                    key.ks,
+                    work_bytes=self.plan.resource_working_bytes[key],
+                    geodesic=self.geodesic,
+                )
+                self._store(key, built, perf_counter() - start)
         pair_plan = self.plan.pair_plan
         if pair_plan is not None:
             if needed(pair_plan.statistics_key):
@@ -613,6 +629,7 @@ class ResourceCache:
                 ResourceKind.PAIR_STATISTICS,
                 ResourceKind.ORDERED_PAIR_STATISTICS,
                 ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS,
+                ResourceKind.EXPECTED_TNC,
                 ResourceKind.RANK_COMPARISONS,
                 ResourceKind.NEIGHBOR_STATISTICS,
             }:
@@ -621,6 +638,8 @@ class ResourceCache:
     def get(self, request: ResourceRequest) -> Any:
         key = self.plan.resolve(request)
         value = self._values[key]
+        if request.kind is ResourceKind.EXPECTED_TNC:
+            return value[key.ks.index(request.k)]
         if request.kind in {
             ResourceKind.DISTANCE_MATRIX,
             ResourceKind.CONDENSED_PAIRS,

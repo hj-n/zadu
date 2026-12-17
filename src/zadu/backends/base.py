@@ -115,6 +115,16 @@ class ExactResourceProvider(Protocol):
         emb_knn: npt.NDArray,
     ) -> BuiltResource: ...
 
+    def build_expected_tnc(
+        self,
+        orig: npt.NDArray,
+        emb: npt.NDArray,
+        ks: tuple[int, ...],
+        *,
+        work_bytes: int,
+        geodesic: bool,
+    ) -> BuiltResource: ...
+
     def build_rank_comparisons(
         self,
         plan: RankComparisonExecutionPlan,

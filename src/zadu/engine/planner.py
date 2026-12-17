@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from zadu.kernels.ranking import RANK_CELL_BYTES
+from zadu.kernels.tnc import EXPECTED_CELL_BYTES
 
 from .resources import (
     PairStrategy,
@@ -264,12 +265,22 @@ def build_execution_plan(
             )
         )
 
-    rank_membership_ks = widths("tnc", "ca_tnc")
+    # Ordinary index T&C uses the positive rank excess directly.
+    rank_membership_ks = widths("ca_tnc")
+    expected_ks = tuple(
+        sorted({r.k for r in all_requests if r.kind is ResourceKind.EXPECTED_TNC})
+    )
+    expected_key = (
+        ResourceKey(ResourceKind.EXPECTED_TNC, Space.PAIRED, ks=expected_ks)
+        if expected_ks
+        else None
+    )
     lcmc_ks = widths("lcmc")
     nd_ks = widths("nd")
     non_pair_cache_bytes = _estimate_non_pair_cache_bytes(
         all_requests,
         maxima,
+        expected_key=expected_key,
         n_samples=n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
@@ -419,6 +430,9 @@ def build_execution_plan(
             (ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS, Space.PAIRED)
         ] = topographic_statistics_key
 
+    if expected_key is not None:
+        resources.append(expected_key)
+        canonical_by_pair[(expected_key.kind, expected_key.space)] = expected_key
     rank_comparison_statistics_key = None
     if rank_comparison_k >= 0:
         rank_comparison_statistics_key = ResourceKey(
@@ -688,6 +702,11 @@ def build_execution_plan(
         )
 
     resource_working_bytes = {}
+    if expected_key is not None:
+        bytes_per_row = n_samples * EXPECTED_CELL_BYTES
+        rows = max(1, min(n_samples, available_work_bytes // bytes_per_row))
+        resource_working_bytes[expected_key] = rows * bytes_per_row
+        peak_working_bytes = max(peak_working_bytes, rows * bytes_per_row)
     for key in resources:
         if key.kind is not ResourceKind.DENSITY:
             continue
@@ -1006,6 +1025,7 @@ def _estimate_non_pair_cache_bytes(
     requests: list[ResourceRequest],
     maxima: dict[tuple[ResourceKind, Space], int],
     *,
+    expected_key: ResourceKey | None,
     n_samples: int,
     rank_membership_ks: tuple[int, ...],
     lcmc_ks: tuple[int, ...],
@@ -1015,6 +1035,8 @@ def _estimate_non_pair_cache_bytes(
 
     requested_pairs = {(request.kind, request.space) for request in requests}
     resources: list[ResourceKey] = []
+    if expected_key is not None:
+        resources.append(expected_key)
     for space in (Space.ORIGINAL, Space.EMBEDDED):
         if (ResourceKind.DISTANCE_MATRIX, space) in requested_pairs:
             resources.append(ResourceKey(ResourceKind.DISTANCE_MATRIX, space))
@@ -1130,6 +1152,8 @@ def _estimate_cache_bytes(
         elif key.kind is ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS:
             assert key.k is not None
             total += key.k * np.dtype(np.float64).itemsize
+        elif key.kind is ResourceKind.EXPECTED_TNC:
+            total += 2 * n_samples * len(key.ks) * np.dtype(np.float64).itemsize
         elif key.kind is ResourceKind.RANK_COMPARISONS:
             assert key.k is not None
             total += 3 * n_samples * key.k * index_bytes

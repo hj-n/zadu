@@ -25,7 +25,14 @@ def test_one_original_prefix_across_seven_metrics(reverse):
     ]
     if reverse:
         requests.reverse()
-    specs = [make_spec(name, k=k) for name, k in requests]
+    specs = [
+        (
+            make_spec(name, k=k, tie_method="index")
+            if name == "tnc"
+            else make_spec(name, k=k)
+        )
+        for name, k in requests
+    ]
     runner = ZADU(specs, x)
     actual = runner.measure(y, labels)
     info = runner.last_run_info
@@ -55,7 +62,12 @@ def test_one_original_prefix_across_seven_metrics(reverse):
 def test_paired_statistics_have_disjoint_lifetimes(monkeypatch):
     x = np.random.default_rng(20).normal(size=(50, 3))
     runner = ZADU(
-        [make_spec("tnc", k=3), make_spec("nh", k=4), make_spec("lcmc", k=7)], x
+        [
+            make_spec("tnc", k=3, tie_method="index"),
+            make_spec("nh", k=4),
+            make_spec("lcmc", k=7),
+        ],
+        x,
     )
     cache = runner._resource_cache
     live = []

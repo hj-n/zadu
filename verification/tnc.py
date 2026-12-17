@@ -67,8 +67,7 @@ def compare(case, path, *, targets=None):
     from zadu import ZADU, ExecutionConfig
     from zadu.registry import METRICS
 
-    if case["profile"] != "released":
-        raise ValueError("Only released cases can be run against the public API")
+    ties = SPEC["profiles"][case["profile"]]["ties"]
     metric = next(item for item in METRICS if item.id == SPEC["metric_id"])
     config = SPEC["comparison"]
     original = np.array(case["original"], dtype=config["dtype"])
@@ -76,11 +75,11 @@ def compare(case, path, *, targets=None):
     k = case["k"]
     if path == "direct":
         scores, local = metric.load().measure(
-            original, projection, k=k, return_local=True
+            original, projection, k=k, tie_method=ties, return_local=True
         )
     elif path == "runner":
         runner = ZADU(
-            [{"id": metric.alias, "params": {"k": k}}],
+            [{"id": metric.alias, "params": {"k": k, "tie_method": ties}}],
             original,
             return_local=True,
             execution=ExecutionConfig(backend=config["backend"], dtype=config["dtype"]),
@@ -121,6 +120,7 @@ def compare(case, path, *, targets=None):
     return {
         "case": case["id"],
         "path": path,
+        "tie_method": ties,
         "expected": case["expected"],
         "scores": scores,
         "max_abs_error": max(errors),
@@ -144,9 +144,8 @@ def run():
     targets = recorded_targets()
     checks = []
     for case in CASES:
-        if case["profile"] == "released":
-            for path in SPEC["profiles"]["released"]["paths"]:
-                checks.append(compare(case, path, targets=targets[case["id"]]))
+        for path in SPEC["profiles"]["released"]["paths"]:
+            checks.append(compare(case, path, targets=targets[case["id"]]))
     return {
         "metric_id": SPEC["metric_id"],
         "zadu": zadu.__version__,
@@ -157,7 +156,7 @@ def run():
         "numpy": np.__version__,
         "review": SPEC["review"],
         "comparison": SPEC["comparison"],
-        "reference_only": [c["id"] for c in CASES if c["profile"] == "reference_only"],
+        "reference_only": [],
         "comparisons": checks,
         "max_abs_error": max(check["max_abs_error"] for check in checks),
     }
@@ -173,7 +172,7 @@ def summary(report):
         "| --- | --- | --- |\n"
         f"| {report['review']['source']} | `{report['review']['formal_proof']}` | "
         f"{len(checks)} passed across {n} inputs |\n\n"
-        f"ZADU {report['zadu']} · Python {report['python']} · NumPy {report['numpy']}\n\n"
+        f"ZADU development revision `{report['revision'][:12]}` · Python {report['python']} · NumPy {report['numpy']}\n\n"
         f"Maximum absolute error **{report['max_abs_error']:.3g}** "
         f"with absolute tolerance **{tol:g}**.\n"
     )

@@ -115,10 +115,10 @@ def test_trustworthiness_rejects_k_outside_normalized_domain():
     orig = rng.normal(size=(5, 3))
     emb = rng.normal(size=(5, 2))
 
-    with pytest.raises(ValueError, match="smaller than n / 2"):
-        trustworthiness_continuity.measure(orig, emb, k=3)
-    with pytest.raises(ValueError, match="smaller than n / 2"):
-        ZADU([{"id": "tnc", "params": {"k": 3}}], orig)
+    with pytest.raises(ValueError, match="n - 2"):
+        trustworthiness_continuity.measure(orig, emb, k=4)
+    with pytest.raises(ValueError, match="n - 2"):
+        ZADU([{"id": "tnc", "params": {"k": 4}}], orig)
 
 
 def test_snc_honors_k_and_does_not_schedule_unused_default_knn():

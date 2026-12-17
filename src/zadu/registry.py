@@ -10,6 +10,7 @@ from typing import Any
 
 from .engine.resources import (
     DENSITIES,
+    EXPECTED_TNC,
     KNN_EMB_INFO,
     KNN_INFO,
     NEIGHBOR_STATISTICS,
@@ -91,10 +92,15 @@ METRICS = (
     _metric(
         "trustworthiness_continuity",
         "tnc",
-        params=("k",),
-        resources=(RANK_COMPARISONS,),
+        params=("k", "tie_method"),
+        resources=(EXPECTED_TNC, RANK_COMPARISONS),
+        select_resources=lambda params: (
+            (EXPECTED_TNC,)
+            if params["tie_method"] == "expected"
+            else (RANK_COMPARISONS,)
+        ),
         local=True,
-        k_rule="trustworthiness",
+        k_rule="tnc",
     ),
     _metric(
         "mean_relative_rank_error",

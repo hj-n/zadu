@@ -134,6 +134,7 @@ def test_selected_rank_metric_outputs_match_full_ranking(k):
             orig,
             emb,
             *extra_arguments,
+            **({"tie_method": "index"} if metric is trustworthiness_continuity else {}),
             k=k,
             rank_comparisons=full.comparisons,
             return_local=True,
@@ -142,6 +143,7 @@ def test_selected_rank_metric_outputs_match_full_ranking(k):
             orig,
             emb,
             *extra_arguments,
+            **({"tie_method": "index"} if metric is trustworthiness_continuity else {}),
             k=k,
             rank_comparisons=selected.comparisons,
             return_local=True,
@@ -183,8 +185,8 @@ def test_numpy_production_resource_matches_full_ranking_oracle_with_ties():
     )
     emb = orig[:, ::-1].copy()
     specs = [
-        {"id": "tnc", "params": {"k": 2}},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "ca_tnc", "params": {"k": 2}},
+        {"id": "ca_tnc", "params": {"k": 5}},
         {"id": "mrre", "params": {"k": 4}},
     ]
     runner = ZADU(specs, orig)

@@ -63,7 +63,7 @@ def test_auto_widths_are_resolved_before_planning():
         ("ivm", {"measure": "arand"}, ValueError),
         ("c_evm", {"clustering": "invalid"}, ValueError),
         ("l_tnc", {"cvm": "unavailable"}, ValueError),
-        ("tnc", {"tie_method": "expected"}, ValueError),
+        ("tnc", {"tie_method": "stable"}, ValueError),
         ("dtm", {"method": "chazal"}, ValueError),
     ],
 )

@@ -16,7 +16,7 @@ from zadu.measures import gap_index, scale_normalized_stress
 def test_original_snapshot_survives_caller_mutation(surface, budget):
     source = np.random.default_rng(0).normal(size=(50, 4))
     original = source.copy()
-    specs = [{"id": "stress"}, {"id": "tnc", "params": {"k": 5}}]
+    specs = [{"id": "stress"}, {"id": "tnc", "params": {"k": 5, "tie_method": "index"}}]
     config = ExecutionConfig(memory_budget=budget)
     runner = ZADU(specs, source.view(), execution=config)
     source[:] = np.random.default_rng(1).normal(size=source.shape)

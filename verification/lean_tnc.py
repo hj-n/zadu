@@ -87,7 +87,6 @@ def main():
     comparisons = [
         compare(case, path, targets=targets[case["id"]])
         for case in CASES
-        if case["profile"] == "released"
         for path in SPEC["profiles"]["released"]["paths"]
     ]
     if before != source_hash():

@@ -15,6 +15,7 @@ from ..measures.utils.validation import (
     resolve_triplets,
     validate_positive_real,
     validate_snc_strategy,
+    validate_tnc_tie_method,
 )
 from ..registry import METRIC_LOOKUP, MetricDefinition
 from .resources import ResourceRequirement
@@ -60,6 +61,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     }
     if definition.k_rule:
         params["k"] = resolve_neighbor_k(n_samples, params["k"], definition.k_rule)
+    if definition.alias == "tnc":
+        validate_tnc_tie_method(params["tie_method"])
     if "sigma" in params:
         params["sigma"] = validate_positive_real(params["sigma"], "sigma")
     if definition.alias == "snc":

@@ -88,6 +88,7 @@ def _neighbor_metric_reference_scores(orig, emb, labels):
         trustworthiness_continuity.measure(
             orig,
             emb,
+            tie_method="index",
             k=5,
             knn_ranking_info=(
                 orig_indices[:, :5],
@@ -489,7 +490,7 @@ def test_torch_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device):
     )
     template = ZADU(
         [
-            {"id": "tnc", "params": {"k": 3}},
+            {"id": "ca_tnc", "params": {"k": 3}},
             {"id": "mrre", "params": {"k": 4}},
         ],
         orig,
@@ -560,7 +561,7 @@ def test_torch_selected_ranks_record_geodesic_fallback():
     orig = np.asarray([[0.0, 0.0], [0.1, 0.2], [-0.2, 0.1], [0.3, -0.1], [-0.1, -0.3]])
     emb = np.asarray([[0.0], [1.0], [2.0], [3.0], [4.0]])
     runner = ZADU(
-        [{"id": "tnc", "params": {"k": 1}}],
+        [{"id": "tnc", "params": {"k": 1, "tie_method": "index"}}],
         orig,
         geodesic=True,
         execution=ExecutionConfig(backend="torch", device="cpu", dtype="float64"),
@@ -617,7 +618,7 @@ def test_zadu_torch_routes_neighbor_metrics_and_preserves_scores(
     emb = orig @ rng.normal(size=(8, 2)) + rng.normal(scale=0.05, size=(72, 2))
     labels = np.arange(orig.shape[0]) % 4
     specs = [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "nh", "params": {"k": 4}},
         {"id": "proc", "params": {"k": 3}},
@@ -676,7 +677,7 @@ def test_zadu_torch_mixed_pair_plan_keeps_selected_ranks_blockwise(
     emb = orig @ rng.normal(size=(6, 2))
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
     ]
     expected = ZADU(specs, orig).measure(emb)
     _torch_provider(device=device, dtype=dtype)
@@ -719,7 +720,7 @@ def test_torch_plan_accounts_for_neighbor_working_memory():
     orig = rng.normal(size=(80, 6))
     runner = ZADU(
         [
-            {"id": "tnc", "params": {"k": 5}},
+            {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
             {"id": "lcmc", "params": {"k": 7}},
             {"id": "topo", "params": {"k": 4}},
         ],
@@ -742,7 +743,9 @@ def test_torch_plan_accounts_for_neighbor_working_memory():
     )
     rank_plan = plan.rank_comparison_plan
     assert rank_plan is not None
-    rank_bytes_per_row = orig.shape[0] * 24 + max(rank_plan.membership_ks) ** 2
+    rank_bytes_per_row = (
+        orig.shape[0] * 24 + max(rank_plan.membership_ks, default=0) ** 2
+    )
     assert rank_plan.fixed_working_bytes == 16 * orig.shape[0] * rank_plan.k
     assert rank_plan.working_bytes == (
         rank_plan.fixed_working_bytes + rank_plan.block_rows * rank_bytes_per_row
@@ -755,7 +758,7 @@ def test_torch_plan_accounts_for_neighbor_working_memory():
     )
     bounded = ZADU(
         [
-            {"id": "tnc", "params": {"k": 5}},
+            {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
             {"id": "lcmc", "params": {"k": 7}},
             {"id": "topo", "params": {"k": 4}},
         ],
@@ -850,7 +853,7 @@ def test_zadu_torch_measure_many_uses_native_batches_and_preserves_scores(device
     ]
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "topo", "params": {"k": 4}},
     ]

@@ -547,7 +547,7 @@ def test_mlx_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device, dtype
     )
     template = ZADU(
         [
-            {"id": "tnc", "params": {"k": 3}},
+            {"id": "ca_tnc", "params": {"k": 3}},
             {"id": "mrre", "params": {"k": 4}},
         ],
         orig,
@@ -615,7 +615,7 @@ def test_mlx_selected_ranks_record_geodesic_fallback():
     orig = np.asarray([[0.0, 0.0], [0.1, 0.2], [-0.2, 0.1], [0.3, -0.1], [-0.1, -0.3]])
     emb = np.asarray([[0.0], [1.0], [2.0], [3.0], [4.0]])
     runner = ZADU(
-        [{"id": "tnc", "params": {"k": 1}}],
+        [{"id": "tnc", "params": {"k": 1, "tie_method": "index"}}],
         orig,
         geodesic=True,
         execution=ExecutionConfig(backend="mlx", device="cpu", dtype="float64"),
@@ -672,7 +672,7 @@ def test_zadu_mlx_routes_all_neighbor_metrics_and_preserves_scores():
     emb = orig @ rng.normal(size=(8, 2)) + rng.normal(scale=0.05, size=(72, 2))
     labels = np.arange(orig.shape[0]) % 4
     specs = [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "nh", "params": {"k": 4}},
         {"id": "proc", "params": {"k": 3}},
@@ -732,7 +732,7 @@ def test_zadu_mlx_mixed_pair_plan_keeps_selected_ranks_blockwise():
     emb = orig @ rng.normal(size=(6, 2))
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
     ]
     expected = ZADU(specs, orig).measure(emb)
     runner = ZADU(
@@ -780,7 +780,7 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
     orig = rng.normal(size=(80, 6))
     config = ExecutionConfig(backend="mlx", device="gpu", dtype="float32")
     specs = [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "topo", "params": {"k": 4}},
     ]
@@ -832,7 +832,7 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
 
     with pytest.raises(MemoryError, match="peak working memory"):
         ZADU(
-            [{"id": "tnc", "params": {"k": 5}}],
+            [{"id": "tnc", "params": {"k": 5, "tie_method": "index"}}],
             orig,
             execution=ExecutionConfig(
                 backend="mlx",
@@ -840,7 +840,7 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
                 dtype="float32",
                 memory_budget=(
                     ZADU(
-                        [{"id": "tnc", "params": {"k": 5}}],
+                        [{"id": "tnc", "params": {"k": 5, "tie_method": "index"}}],
                         orig,
                         execution=config,
                     )._execution_plan.estimated_cache_bytes
@@ -930,7 +930,7 @@ def test_zadu_mlx_measure_many_uses_native_batches_and_preserves_scores():
     ]
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "topo", "params": {"k": 4}},
     ]

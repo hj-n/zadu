@@ -30,7 +30,7 @@ def _sample(seed: int = 0, n: int = 60):
 
 def _mixed_specs():
     return [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 10}},
         {"id": "nh", "params": {"k": 7}},
         {"id": "stress"},
@@ -272,11 +272,7 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     pair_count = n * (n - 1) // 2
     index_bytes = compact_index_dtype(n).itemsize
     expected_bytes = (
-        2 * pair_count * 8
-        + 2 * n * 10 * index_bytes
-        + 3 * n * 5 * index_bytes
-        + 2 * n * 5
-        + n * 8
+        2 * pair_count * 8 + 2 * n * 10 * index_bytes + 3 * n * 5 * index_bytes + n * 8
     )
     assert first.estimated_cache_bytes == expected_bytes
     assert first.ranking_k == 5
@@ -312,7 +308,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
     )
     labels = np.asarray([0, 0, 1, 1, 0, 0, 1, 1])
     specs = [
-        {"id": "tnc", "params": {"k": 2}},
+        {"id": "tnc", "params": {"k": 2, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 3}},
         {"id": "nh", "params": {"k": 1}},
         {"id": "stress"},
@@ -324,6 +320,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
         trustworthiness_continuity.measure(
             orig,
             emb,
+            tie_method="index",
             k=2,
         ),
         local_continuity_meta_criteria.measure(
@@ -349,7 +346,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
 
 
 def test_registry_keeps_cache_names_as_typed_compatibility_view():
-    assert METRIC_BY_ALIAS["tnc"].cache == {"rank_comparisons"}
+    assert METRIC_BY_ALIAS["tnc"].cache == {"rank_comparisons", "tnc_penalties"}
     assert METRIC_BY_ALIAS["topo"].cache == {
         "knn_info",
         "topographic_product_statistics",

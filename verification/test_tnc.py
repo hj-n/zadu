@@ -23,7 +23,7 @@ def test_reference_targets(case):
     assert all(0 <= score <= 1 for column in rows for score in column)
 
 
-@pytest.mark.parametrize("case", RELEASED, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
 @pytest.mark.parametrize("path", PATHS)
 def test_global_and_local_scores(case, path):
     compare(case, path)
@@ -45,11 +45,16 @@ def test_tnc_spec_and_report():
     assert report["comparison"] == SPEC["comparison"]
     assert report["review"] == SPEC["review"]
     checks = report["comparisons"]
-    by_id = {c["id"]: c for c in RELEASED}
+    by_id = {c["id"]: c for c in CASES}
+    assert report["reference_only"] == []
     assert sorted((c["case"], c["path"]) for c in checks) == sorted(
         (name, path) for name in by_id for path in PATHS
     )
     for check in checks:
+        assert (
+            check["tie_method"]
+            == SPEC["profiles"][by_id[check["case"]]["profile"]]["ties"]
+        )
         assert check["expected"] == by_id[check["case"]]["expected"]
         assert 0 <= check["max_abs_error"] <= SPEC["comparison"]["absolute_tolerance"]
     assert report["max_abs_error"] == max(c["max_abs_error"] for c in checks)
@@ -67,8 +72,8 @@ def test_shared_priority_matches_identity_and_respects_permutations():
     ]
 
 
-@pytest.mark.parametrize("k", [0, 2, 3])
-def test_released_neighborhood_domain(k):
+@pytest.mark.parametrize("k", [0, 3, 4])
+def test_neighborhood_domain(k):
     x = np.arange(4.0)[:, None]
     with pytest.raises(ValueError, match="k"):
         trustworthiness_continuity.measure(x, x, k=k)

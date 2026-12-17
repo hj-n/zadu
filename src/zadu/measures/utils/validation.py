@@ -98,8 +98,22 @@ def validate_neighbor_k(n_samples: int, k: int, *, name: str = "k") -> int:
     return k_int
 
 
+def validate_tnc_k(n_samples: int, k: int) -> int:
+    k = validate_neighbor_k(n_samples, k)
+    if k > n_samples - 2:
+        raise ValueError(f"T&C requires 1 <= k <= n - 2 (n={n_samples}), got k={k}")
+    return k
+
+
+def validate_tnc_tie_method(method: str) -> None:
+    if not isinstance(method, str):
+        raise TypeError("tie_method must be a string")
+    if method not in ("expected", "index"):
+        raise ValueError('tie_method must be "expected" or "index"')
+
+
 def validate_trustworthiness_k(n_samples: int, k: int) -> int:
-    """Validate the domain of the standard T&C normalization."""
+    """Validate the domain of the class-aware T&C normalization."""
 
     k_int = validate_neighbor_k(n_samples, k)
     if k_int >= n_samples / 2:
@@ -134,6 +148,8 @@ def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
         k = math.isqrt(n_samples)
     elif rule == "full_neighbor" and k is None:
         k = n_samples - 1
+    if rule == "tnc":
+        return validate_tnc_k(n_samples, k)
     if rule == "trustworthiness":
         return validate_trustworthiness_k(n_samples, k)
     return validate_neighbor_k(n_samples, k)

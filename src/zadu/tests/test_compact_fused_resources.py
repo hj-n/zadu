@@ -134,8 +134,8 @@ def test_density_reuses_a_dense_matrix_required_by_other_metrics():
 def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
     orig, emb, labels = _sample(seed=3)
     specs = [
-        {"id": "tnc", "params": {"k": 3}},
-        {"id": "tnc", "params": {"k": 7}},
+        {"id": "tnc", "params": {"k": 3, "tie_method": "index"}},
+        {"id": "tnc", "params": {"k": 7, "tie_method": "index"}},
         {"id": "mrre", "params": {"k": 5}},
         {"id": "ca_tnc", "params": {"k": 3}},
     ]
@@ -144,8 +144,12 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
     scores, local = runner.measure(emb, labels)
     planned = list(zip(scores, local, strict=True))
     expected = [
-        trustworthiness_continuity.measure(orig, emb, k=3, return_local=True),
-        trustworthiness_continuity.measure(orig, emb, k=7, return_local=True),
+        trustworthiness_continuity.measure(
+            orig, emb, tie_method="index", k=3, return_local=True
+        ),
+        trustworthiness_continuity.measure(
+            orig, emb, tie_method="index", k=7, return_local=True
+        ),
         mean_relative_rank_error.measure(orig, emb, k=5, return_local=True),
         class_aware_trustworthiness_continuity.measure(
             orig, emb, labels, k=3, return_local=True
@@ -160,7 +164,7 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
         if resource["kind"] == "rank_comparisons"
     )
     assert comparison["details"]["requested_ks"] == [3, 5, 7]
-    assert comparison["details"]["membership_ks"] == [3, 7]
+    assert comparison["details"]["membership_ks"] == [3]
     assert comparison["details"]["fused_metrics"] == [
         "trustworthiness_continuity",
         "trustworthiness_continuity",
@@ -175,14 +179,14 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
     assert comparison["details"]["algorithm"] == "blockwise_selected_ranks"
     assert comparison["details"]["block_count"] == 1
     assert comparison["details"]["block_rows"] == len(orig)
-    assert comparison["bytes"] == 3 * len(orig) * 7 * 4 + 2 * len(orig) * (3 + 7)
+    assert comparison["bytes"] == 3 * len(orig) * 7 * 4 + 2 * len(orig) * 3
     original_knn = next(
         resource
         for resource in runner.last_run_info["resources"]
         if resource["kind"] == "stable_knn" and resource["space"] == "orig"
     )
     assert original_knn["bytes"] + comparison["bytes"] == (
-        4 * len(orig) * 7 * 4 + 2 * len(orig) * (3 + 7)
+        4 * len(orig) * 7 * 4 + 2 * len(orig) * 3
     )
     assert comparison["released"] is True
     assert all(
@@ -197,7 +201,7 @@ def test_rank_comparisons_fuse_mixed_k_metrics_exactly():
 def test_selected_rank_resource_respects_blockwise_memory_plan():
     orig, emb, _ = _sample(seed=5, n=100)
     k = 10
-    specs = [{"id": "tnc", "params": {"k": k}}]
+    specs = [{"id": "tnc", "params": {"k": k, "tie_method": "index"}}]
     baseline = ZADU(specs, orig)
     bytes_per_row = len(orig) * 64
     budget = baseline.estimated_cache_bytes + 2 * bytes_per_row
@@ -208,7 +212,7 @@ def test_selected_rank_resource_respects_blockwise_memory_plan():
     )
 
     actual = runner.measure(emb)[0]
-    expected = trustworthiness_continuity.measure(orig, emb, k=k)
+    expected = trustworthiness_continuity.measure(orig, emb, tie_method="index", k=k)
     assert actual == pytest.approx(expected, abs=1e-14)
     comparison = next(
         resource
@@ -246,7 +250,9 @@ def test_selected_rank_resource_uses_geodesic_original_space():
     )
     emb = np.column_stack((np.sin(orig[:, 0]), orig[:, 1]))
     k = 2
-    runner = ZADU([{"id": "tnc", "params": {"k": k}}], orig, geodesic=True)
+    runner = ZADU(
+        [{"id": "tnc", "params": {"k": k, "tie_method": "index"}}], orig, geodesic=True
+    )
 
     actual = runner.measure(emb)[0]
     orig_distances = runner._provider.pairwise_geodesic_distance_matrix(orig)
@@ -264,6 +270,7 @@ def test_selected_rank_resource_uses_geodesic_original_space():
     expected = trustworthiness_continuity.measure(
         orig,
         emb,
+        tie_method="index",
         k=k,
         knn_ranking_info=(
             orig_indices,

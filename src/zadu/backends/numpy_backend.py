@@ -30,6 +30,7 @@ from zadu.engine.resources import (
 )
 from zadu.kernels import PairAccumulator
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
+from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
 from zadu.measures.utils import knn
 from zadu.measures.utils import pairwise_dist as pdist
 from zadu.measures.utils.validation import validate_positive_real
@@ -621,6 +622,38 @@ class NumpyResourceProvider:
                 "fused_metrics": list(plan.metric_ids),
             },
         )
+
+    def build_expected_tnc(
+        self,
+        orig: npt.NDArray,
+        emb: npt.NDArray,
+        ks: tuple[int, ...],
+        *,
+        work_bytes: int,
+        geodesic: bool,
+    ) -> BuiltResource:
+        rows = work_bytes // (EXPECTED_CELL_BYTES * len(orig))
+        details = {
+            "requested_ks": list(ks),
+            "algorithm": "shared_priority_expectation",
+            "block_rows": rows,
+            "block_count": math.ceil(len(orig) / rows),
+            "working_bytes": work_bytes,
+        }
+        if self.name != "numpy":
+            details.update(
+                requested_provider=self.name,
+                provider_fallback=True,
+                fallback_reason="shared_priority_requires_numpy",
+            )
+        penalties = expected_penalties(
+            orig,
+            emb,
+            ks,
+            work_bytes=work_bytes,
+            distance_block=self.geodesic_distance_block if geodesic else None,
+        )
+        return BuiltResource(penalties, "numpy", details)
 
     def build_rank_comparisons(
         self,

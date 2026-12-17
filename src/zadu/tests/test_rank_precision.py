@@ -72,7 +72,11 @@ def test_refinement_is_visible_and_invariant_to_blocks_and_other_metrics():
     )
     y = np.array([0.0, 5.0, 1.0, 3.0])[:, None]
     labels = np.array([0, 1, 0, 1])
-    specs = [make_spec("tnc", k=1), make_spec("nh", k=1), make_spec("lcmc", k=1)]
+    specs = [
+        make_spec("tnc", k=1, tie_method="index"),
+        make_spec("nh", k=1),
+        make_spec("lcmc", k=1),
+    ]
     runner = ZADU(specs, x)
     actual = runner.measure(y, labels)
     assert runner.orig_knn_indices[0, 0] == 2
@@ -163,15 +167,23 @@ def test_cached_rank_matrix_is_checked_before_scoring():
 
     x = np.arange(6)[:, None]
     ids, ranks = knn_with_ranking(x, 3)
-    direct = trustworthiness_continuity.measure(x, x, k=1)
+    direct = trustworthiness_continuity.measure(x, x, k=1, tie_method="index")
     assert direct == trustworthiness_continuity.measure(
-        x, x, k=1, knn_ranking_info=(ids, ranks, ids, ranks)
+        x, x, k=1, tie_method="index", knn_ranking_info=(ids, ranks, ids, ranks)
     )
     with pytest.raises(ValueError, match="disagree"):
         trustworthiness_continuity.measure(
-            x, x, k=1, knn_ranking_info=(ids[:, ::-1], ranks, ids, ranks)
+            x,
+            x,
+            k=1,
+            tie_method="index",
+            knn_ranking_info=(ids[:, ::-1], ranks, ids, ranks),
         )
     with pytest.raises(ValueError, match="permutation"):
         trustworthiness_continuity.measure(
-            x, x, k=1, knn_ranking_info=(ids, ranks, ids, np.zeros_like(ranks))
+            x,
+            x,
+            k=1,
+            tie_method="index",
+            knn_ranking_info=(ids, ranks, ids, np.zeros_like(ranks)),
         )

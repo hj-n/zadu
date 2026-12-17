@@ -69,7 +69,7 @@ def _reference_tnc(base_knn, base_ranking, target_knn, k):
         for index in missing:
             distortion += base_ranking[row, index] - k
         local.append(distortion)
-    local = 1 - np.asarray(local) * (2 / (k * (2 * n - 3 * k - 1)))
+    local = 1 - np.asarray(local) / sum(range(max(1, n - 2 * k), n - k))
     return float(np.mean(local)), local
 
 
@@ -183,7 +183,12 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
     expected_trust, local_trust = _reference_tnc(orig_knn, orig_ranking, emb_knn, k)
     expected_cont, local_cont = _reference_tnc(emb_knn, emb_ranking, orig_knn, k)
     tnc_score, tnc_local = tnc.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        tie_method="index",
+        knn_ranking_info=ranking_info,
+        return_local=True,
     )
     assert tnc_score == pytest.approx(
         {"trustworthiness": expected_trust, "continuity": expected_cont}
@@ -297,8 +302,8 @@ def test_direct_and_precomputed_metric_paths_agree():
     ranking_info = (orig_knn, orig_ranking, emb_knn, emb_ranking)
     knn_info = (orig_knn, emb_knn)
 
-    assert tnc.measure(orig, emb, 5) == pytest.approx(
-        tnc.measure(orig, emb, 5, ranking_info)
+    assert tnc.measure(orig, emb, 5, tie_method="index") == pytest.approx(
+        tnc.measure(orig, emb, 5, ranking_info, tie_method="index")
     )
     assert ca_tnc.measure(orig, emb, labels, 5) == pytest.approx(
         ca_tnc.measure(orig, emb, labels, 5, ranking_info)
@@ -333,7 +338,12 @@ def test_duplicate_points_preserve_neighborhood_kernel_results():
 
     expected, expected_local = _reference_tnc(orig_knn, orig_ranking, emb_knn, k)
     score, local = tnc.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        tie_method="index",
+        knn_ranking_info=ranking_info,
+        return_local=True,
     )
     assert score["trustworthiness"] == pytest.approx(expected)
     np.testing.assert_array_equal(local["local_trustworthiness"], expected_local)
