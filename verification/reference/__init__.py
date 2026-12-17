@@ -19,7 +19,7 @@ def calculate(alias, data, params, *, events=(), seed=0):
         strict = params["tie_method"] == "strict"
         return {"distance_consistency": classes.dsc(y, labels, strict=strict)}, {}
     if alias == "l_tnc":
-        return classes.label_scores(x, y, labels, seed, **params)
+        return classes.label_scores(x, y, labels, **params)
     if alias == "cadi":
         return classes.angular(x, y, labels, **params)
     if alias == "c_evm":

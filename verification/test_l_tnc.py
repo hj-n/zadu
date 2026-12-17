@@ -47,6 +47,18 @@ def test_centroid_ties_and_pair_counts():
         assert (scores["label_trustworthiness"], scores["label_continuity"]) == pair
 
 
+def test_author_example_is_outside_the_bounded_input_theorem():
+    targets = recorded_targets()
+    assert targets["lt_negative_author"][0]["label_trustworthiness"] == F(-1, 3)
+    assert targets["lt_negative_dsc"][0]["label_trustworthiness"] == F(1, 3)
+    cases = json.loads(EVIDENCE.read_text())["cases"]
+    author = next(c for c in cases if c["id"] == "lt_negative_author")
+    assert author["lower"] is None
+    author["lower"] = "1"
+    with pytest.raises(ValueError, match="Exact reference disagreement"):
+        exact_targets(cases)
+
+
 def test_domain():
     for x, y in [([], []), ([2], [2]), ([0], [-1]), ([0, 1], [1])]:
         with pytest.raises(ValueError):

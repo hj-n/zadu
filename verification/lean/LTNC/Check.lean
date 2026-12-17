@@ -12,6 +12,7 @@ structure Fixture where
   labels : Array Nat
   classes : Nat
   strict : Bool
+  author : Bool
   deriving FromJson
 
 def values (data : Array (Array Int)) (labels : Array Nat) (strict : Bool) : Scores ℚ :=
@@ -35,14 +36,19 @@ def check (c : Fixture) : Except String Json := do
   for data in #[c.original, c.projection] do
     if data.size != c.labels.size || data[0]!.isEmpty || !data.all (·.size == data[0]!.size) then
       throw "expected rectangular coordinates and one label per point"
-  let x := values c.original c.labels c.strict
-  let y := values c.projection c.labels c.strict
+  if c.author && c.strict then
+    throw "the author scale requires first-label ties"
+  let transform (v : Scores ℚ) : Scores ℚ :=
+    fun p => if c.author then 2 * v p - 1 else v p
+  let x := transform (values c.original c.labels c.strict)
+  let y := transform (values c.projection c.labels c.strict)
   let n := (pairs k).card
+  -- The bounded-input theorem does not apply to the author scale.
   let lower : ℚ := (↑((n + 1) / 2 : Nat) : ℚ) / n
   return Json.mkObj [("id", .str c.id), ("pairs", toJson n),
     ("sizes", toJson #[(charged k x y).card, (charged k y x).card]),
     ("scores", toJson #[toString (score k x y), toString (score k y x)]),
-    ("lower", .str (toString lower))]
+    ("lower", if c.author then Json.null else .str (toString lower))]
 
 def main : IO Unit := do
   let input ← (← IO.getStdin).readToEnd

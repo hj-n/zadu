@@ -16,17 +16,22 @@
     {
       "work": "Hyeon Jeon, Michaël Aupetit, DongHwa Shin, Aeri Cho, Seokhyeon Park, Jinwook Seo (2025). Measuring the Validity of Clustering Validation Datasets",
       "url": "https://doi.org/10.1109/TPAMI.2025.3548011",
-      "location": "Reference only, section 5.1, equations (8)–(13)"
+      "location": "section 5.1, equations (8)–(13)"
     },
     {
       "work": "Jeon et al., calibrated CH-A coefficient",
       "url": "https://github.com/hj-n/clm/blob/927927f8e3cd8874fef056d06defbee215a55173/measures/calinski_harabasz.py#L26-L132",
-      "location": "Reference only, binary CH-A calibration"
+      "location": "binary CH-A calibration"
+    },
+    {
+      "work": "Jeon et al., Label T&C research implementation",
+      "url": "https://github.com/hj-n/ltnc/blob/a886f50e6106ca56f4d95cd0d52b21efb83f826d/src/ltnc/cvm.py#L6-L34",
+      "location": "First-label DSC and the author scale 2a − 1"
     }
   ],
   "interpretation": {
     "purpose": "Label T&C asks how much the separation of each pair of classes changes between the data and the projection. It measures whether the projection preserves the original degree of class separation.",
-    "definition": "Select each unordered pair of labels once. Keep only the rows from that pair in both spaces and compute a class validation score in each. Let Δ be the original score minus the projected score.\n\nTrustworthiness is 1 − mean(max(Δ, 0)). Continuity is 1 − mean(max(−Δ, 0)). Both means include every pair, with equal weight regardless of class size. At least two labels are required.\n\n### Choosing the class score\n\nThe default uses the pair’s [nearest-centroid success fraction](distance-consistency.md). With cvm=\"ch_btw\", ZADU 0.5.4 evaluates a transformed dispersion ratio with a baseline estimated from 20 shuffled labelings per pair and space. This option uses NumPy’s global random state. Record the seed, row order and evaluation order for reproducible comparisons. Use nonconstant radial distances within each evaluated pair.",
+    "definition": "Select each unordered pair of labels once. Keep only the rows from that pair in both spaces and compute a class validation score in each. Let Δ be the original score minus the projected score.\n\nTrustworthiness is 1 − mean(max(Δ, 0)). Continuity is 1 − mean(max(−Δ, 0)). Both means include every pair, with equal weight regardless of class size. At least two labels are required.\n\nUse strict DSC by default, first_label for sorted ties, or the author scale with first_label. Binary CH-A uses a deterministic 1/2 baseline.",
     "interpretation": "label_trustworthiness falls when originally separated classes become mixed. label_continuity falls when classes appear more separated in the projection. Higher is better in both directions. With the default cvm=\"dsc\" both scores lie in [0, 1]."
   },
   "outputs": {
@@ -45,9 +50,9 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "For 2.0, use strict DSC by default. Replace ch_btw with the separately named ch_a for the CH option. Use equations (8)–(13) for each pair with the deterministic 1/2 baseline and coefficient 4.432010535838295 / 2 in equation (8)."
+      "scope": "Strict DSC accuracy by default. The author scale uses first_label and 2a − 1. Binary CH-A uses equations (8)–(13) with the 1/2 baseline and coefficient 4.432010535838295 / 2 in equation (8)."
     }
   },
   "fixtures": "fixtures/l_tnc.json",
@@ -57,7 +62,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "Lean and an independent Python calculation evaluate exact DSC fixtures under the released and strict tie policies. The released CH-btw option uses a separate numerical reference with fixed shuffles. CH-A is reference only.",
+    "reference": "Lean evaluates pairwise DSC under both tie policies and aggregates the accuracy and author scales. Python independently checks the exact scores. CH-A uses a separate numerical logistic calculation.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -73,7 +78,7 @@
     "project": "verification/lean/LTNC",
     "evidence": "lean/LTNC/evidence.json",
     "domain": "K >= 2 observed classes. Each space gives a score in [0,1] to each unordered pair. Average over all P = K choose 2 pairs with equal weights.",
-    "scope": "Joint bounds for the directional aggregation over any linearly ordered field. The theorem assumes the score range. It does not establish that a specific class validation measure has this range.",
+    "scope": "Joint bounds for the directional aggregation of bounded pair scores. The author scale can violate the premise. Its finite examples are checked separately from the theorem.",
     "theorems": {
       "P1": [
         "LTNC.pair_count",

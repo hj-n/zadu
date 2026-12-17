@@ -1,7 +1,7 @@
 {
   "metric_id": "label_trustworthiness_and_continuity",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "df3543e2a522625875b7670712d42d2fc53988d324fae627b32201e9a33bdf94",
+  "source_sha256": "0c0102085a791766bf6599100dfd330624cb28663cc6ae0602e340e73eda3b80",
   "theorems": {
     "P1": [
       "LTNC.pair_count",
@@ -47,12 +47,64 @@
       ]
     },
     {
+      "id": "cloud_strict",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "5/6",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "cloud_author",
+      "lower": null,
+      "pairs": 3,
+      "scores": [
+        "2/3",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
+      ]
+    },
+    {
       "id": "reverse_classes_2",
       "lower": "2/3",
       "pairs": 3,
       "scores": [
         "1",
         "5/6"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "reverse_classes_strict",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "1",
+        "5/6"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "reverse_classes_author",
+      "lower": null,
+      "pairs": 3,
+      "scores": [
+        "1",
+        "2/3"
       ],
       "sizes": [
         0,
@@ -73,8 +125,60 @@
       ]
     },
     {
+      "id": "two_pairs_strict",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "two_pairs_author",
+      "lower": null,
+      "pairs": 1,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "centroids_dsc",
+      "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
       "id": "centroids_6",
       "lower": "2/3",
+      "pairs": 3,
+      "scores": [
+        "1",
+        "1"
+      ],
+      "sizes": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "centroids_author",
+      "lower": null,
       "pairs": 3,
       "scores": [
         "1",
@@ -112,6 +216,19 @@
       ]
     },
     {
+      "id": "lt_binary_author",
+      "lower": null,
+      "pairs": 1,
+      "scores": [
+        "1",
+        "0"
+      ],
+      "sizes": [
+        0,
+        1
+      ]
+    },
+    {
       "id": "lt_three_dsc",
       "lower": "2/3",
       "pairs": 3,
@@ -138,6 +255,19 @@
       ]
     },
     {
+      "id": "lt_three_author",
+      "lower": null,
+      "pairs": 3,
+      "scores": [
+        "2/3",
+        "2/3"
+      ],
+      "sizes": [
+        1,
+        1
+      ]
+    },
+    {
       "id": "lt_four_dsc",
       "lower": "1/2",
       "pairs": 6,
@@ -151,6 +281,45 @@
       ]
     },
     {
+      "id": "lt_four_strict",
+      "lower": "1/2",
+      "pairs": 6,
+      "scores": [
+        "2/3",
+        "2/3"
+      ],
+      "sizes": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "lt_four_author",
+      "lower": null,
+      "pairs": 6,
+      "scores": [
+        "5/9",
+        "2/3"
+      ],
+      "sizes": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "lt_six_dsc",
+      "lower": "8/15",
+      "pairs": 15,
+      "scores": [
+        "13/15",
+        "13/15"
+      ],
+      "sizes": [
+        4,
+        4
+      ]
+    },
+    {
       "id": "lt_six_strict",
       "lower": "8/15",
       "pairs": 15,
@@ -161,6 +330,58 @@
       "sizes": [
         4,
         4
+      ]
+    },
+    {
+      "id": "lt_six_author",
+      "lower": null,
+      "pairs": 15,
+      "scores": [
+        "11/15",
+        "11/15"
+      ],
+      "sizes": [
+        4,
+        4
+      ]
+    },
+    {
+      "id": "lt_negative_dsc",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1/3",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "lt_negative_strict",
+      "lower": "1",
+      "pairs": 1,
+      "scores": [
+        "1/3",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "lt_negative_author",
+      "lower": null,
+      "pairs": 1,
+      "scores": [
+        "-1/3",
+        "1"
+      ],
+      "sizes": [
+        1,
+        0
       ]
     }
   ]

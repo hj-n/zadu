@@ -39,7 +39,7 @@ def test_same_centers_and_pair_scores():
             rank = sorted(ds).index(ds[label])
             assert (rank == 1) == (points == y)
     expected = {"label_trustworthiness": 1, "label_continuity": 1}
-    assert label_scores(x, y, labels, 0, "strict")[0] == expected
+    assert label_scores(x, y, labels, tie_method="strict")[0] == expected
     for path in ("direct", "runner"):
         case = {"dataset": "dsc_after", "params": {"cvm": "dsc"}}
         assert execute("l_tnc", case, path)[0] == expected

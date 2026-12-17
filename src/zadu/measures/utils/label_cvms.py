@@ -1,104 +1,84 @@
-from itertools import combinations
+"""Binary class scores for Label T&C (Jeon et al., TVCG 2024)."""
+
+import math
+from decimal import Decimal, localcontext
+from fractions import Fraction
 
 import numpy as np
-import numpy.typing as npt
+
+from zadu.kernels.dsc import centroid_hits
 
 
-def btw_ch(data: npt.NDArray, labels: npt.NDArray) -> float:
-    return btw(data, labels)
+def pair_dsc(points, membership, tie_method, dsc_scale):
+    """Keep the success fraction exact through the two directional sums."""
+    hits = int(centroid_hits(points, membership, tie_method).sum())
+    accuracy = Fraction(hits, len(points))
+    # Jeon et al. research code, hj-n/ltnc a886f50, src/ltnc/cvm.py.
+    return 2 * accuracy - 1 if dsc_scale == "author" else accuracy
 
 
-def dsc_normalize(data: npt.NDArray, labels: npt.NDArray) -> float:
+def _exact_ratio(points, split):
+    """Resolve near-constant radii and cancellation using integer coordinates.
+
+    Scale all binary coordinates to a common denominator. For z_i = n*x_i
+    minus the sum of all x, the variance numerator of the squared radii is
+    n*sum(||z_i||^4) - sum(||z_i||^2)^2. The common scale cancels from r.
     """
-    Compute the distance consistency in a vectorized manner.
+    n = len(points)
+    ratios = [[v.as_integer_ratio() for v in row] for row in points]
+    den = max(d for row in ratios for _, d in row)
+    rows = [[a * (den // b) for a, b in row] for row in ratios]
+    totals = list(map(sum, zip(*rows, strict=True)))
+    radii = [
+        sum((n * v - s) ** 2 for v, s in zip(row, totals, strict=True)) for row in rows
+    ]
+    variance = n * sum(t * t for t in radii) - sum(radii) ** 2
+    if not variance:
+        raise ValueError("zero standard deviation of squared radii")
+    sums = map(sum, zip(*rows[:split], strict=True))
+    between = sum((n * v - split * s) ** 2 for v, s in zip(sums, totals, strict=True))
+    with localcontext() as ctx:
+        ctx.prec = 50
+        return float(
+            Decimal(n * between) / (split * (n - split) * Decimal(variance).sqrt())
+        )
+
+
+def _ratio(points, split):
+    """Compute B/(n*sigma) with a shared translation and scale."""
+    n = len(points)
+    with np.errstate(over="ignore", under="ignore"):
+        shifted = points - points[0]
+        scale = np.abs(shifted).max()
+        if scale == 0:
+            raise ValueError("zero standard deviation of squared radii")
+        if not np.isfinite(scale):
+            return _exact_ratio(points, split)
+        shifted /= scale
+        centered = shifted - shifted.mean(axis=0)
+        radii = np.sum(centered * centered, axis=1)
+        sigma = float(np.std(radii))
+        gap = shifted[:split].mean(axis=0) - shifted[split:].mean(axis=0)
+        # Recompute small spreads and nearly coincident class means. These
+        # thresholds only select arithmetic, they never define equality.
+        if sigma <= 0.01 * radii.max() or np.abs(gap).max() <= 1e-8:
+            return _exact_ratio(points, split)
+        between = (split * (n - split) / n) * float(np.sum(gap * gap))
+        return between / (n * sigma)
+
+
+def ch_a(points, split):
+    """Binary CH-A, Jeon et al. (TPAMI 2025), equations (8)-(13).
+
+    Rows before split form the first class. For two classes the coefficient
+    from hj-n/clm 927927f is halved for (8), then halved again when writing
+    the logistic with the deterministic 1/2 baseline as tanh.
     """
-    labels = np.asarray(labels)
-    unique_labels, labels = np.unique(labels, return_inverse=True)
-    n_classes = len(unique_labels)
-
-    # Compute centroids
-    centroids = np.zeros((n_classes, data.shape[1]), dtype=float)
-    for c in range(n_classes):
-        centroids[c] = data[labels == c].mean(axis=0)
-
-    dists = np.linalg.norm(data[:, None, :] - centroids[None, ...], axis=2)
-    pred_labels = np.argmin(dists, axis=1)
-    consistent_ratio = np.mean(pred_labels == labels)
-
-    return consistent_ratio
-
-
-def shift(X: npt.NDArray, label: npt.NDArray) -> float:
-    labels = np.asarray(label)
-    unique_labels, labels = np.unique(labels, return_inverse=True)
-    n_clusters = len(unique_labels)
-    n_samples, n_features = X.shape
-
-    global_centroid = X.mean(axis=0)
-    dists_to_global = np.linalg.norm(X - global_centroid, axis=1)
-    std = dists_to_global.std()
-    sums = np.vstack(
-        [
-            np.bincount(labels, weights=X[:, j], minlength=n_clusters)
-            for j in range(n_features)
-        ]
-    ).T
-    counts = np.bincount(labels, minlength=n_clusters)[:, None]
-    centroids = sums / counts
-
-    centroid_dists = np.linalg.norm(centroids - global_centroid, axis=1)
-
-    dists_to_centroids = np.linalg.norm(X - centroids[labels], axis=1)
-    compactness = np.sum(np.exp(dists_to_centroids / std))
-
-    separability = np.sum(np.exp(centroid_dists / std) * counts.ravel())
-
-    result = (separability * (n_samples - 2)) / compactness
-
-    if not np.isfinite(result):
-        raise FloatingPointError("Result became inf or NaN")
-
-    return float(result)
-
-
-def shift_range(X, label, iter_num):
-    orig = shift(X, label)
-    orig_result = 1 / (1 + orig ** (-1))
-    e_val_sum = 0
-    for _ in range(iter_num):
-        np.random.shuffle(label)
-        e_val_sum += shift(X, label)
-    e_val = e_val_sum / iter_num
-    e_val_result = 1 / (1 + e_val ** (-1))
-    if e_val_result == 1:
-        return 0
-    return (orig_result - e_val_result) / (1 - e_val_result)
-
-
-def shift_range_class(X: npt.NDArray, label: npt.NDArray, iter_num: int) -> float:
-    unique_labels = np.unique(label)
-    class_indices = {c: np.where(label == c)[0] for c in unique_labels}
-
-    def process_pair(a, b):
-        idx = np.concatenate([class_indices[a], class_indices[b]])
-        X_pair = X[idx]
-        labels_pair = label[idx]
-        labels_pair = (labels_pair == b).astype(np.int32)
-        return shift_range(X_pair, labels_pair, iter_num)
-
-    scores = [process_pair(a, b) for a, b in combinations(unique_labels, 2)]
-
-    return float(np.mean(scores))
-
-
-def btw(X: npt.NDArray, labels: npt.NDArray, iter_num: int = 20) -> float:
-    return shift_range_class(X, labels, iter_num)
-
-
-def centroid(X: npt.NDArray) -> npt.NDArray:
-    """
-    Compute the centroid of a set of vectors.
-    :param X: The set of vectors.
-    :return: The centroid.
-    """
-    return np.mean(X, axis=0)
+    ratio = _ratio(points, split)
+    if ratio == 0:
+        return 0.0
+    log_argument = math.log(4.432010535838295 / 4) + math.log(ratio) + ratio
+    # tanh(20) rounds to 1 in binary64, even if exp(log_argument) overflows.
+    if log_argument >= math.log(20):
+        return 1.0
+    return math.tanh(math.exp(log_argument))

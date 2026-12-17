@@ -2,7 +2,7 @@
 
 from collections import Counter
 from itertools import combinations, permutations
-from math import comb, dist, exp, fsum, log, tanh
+from math import comb, dist, exp, fsum, log
 from statistics import mean, pstdev
 
 import numpy as np
@@ -118,54 +118,34 @@ def external(labels, partition, measure, clustering, exclude_noise=False, beta=1
     return {clustering + "_" + measure: value}, {}
 
 
-def separation_score(points, labels, cvm, rng):
-    if cvm in {"dsc", "strict"}:
-        return dsc(points, labels, cvm == "strict")
+def _adjusted_ch(points, labels):
+    """Independent coefficient and logistic calculation for small fixtures."""
     origin = center(points)
-    radii = [dist(p, origin) for p in points]
-    if cvm == "ch_a":
-        scale = len(points) * pstdev(r * r for r in radii)
-        ratio = (
-            sum(
-                len(g) * dist(center(g), origin) ** 2
-                for g in groups(points, labels).values()
-            )
-            / scale
-        )
-        # Binary form of Jeon et al. (2025), Eqs. (8)-(13). Convert the
-        # calibrated coefficient to Eq. (8), then apply 2*sigmoid(z)-1.
-        coefficient = 4.432010535838295 / 2
-        return tanh(coefficient * exp(ratio) * ratio / 2)
-    sd = pstdev(radii)
-
-    def ratio(order):
-        between = within = 0.0
-        for g in groups(points, order).values():
-            m = center(g)
-            between += len(g) * exp(dist(m, origin) / sd)
-            within += fsum(exp(dist(p, m) / sd) for p in g)
-        return (len(points) - 2) * between / within
-
-    observed = ratio(labels)
-    shuffled = list(labels)
-    null = []
-    for _ in range(20):
-        rng.shuffle(shuffled)
-        null.append(ratio(shuffled))
-    return (observed - mean(null)) / (1 + observed)
+    squared = [
+        sum((x - u) ** 2 for x, u in zip(p, origin, strict=True)) for p in points
+    ]
+    scale = len(points) * pstdev(squared)
+    between = sum(
+        len(g) * dist(center(g), origin) ** 2 for g in groups(points, labels).values()
+    )
+    ratio = between / scale
+    coefficient = 4.432010535838295 / 2
+    return 2 / (1 + exp(-coefficient * ratio * exp(ratio))) - 1
 
 
-def label_scores(x, y, labels, seed, cvm="dsc"):
-    rng = np.random.RandomState(seed)
+def label_scores(x, y, labels, cvm="dsc", tie_method="strict", dsc_scale="accuracy"):
+    def score(data, ids, membership):
+        points = [data[i] for i in ids]
+        if cvm == "ch_a":
+            return _adjusted_ch(points, membership)
+        accuracy = dsc(points, membership, tie_method == "strict")
+        return 2 * accuracy - 1 if dsc_scale == "author" else accuracy
+
     losses = []
     for a, b in combinations(sorted(set(labels)), 2):
         ids = [i for c in (a, b) for i, last in enumerate(labels) if last == c]
         membership = [int(labels[i] == b) for i in ids]
-        u, v = (
-            separation_score([points[i] for i in ids], membership, cvm, rng)
-            for points in (x, y)
-        )
-        losses.append(u - v)
+        losses.append(score(x, ids, membership) - score(y, ids, membership))
     return {
         "label_trustworthiness": 1 - mean(max(0, d) for d in losses),
         "label_continuity": 1 - mean(max(0, -d) for d in losses),

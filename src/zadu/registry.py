@@ -146,7 +146,7 @@ METRICS = (
     _metric(
         "label_trustworthiness_and_continuity",
         "l_tnc",
-        params=("cvm",),
+        params=("cvm", "tie_method", "dsc_scale"),
         label=True,
     ),
     _metric(

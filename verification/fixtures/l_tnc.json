@@ -1,43 +1,41 @@
 [
   {
     "dataset": "cloud",
-    "params": {},
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
     "id": "cloud_1",
     "expected": {
       "label_trustworthiness": 0.8333333333333334,
-      "label_continuity": 1
+      "label_continuity": 1.0
     }
   },
   {
-    "dataset": "reverse_classes",
-    "params": {},
-    "id": "reverse_classes_2",
-    "expected": {
-      "label_trustworthiness": 1,
-      "label_continuity": 0.8333333333333334
-    }
-  },
-  {
-    "dataset": "two_pairs",
+    "dataset": "cloud",
     "params": {
-      "cvm": "dsc"
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
     },
-    "id": "two_pairs_3",
+    "id": "cloud_strict",
     "expected": {
-      "label_trustworthiness": 1,
-      "label_continuity": 1
+      "label_trustworthiness": 0.8333333333333334,
+      "label_continuity": 1.0
     }
   },
   {
-    "dataset": "two_pairs",
+    "dataset": "cloud",
     "params": {
-      "cvm": "ch_btw"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
-    "seed": 27,
-    "id": "two_pairs_4",
+    "id": "cloud_author",
     "expected": {
-      "label_trustworthiness": 0.7658889697847187,
-      "label_continuity": 1
+      "label_trustworthiness": 0.6666666666666666,
+      "label_continuity": 1.0
     }
   },
   {
@@ -45,52 +43,185 @@
     "params": {
       "cvm": "ch_a"
     },
-    "profile": "reference_only",
     "id": "cloud_5",
     "expected": {
-      "label_trustworthiness": 0.6497245934971563,
+      "label_trustworthiness": 0.6497245934971565,
+      "label_continuity": 1
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    "id": "reverse_classes_2",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 0.8333333333333334
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    "id": "reverse_classes_strict",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 0.8333333333333334
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    "id": "reverse_classes_author",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    "id": "two_pairs_3",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    "id": "two_pairs_strict",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    "id": "two_pairs_author",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "cvm": "ch_a"
+    },
+    "id": "two_pairs_ch_a",
+    "expected": {
+      "label_trustworthiness": 0.9648695000811052,
       "label_continuity": 1
     }
   },
   {
     "dataset": "centroids",
     "params": {
-      "cvm": "strict"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
-    "profile": "reference_only",
+    "id": "centroids_dsc",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
     "id": "centroids_6",
     "expected": {
-      "label_trustworthiness": 1,
-      "label_continuity": 1
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    "id": "centroids_author",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 1.0
     }
   },
   {
     "dataset": "lt_binary",
     "params": {
-      "cvm": "dsc"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_binary_dsc",
     "expected": {
-      "label_trustworthiness": 1,
+      "label_trustworthiness": 1.0,
       "label_continuity": 0.5
     }
   },
   {
     "dataset": "lt_binary",
     "params": {
-      "cvm": "strict"
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_binary_strict",
     "expected": {
-      "label_trustworthiness": 1,
+      "label_trustworthiness": 1.0,
       "label_continuity": 0.0
+    }
+  },
+  {
+    "dataset": "lt_binary",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
-    "profile": "reference_only"
+    "id": "lt_binary_author",
+    "expected": {
+      "label_trustworthiness": 1.0,
+      "label_continuity": 0.0
+    }
   },
   {
     "dataset": "lt_three",
     "params": {
-      "cvm": "dsc"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_three_dsc",
     "expected": {
@@ -101,19 +232,35 @@
   {
     "dataset": "lt_three",
     "params": {
-      "cvm": "strict"
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_three_strict",
     "expected": {
-      "label_trustworthiness": 0.6666666666666667,
-      "label_continuity": 0.6666666666666667
+      "label_trustworthiness": 0.6666666666666666,
+      "label_continuity": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "lt_three",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
-    "profile": "reference_only"
+    "id": "lt_three_author",
+    "expected": {
+      "label_trustworthiness": 0.6666666666666666,
+      "label_continuity": 0.6666666666666666
+    }
   },
   {
     "dataset": "lt_four",
     "params": {
-      "cvm": "dsc"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_four_dsc",
     "expected": {
@@ -122,15 +269,168 @@
     }
   },
   {
+    "dataset": "lt_four",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    "id": "lt_four_strict",
+    "expected": {
+      "label_trustworthiness": 0.6666666666666666,
+      "label_continuity": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "lt_four",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    "id": "lt_four_author",
+    "expected": {
+      "label_trustworthiness": 0.5555555555555556,
+      "label_continuity": 0.6666666666666666
+    }
+  },
+  {
     "dataset": "lt_six",
     "params": {
-      "cvm": "strict"
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    "id": "lt_six_dsc",
+    "expected": {
+      "label_trustworthiness": 0.8666666666666667,
+      "label_continuity": 0.8666666666666667
+    }
+  },
+  {
+    "dataset": "lt_six",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
     },
     "id": "lt_six_strict",
     "expected": {
-      "label_trustworthiness": 0.7333333333333334,
-      "label_continuity": 0.7333333333333334
+      "label_trustworthiness": 0.7333333333333333,
+      "label_continuity": 0.7333333333333333
+    }
+  },
+  {
+    "dataset": "lt_six",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
     },
-    "profile": "reference_only"
+    "id": "lt_six_author",
+    "expected": {
+      "label_trustworthiness": 0.7333333333333333,
+      "label_continuity": 0.7333333333333333
+    }
+  },
+  {
+    "dataset": "lt_negative",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "accuracy"
+    },
+    "id": "lt_negative_dsc",
+    "expected": {
+      "label_trustworthiness": 0.3333333333333333,
+      "label_continuity": 1.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          -6
+        ],
+        [
+          -5
+        ],
+        [
+          -4
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ]
+      ],
+      "projection": [
+        [
+          -6
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          -2
+        ],
+        [
+          -1
+        ],
+        [
+          6
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "lt_negative",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "strict",
+      "dsc_scale": "accuracy"
+    },
+    "id": "lt_negative_strict",
+    "expected": {
+      "label_trustworthiness": 0.3333333333333333,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "lt_negative",
+    "params": {
+      "cvm": "dsc",
+      "tie_method": "first_label",
+      "dsc_scale": "author"
+    },
+    "id": "lt_negative_author",
+    "expected": {
+      "label_trustworthiness": -0.3333333333333333,
+      "label_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "lt_negative",
+    "params": {
+      "cvm": "ch_a"
+    },
+    "id": "lt_negative_ch_a",
+    "expected": {
+      "label_trustworthiness": 0.0743731028655008,
+      "label_continuity": 1
+    }
   }
 ]

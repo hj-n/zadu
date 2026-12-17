@@ -92,7 +92,7 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     elif definition.alias == "c_evm":
         choices.update(measure=module.EVMMeasure, clustering=module.ClusteringMethod)
     elif definition.alias == "l_tnc":
-        choices["cvm"] = module.CVMType
+        params = module.resolve_options(**params)
     for key, literal in choices.items():
         if not isinstance(params[key], str):
             raise TypeError(f"{key} must be a string")

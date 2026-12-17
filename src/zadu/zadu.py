@@ -815,11 +815,6 @@ class ZADU:
                 and params.get("random_state") is None
             ):
                 return "unseeded_snc"
-            if (
-                definition.id == "label_trustworthiness_and_continuity"
-                and str(params.get("cvm", "dsc")).lower() == "ch_btw"
-            ):
-                return "global_random_state"
             if definition.id == "clustering_and_external_validation_measure":
                 clustering = str(params.get("clustering", "kmeans")).lower()
                 clustering_args = params.get("clustering_args")

@@ -11,12 +11,7 @@ from .lean_common import PROJECT, recorded_cases, source_digest, verify_rank_met
 SPEC = read("metrics/label_trustworthiness_and_continuity.json")
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
-CASES = [
-    c
-    for c in read(SPEC["fixtures"])
-    if c["params"].get("cvm", "dsc") in {"dsc", "strict"}
-]
-RELEASED = [c for c in CASES if c.get("profile") != "reference_only"]
+CASES = [c for c in read(SPEC["fixtures"]) if c["params"].get("cvm", "dsc") == "dsc"]
 
 
 def inputs():
@@ -31,7 +26,8 @@ def inputs():
                 projection=d["projection"],
                 labels=[ids[a] for a in d["labels"]],
                 classes=len(ids),
-                strict=c["params"].get("cvm") == "strict",
+                strict=c["params"]["tie_method"] == "strict",
+                author=c["params"]["dsc_scale"] == "author",
             )
         )
     return cases
@@ -98,12 +94,16 @@ def exact_targets(answers):
             for key in ("original", "projection")
         )
         sizes, scores, lower = aggregate(x, y)
+        if c["author"]:
+            # The linear transform doubles each one-sided loss. The joint
+            # bound applies to the unscaled accuracy scores only.
+            scores = [2 * score - 1 for score in scores]
         if (
             a["id"] != c["id"]
             or a["pairs"] != comb(c["classes"], 2)
             or a["sizes"] != sizes
             or list(map(F, a["scores"])) != scores
-            or F(a["lower"]) != lower
+            or (a["lower"] is not None if c["author"] else F(a["lower"]) != lower)
         ):
             raise ValueError(f"Exact reference disagreement for {c['id']}")
         targets[c["id"]] = (
@@ -119,5 +119,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "l_tnc", "LTNC.Bounds", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "l_tnc", "LTNC.Bounds", SPEC, CASES, source_hash, inputs, exact_targets
     )
