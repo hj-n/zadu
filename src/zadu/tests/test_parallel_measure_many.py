@@ -96,7 +96,7 @@ def test_parallel_caches_share_frozen_original_values(monkeypatch):
         for key, value in runner._resource_cache._values.items()
         if key.space is Space.ORIGINAL
     )
-    assert original_value.flags.writeable is True
+    assert original_value.flags.writeable is False
     forks = []
     original_fork = ResourceCache.fork_original
 

@@ -261,7 +261,6 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     ] == [
         (ResourceKind.CONDENSED_PAIRS, Space.ORIGINAL, None),
         (ResourceKind.KNN, Space.ORIGINAL, 10),
-        (ResourceKind.STABLE_KNN, Space.ORIGINAL, 5),
         (ResourceKind.CONDENSED_PAIRS, Space.EMBEDDED, None),
         (ResourceKind.KNN, Space.EMBEDDED, 10),
         (ResourceKind.PAIR_STATISTICS, Space.PAIRED, None),
@@ -275,7 +274,7 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     expected_bytes = (
         2 * pair_count * 8
         + 2 * n * 10 * index_bytes
-        + 4 * n * 5 * index_bytes
+        + 3 * n * 5 * index_bytes
         + 2 * n * 5
         + n * 8
     )
@@ -405,14 +404,12 @@ def test_last_run_info_is_separate_json_compatible_metadata():
     assert rank_comparisons["details"]["algorithm"] == "blockwise_selected_ranks"
     assert orig_knn["reused"] is True
     assert orig_knn["built_in_run"] is False
-    assert orig_knn["consumers"] == ["local_continuity_meta_criteria"]
-    orig_stable_knn = next(
-        resource
-        for resource in info["resources"]
-        if resource["space"] == "orig" and resource["kind"] == "stable_knn"
-    )
-    assert orig_stable_knn["reused"] is True
-    assert orig_stable_knn["consumers"] == ["trustworthiness_continuity"]
+    assert orig_knn["consumers"] == [
+        "trustworthiness_continuity",
+        "local_continuity_meta_criteria",
+    ]
+    assert orig_knn["consumer_indices"] == [0, 1]
+    assert all(r["kind"] != "stable_knn" for r in info["resources"])
     assert emb_knn["built_in_run"] is True
     assert emb_knn["consumer_count"] == 2
     assert emb_knn["first_consumer"] == 1
@@ -449,9 +446,9 @@ def test_original_resources_are_reused_across_measure_calls(monkeypatch):
     for kind in (
         ResourceKind.CONDENSED_PAIRS,
         ResourceKind.KNN,
-        ResourceKind.STABLE_KNN,
     ):
         assert calls.count((Space.ORIGINAL, kind)) == 1
+    assert calls.count((Space.ORIGINAL, ResourceKind.STABLE_KNN)) == 0
     for kind in (ResourceKind.CONDENSED_PAIRS, ResourceKind.KNN):
         assert calls.count((Space.EMBEDDED, kind)) == 2
     assert calls.count((Space.EMBEDDED, ResourceKind.STABLE_KNN)) == 0

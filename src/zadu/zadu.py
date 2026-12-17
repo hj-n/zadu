@@ -708,13 +708,13 @@ class ZADU:
         """Finish paired resources and metrics after projection preparation."""
 
         run_started = perf_counter()
-        cache.prepare_paired(self.orig, emb_array)
 
         score_results = []
         local_results = []
         metric_timings = []
         for index, metric in enumerate(self._metrics):
             definition = metric.definition
+            cache.prepare_paired(self.orig, emb_array, index)
             exec_params = dict(metric.params)
             if "orig" in definition.inputs:
                 exec_params["orig"] = self.orig

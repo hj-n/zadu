@@ -414,14 +414,26 @@ class ResourceCache:
         self,
         orig: npt.NDArray,
         emb: npt.NDArray,
+        metric_index: int | None = None,
     ) -> None:
+        """Build each paired resource at its first consumer, before scoring."""
+
+        def needed(key: ResourceKey | None) -> bool:
+            return (
+                key is not None
+                and key not in self._records
+                and (
+                    metric_index is None or self.plan.consumers[key][0] == metric_index
+                )
+            )
+
         orig_distance_matrix = self.distance_matrix(Space.ORIGINAL)
         emb_distance_matrix = self.distance_matrix(Space.EMBEDDED)
         orig_condensed = self.condensed_pairs(Space.ORIGINAL)
         emb_condensed = self.condensed_pairs(Space.EMBEDDED)
         pair_plan = self.plan.pair_plan
         if pair_plan is not None:
-            if pair_plan.statistics_key is not None:
+            if needed(pair_plan.statistics_key):
                 start = perf_counter()
                 built = self.provider.build_pair_statistics(
                     pair_plan,
@@ -434,7 +446,7 @@ class ResourceCache:
                     geodesic=self.geodesic,
                 )
                 self._store(pair_plan.statistics_key, built, perf_counter() - start)
-            if pair_plan.ordered_statistics_key is not None:
+            if needed(pair_plan.ordered_statistics_key):
                 if (
                     pair_plan.order_key is None
                     and pair_plan.strategy is not PairStrategy.EXTERNAL
@@ -459,11 +471,14 @@ class ResourceCache:
                     built,
                     perf_counter() - start,
                 )
-            if pair_plan.strategy is PairStrategy.CONDENSED:
+            if pair_plan.strategy is PairStrategy.CONDENSED and all(
+                key is None or key in self._records
+                for key in (pair_plan.statistics_key, pair_plan.ordered_statistics_key)
+            ):
                 self._release(pair_plan.embedded_source_key)
 
         topographic_plan = self.plan.topographic_plan
-        if topographic_plan is not None:
+        if topographic_plan is not None and needed(topographic_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_topographic_product_statistics(
                 topographic_plan,
@@ -479,7 +494,7 @@ class ResourceCache:
             )
 
         rank_plan = self.plan.rank_comparison_plan
-        if rank_plan is not None:
+        if rank_plan is not None and needed(rank_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_rank_comparisons(
                 rank_plan,
@@ -492,7 +507,7 @@ class ResourceCache:
             self._store(rank_plan.statistics_key, built, perf_counter() - start)
 
         neighbor_plan = self.plan.neighbor_statistics_plan
-        if neighbor_plan is not None:
+        if neighbor_plan is not None and needed(neighbor_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_neighbor_statistics(
                 neighbor_plan,
@@ -561,6 +576,12 @@ class ResourceCache:
             self._release(key)
 
     def _store(self, key, built, elapsed: float) -> None:
+        if key.kind in {
+            ResourceKind.KNN,
+            ResourceKind.STABLE_KNN,
+            ResourceKind.NEIGHBOR_RANKING,
+        }:
+            _freeze_resource(built.value)
         self._values[key] = built.value
         self._records[key] = ResourceRecord(
             key=key,

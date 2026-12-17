@@ -61,6 +61,7 @@ class ResourceBinding:
 @dataclass(frozen=True, slots=True)
 class MetricPlan:
     metric_id: str
+    resolved: ResolvedMetric
     bindings: tuple[ResourceBinding, ...]
 
 
@@ -199,7 +200,7 @@ def build_execution_plan(
             )
             bindings.append(ResourceBinding(requirement, requests))
             all_requests.extend(requests)
-        metric_plans.append(MetricPlan(metric.definition.id, tuple(bindings)))
+        metric_plans.append(MetricPlan(metric.definition.id, metric, tuple(bindings)))
 
     maxima: dict[tuple[ResourceKind, Space], int] = {}
     requested_pairs = {(request.kind, request.space) for request in all_requests}
@@ -222,6 +223,22 @@ def build_execution_plan(
             pair = (ResourceKind.KNN, space)
             requested_pairs.add(pair)
             maxima[pair] = max(maxima.get(pair, -1), neighbor_statistics_k)
+
+    # NumPy implements both requests with the very same index ordering. Collapse
+    # widths before estimating memory as well as allocating the concrete keys.
+    # Other providers must first demonstrate equivalent semantics for both kinds.
+    shared_prefixes = set()
+    if backend == "numpy":
+        for space in (Space.ORIGINAL, Space.EMBEDDED):
+            ordinary = (ResourceKind.KNN, space)
+            stable = (ResourceKind.STABLE_KNN, space)
+            if (
+                ordinary in maxima
+                and stable in maxima
+                and (ResourceKind.NEIGHBOR_RANKING, space) not in maxima
+            ):
+                maxima[ordinary] = max(maxima[ordinary], maxima.pop(stable))
+                shared_prefixes.add(space)
 
     pair_count = n_samples * (n_samples - 1) // 2
     has_pair_statistics = (
@@ -359,6 +376,8 @@ def build_execution_plan(
             key = ResourceKey(ResourceKind.STABLE_KNN, space, stable_knn_k)
             resources.append(key)
             canonical_by_pair[stable_knn_pair] = key
+        elif space in shared_prefixes:
+            canonical_by_pair[stable_knn_pair] = canonical_by_pair[knn_pair]
 
     order_key = None
     if has_ordered_pair_statistics and pair_strategy is not PairStrategy.EXTERNAL:
