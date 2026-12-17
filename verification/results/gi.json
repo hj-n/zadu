@@ -1,7 +1,7 @@
 {
   "metric_id": "gap_index",
   "zadu": "0.5.4",
-  "revision": "56caa75677212c04b1d871687aa434ececc7f55f",
+  "revision": "04efcbff046ad64d62b68361a28238c4d44665af",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
