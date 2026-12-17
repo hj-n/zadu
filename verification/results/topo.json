@@ -1,7 +1,7 @@
 {
   "metric_id": "topographic_product",
   "zadu": "0.5.4",
-  "revision": "1e6483f4f7d36bbebb9ac04e7bc1293c02a62104",
+  "revision": "cdfd96486263454591795623d0f309246d18a373",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
