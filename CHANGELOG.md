@@ -4,6 +4,13 @@
 
 ### Computation
 
+- **SnC now uses ranks weighted k through 1, all sampled group pairs and
+  the theoretical maximum change by default.** Choose `mode="paper"` for
+  the observed scale or `mode="legacy"` for the historical scoring rules.
+  The first two modes return `NaN` for directions without comparisons and
+  unobserved points. Inspect `last_run_info["metrics"][i]["directions"]`
+  for comparison weights and local coverage. SnC requires `2 <= k < n`
+  and treats `"dbscan"` as an alias for the default `"hdbscan"`.
 - **DBSCAN under `c_evm` now excludes predicted noise by default.**
   Use `noise_policy="as_cluster"` for the 0.5.4 policy. Scoring requires
   two reference classes after filtering. Inspect the retained fraction

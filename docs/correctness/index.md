@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM and `c_evm` rows cover the development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm` and SnC rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -33,7 +33,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 50 | 1.11e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 46 | 1.11e-16 | 1e-12 |
-| [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
+| [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, fixed groups)` | 16 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 20 | 8.88e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 28 | 1.08e-16 | 1e-12 |
@@ -259,8 +259,9 @@ averages and weighted V-measure.
 Lean verifies the [two reference scales](../measures/steadiness-cohesiveness.md#how-the-scale-affects-the-score)
 for global scores. Run `python -m verification.lean_snc` to check the bound
 and evaluate the five-point example with both input orders and scales.
-The four API checks in the table separately cover the released 0.5.4
-calculation on sampled partitions. The proof excludes walk sampling,
+The 16 API checks separately replay sampled partitions under all three
+modes. They check which local values are missing and compare the remaining
+scores. The proof excludes walk sampling,
 cluster fitting and pointwise scores.
 
 ## Topographic Product

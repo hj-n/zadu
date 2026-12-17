@@ -68,5 +68,5 @@ The command builds the proofs, audits [dependencies](Audit.lean) and
 evaluates [both directions](Check.lean). Python independently sorts the
 neighbors and checks the [recorded fractions](evidence.json). The four
 fixed-group cases cover both scales and both input orders. Separate
-0.5.4 API checks replay the sampled partitions under the released policy.
+API checks replay the sampled partitions in all three modes.
 The proofs do not cover random walks, cluster fitting or local scores.

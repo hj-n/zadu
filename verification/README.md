@@ -150,8 +150,11 @@ theoretical scale and constructs a negative example with the observed
 pointwise scale. Run `python -m verification.lean_snc` to audit the
 [evidence](lean/SNC/evidence.json) and `python -m pytest -q verification/test_snc.py`
 to check the fixed groups, reversed inputs and positive-weight domain.
-Both normalizers belong to the reference calculation. The released
-API checks separately replay the partitions sampled at runtime.
+The 16 API checks replay sampled partitions in theoretical, paper and
+legacy modes through both entry points. They compare missing-value masks
+before checking finite local values. Run `python -m pytest -q
+src/zadu/tests/test_snc_modes.py` for coverage, empty directions and
+extreme distance offsets.
 
 ## Topographic Product proof
 

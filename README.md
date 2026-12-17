@@ -94,6 +94,12 @@ predicted noise from scoring by default. Check the retained fraction
 when comparing projections. Use `noise_policy="as_cluster"` for the
 0.5.4 noise policy.
 
+[Steadiness and Cohesiveness](docs/measures/steadiness-cohesiveness.md)
+uses all sampled group pairs and a theoretical bound by default in development.
+Use `mode="paper"` for the observed pointwise scale or `mode="legacy"`
+for the 0.5.4 scoring conventions. Check sampling coverage before comparing
+local scores. Unobserved rows in the first two modes receive `NaN`.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

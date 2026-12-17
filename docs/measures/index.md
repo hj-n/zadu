@@ -76,7 +76,7 @@ Local Procrustes requires `2 <= k < n`. It uses `tie_method="index"` and
 selects rows once in the original space for both patches.
 For Topographic Product, explicitly passing `k=None` selects all `n-1` neighbors.
 For Steadiness and Cohesiveness, omission and `k=None` both select
-`floor(sqrt(n))`.
+`floor(sqrt(n))`. Require `2 <= k < n`.
 
 ZADU returns MRRE as **one minus normalized rank error**, so larger values are
 better. The development default `normalization="theoretical"` uses the largest
@@ -106,11 +106,13 @@ density scale you want to compare, and keep it fixed across projections.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `iteration` | `150` | Number of sampled iterations |
+| `iteration` | `150` | Walks per direction |
 | `walk_num_ratio` | `0.3` | Walk count relative to the number of samples |
 | `alpha` | `0.1` | Positive offset in the similarity-to-distance conversion `1 / (similarity + alpha)` |
 | `k` | `None` | Uses `floor(sqrt(n))`; pass an integer to override |
-| `clustering_strategy` | `"dbscan"` | Cluster extraction strategy; also accepts `"kmeans"` and `"N-means"` for an integer N |
+| `mode` | `"theoretical"` | [Scale and comparison rules](steadiness-cohesiveness.md#definition). Also accepts `"paper"` and `"legacy"` |
+| `tie_method` | `"index"` | Break distance ties by row index |
+| `clustering_strategy` | `"hdbscan"` | `"dbscan"` aliases HDBSCAN here. Also accepts `"kmeans"` and `"N-means"` for a positive integer N |
 | `random_state` | `None` | Seed or NumPy generator |
 | `n_jobs` | `1` | Iteration workers; collection execution may reduce this to avoid nested ZADU workers |
 
