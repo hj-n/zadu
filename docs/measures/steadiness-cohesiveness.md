@@ -43,7 +43,7 @@ recorded incident losses. Their average need not equal the global score.
 | --- | --- | --- |
 | `iteration` | 150 | Walks per direction |
 | `walk_num_ratio` | 0.3 | Walk length relative to sample count |
-| `k` | automatic | Integer part of the square root of the row count |
+| `k` | `None` | Omitting this option or passing `None` selects the integer part of the square root of the row count |
 | `alpha` | 0.1 | Positive distance offset |
 | `clustering_strategy` | `dbscan` | HDBSCAN on precomputed distances, or use `kmeans` or a fixed count such as `3-means` |
 | `random_state` | `None` | Set an integer seed to repeat the sampling |

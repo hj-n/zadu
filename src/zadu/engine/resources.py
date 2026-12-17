@@ -315,6 +315,10 @@ def _freeze_resource(value: Any) -> None:
             _freeze_resource(item)
 
 
+class _PlannedPrefix(np.ndarray):
+    """Internal, read-only view sliced from the current plan's ordered table."""
+
+
 class ResourceCache:
     """Build canonical resources once and provide sliced metric arguments."""
 
@@ -630,7 +634,7 @@ class ResourceCache:
             return value
         if request.kind in {ResourceKind.KNN, ResourceKind.STABLE_KNN}:
             indices = value.indices if isinstance(value, NeighborRanking) else value
-            return indices[:, : request.k]
+            return indices[:, : request.k].view(_PlannedPrefix)
         if not isinstance(value, NeighborRanking):
             raise RuntimeError("A neighbor-ranking request resolved to invalid data")
         return NeighborRanking(value.indices[:, : request.k], value.ranking)

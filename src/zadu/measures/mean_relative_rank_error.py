@@ -59,7 +59,9 @@ def measure(
         orig_knn_indices, orig_ranking = knn.knn_with_ranking(orig, k)
         emb_knn_indices, emb_ranking = knn.knn_with_ranking(emb, k)
     else:
-        orig_knn_indices, orig_ranking, emb_knn_indices, emb_ranking = knn_ranking_info
+        orig_knn_indices, orig_ranking, emb_knn_indices, emb_ranking = (
+            knn.checked_ranking(knn_ranking_info, len(orig), k)
+        )
 
     if return_local:
         mrre_false, local_mrre_false = mrre_computation(

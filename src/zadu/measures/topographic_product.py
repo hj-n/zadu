@@ -50,13 +50,16 @@ def measure(
     emb_distance_matrix = np.asarray(emb_distance_matrix)
 
     # k nearest neighbors in original space and embedded space each
-    if knn_info is None:
+    if knn_info is None and distance_matrices is None:
+        orig_knn_indices = knn.knn(orig, k)
+        emb_knn_indices = knn.knn(emb, k)
+    elif knn_info is None:
         orig_knn_indices = knn.knn_from_distance_matrix(orig_distance_matrix, k)
         emb_knn_indices = knn.knn_from_distance_matrix(emb_distance_matrix, k)
     else:
-        orig_knn_indices, emb_knn_indices = knn_info
-    orig_knn_indices = np.asarray(orig_knn_indices)[:, :k]
-    emb_knn_indices = np.asarray(emb_knn_indices)[:, :k]
+        orig_knn_indices, emb_knn_indices = (
+            knn.checked_prefix(table, len(orig), k) for table in knn_info
+        )
 
     rows = np.arange(points_num)[:, None]
     distance_origin_to_emb_knn = orig_distance_matrix[rows, emb_knn_indices]

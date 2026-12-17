@@ -29,6 +29,7 @@ from zadu.engine.resources import (
     compact_index_dtype,
 )
 from zadu.kernels import PairAccumulator
+from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.measures.utils import knn
 from zadu.measures.utils import pairwise_dist as pdist
 from zadu.measures.utils.validation import validate_positive_real
@@ -168,18 +169,24 @@ class NumpyResourceProvider:
             assert key.k is not None
             if working_memory_bytes is None:
                 raise RuntimeError("Exact kNN requires a working-memory plan")
+            stats = RankStats()
             value, block_count, block_rows = self.stable_knn(
                 points,
                 key.k,
+                stats=stats,
                 working_memory_bytes=working_memory_bytes,
                 geodesic=geodesic,
                 distance_matrix=distance_matrix,
             )
             return BuiltResource(
                 value,
-                "scipy",
+                "numpy",
                 {
-                    "algorithm": "blockwise_stable_argpartition",
+                    "algorithm": (
+                        "geodesic_index" if geodesic else "filtered_squared_euclidean"
+                    ),
+                    "order": "index",
+                    **vars(stats),
                     "block_count": block_count,
                     "block_rows": block_rows,
                     "working_bytes": working_memory_bytes,
@@ -628,7 +635,7 @@ class NumpyResourceProvider:
         """Build exact cross-space ranks without retaining full inverse rankings."""
 
         n_samples = orig.shape[0]
-        bytes_per_sort_row = n_samples * 24
+        bytes_per_sort_row = n_samples * RANK_CELL_BYTES
         largest_membership_k = max(plan.membership_ks, default=0)
         bytes_per_row = max(1, bytes_per_sort_row, largest_membership_k**2)
         if plan.work_budget_bytes < bytes_per_row:
@@ -641,61 +648,31 @@ class NumpyResourceProvider:
         emb_indices = np.empty((n_samples, plan.k), dtype=index_dtype)
         orig_ranks_of_emb = np.empty((n_samples, plan.k), dtype=index_dtype)
         emb_ranks_of_orig = np.empty((n_samples, plan.k), dtype=index_dtype)
-        positions = np.arange(n_samples, dtype=np.intp)
-        block_count = 0
+        # Always rank Euclidean coordinates from their input values. A rounded
+        # matrix built for a different metric must not alter this ordering.
+        x_stats, y_stats = RankStats(), RankStats()
+        for i, row in enumerate(
+            rank_rows(emb, n_samples - 1, plan.block_rows, y_stats)
+        ):
+            emb_indices[i] = row.indices[: plan.k]
+            emb_ranks_of_orig[i] = row.inverse(n_samples)[orig_indices[i]]
 
-        for start in range(0, n_samples, plan.block_rows):
-            stop = min(start + plan.block_rows, n_samples)
-            local_rows = np.arange(stop - start)[:, None]
-            global_rows = np.arange(start, stop)
-
-            emb_distances = self._rank_distance_block(
-                emb,
-                emb_distance_matrix,
-                start,
-                stop,
-                geodesic=False,
-            )
-            emb_distances[np.arange(stop - start), global_rows] = -np.inf
-            emb_order = np.argsort(emb_distances, axis=1, kind="stable")
-            emb_indices[start:stop] = emb_order[:, 1 : plan.k + 1]
-            del emb_distances
-
-            inverse = np.empty_like(emb_order)
-            inverse[local_rows, emb_order] = positions
-            emb_ranks_of_orig[start:stop] = inverse[
-                local_rows, orig_indices[start:stop]
-            ]
-            del emb_order, inverse
-
-            orig_distances = self._rank_distance_block(
-                orig,
-                orig_distance_matrix,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            orig_distances[np.arange(stop - start), global_rows] = -np.inf
-            selected_targets = emb_indices[start:stop]
-            columns = positions[None, :]
-            for rank_column in range(plan.k):
-                target_indices = selected_targets[:, rank_column]
-                target_distances = orig_distances[
-                    np.arange(stop - start), target_indices
-                ][:, None]
-                selected_ranks = np.count_nonzero(
-                    orig_distances < target_distances,
-                    axis=1,
+        block_count = math.ceil(n_samples / plan.block_rows)
+        if plan.geodesic:
+            for start in range(0, n_samples, plan.block_rows):
+                stop = min(start + plan.block_rows, n_samples)
+                distances = self._rank_distance_block(
+                    orig, orig_distance_matrix, start, stop, geodesic=True
                 )
-                tied_before_target = columns < target_indices[:, None]
-                np.logical_and(
-                    orig_distances == target_distances,
-                    tied_before_target,
-                    out=tied_before_target,
-                )
-                selected_ranks += np.count_nonzero(tied_before_target, axis=1)
-                orig_ranks_of_emb[start:stop, rank_column] = selected_ranks
-            block_count += 1
+                for i, values in enumerate(distances, start):
+                    values[i] = -np.inf
+                    inverse = np.argsort(np.argsort(values, kind="stable"))
+                    orig_ranks_of_emb[i] = inverse[emb_indices[i]]
+        else:
+            for i, row in enumerate(
+                rank_rows(orig, n_samples - 1, plan.block_rows, x_stats)
+            ):
+                orig_ranks_of_emb[i] = row.inverse(n_samples)[emb_indices[i]]
 
         emb_in_orig = {}
         orig_in_emb = {}
@@ -732,22 +709,20 @@ class NumpyResourceProvider:
                 "working_bytes": plan.working_bytes,
                 "index_dtype": index_dtype.name,
                 "original_neighbor_source": "cached_stable_knn",
-                "original_rank_algorithm": "stable_distance_count",
-                "embedded_rank_algorithm": "stable_sort_inverse_scatter",
+                "original_rank_algorithm": "index_inverse_scatter",
+                "embedded_rank_algorithm": "index_inverse_scatter",
+                "orig_refinement": vars(x_stats),
+                "emb_refinement": vars(y_stats),
                 "original_distance_source": (
-                    "shared_distance_matrix"
-                    if orig_distance_matrix is not None
-                    else (
-                        "blockwise_geodesic"
-                        if plan.geodesic
-                        else "blockwise_scipy_cdist"
+                    (
+                        "shared_distance_matrix"
+                        if orig_distance_matrix is not None
+                        else "blockwise_geodesic"
                     )
+                    if plan.geodesic
+                    else "filtered_squared_euclidean"
                 ),
-                "embedded_distance_source": (
-                    "shared_distance_matrix"
-                    if emb_distance_matrix is not None
-                    else "blockwise_scipy_cdist"
-                ),
+                "embedded_distance_source": "filtered_squared_euclidean",
                 "fused_metrics": list(plan.metric_ids),
             },
         )
@@ -872,65 +847,29 @@ class NumpyResourceProvider:
         working_memory_bytes: int,
         geodesic: bool,
         distance_matrix: npt.NDArray | None = None,
+        stats: RankStats | None = None,
     ) -> tuple[npt.NDArray, int, int]:
         n_samples = points.shape[0]
-        bytes_per_row = n_samples * 32
+        bytes_per_row = n_samples * RANK_CELL_BYTES
         if working_memory_bytes < bytes_per_row:
             raise MemoryError("Stable kNN requires at least one distance row")
         block_rows = max(
             1,
             min(n_samples, working_memory_bytes // bytes_per_row),
         )
-        result = np.empty(
-            (n_samples, k),
-            dtype=compact_index_dtype(n_samples),
-        )
-        block_count = 0
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            if distance_matrix is not None:
-                distances = np.array(distance_matrix[start:stop], copy=True)
-            else:
-                distances = (
-                    cls.geodesic_distance_block(points[start:stop], points)
-                    if geodesic
-                    else cdist(points[start:stop], points)
+        if not geodesic:
+            result, _ = neighbors(points, k, block_rows=block_rows, stats=stats)
+        else:
+            result = np.empty((n_samples, k), dtype=compact_index_dtype(n_samples))
+            for start in range(0, n_samples, block_rows):
+                stop = min(start + block_rows, n_samples)
+                block = cls._rank_distance_block(
+                    points, distance_matrix, start, stop, geodesic=True
                 )
-            distances[np.arange(stop - start), np.arange(start, stop)] = -np.inf
-            candidates = np.argpartition(distances, k, axis=1)[:, : k + 1]
-            candidate_distances = np.take_along_axis(
-                distances,
-                candidates,
-                axis=1,
-            )
-            candidate_order = np.lexsort(
-                (candidates, candidate_distances),
-                axis=1,
-            )
-            candidates = np.take_along_axis(candidates, candidate_order, axis=1)
-            candidate_distances = np.take_along_axis(
-                candidate_distances,
-                candidate_order,
-                axis=1,
-            )
-            thresholds = candidate_distances[:, -1]
-            tie_counts = np.count_nonzero(
-                distances == thresholds[:, None],
-                axis=1,
-            )
-            for row in np.flatnonzero(tie_counts > 1):
-                below_threshold = candidates[
-                    row,
-                    candidate_distances[row] < thresholds[row],
-                ]
-                needed = k + 1 - below_threshold.size
-                stable_boundary = np.flatnonzero(distances[row] == thresholds[row])[
-                    :needed
-                ]
-                candidates[row] = np.concatenate((below_threshold, stable_boundary))
-            result[start:stop] = candidates[:, 1 : k + 1]
-            block_count += 1
-        return result, block_count, block_rows
+                for i, values in enumerate(block, start):
+                    values[i] = np.inf
+                    result[i] = np.argsort(values, kind="stable")[:k]
+        return result, math.ceil(n_samples / block_rows), block_rows
 
     @classmethod
     def selected_distances(

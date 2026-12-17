@@ -420,7 +420,7 @@ def test_topographic_product_and_procrustes_keep_degenerate_errors():
 
     constant_orig = np.zeros((4, 2))
     varied_emb = np.arange(8, dtype=float).reshape(4, 2)
-    indices = np.tile(np.asarray([1, 2]), (4, 1))
+    indices = knn_from_distance_matrix(cdist(constant_orig, constant_orig), 2)
     with pytest.raises(ValueError, match="zero variance"):
         procrustes.measure(
             constant_orig,

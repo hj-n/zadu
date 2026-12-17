@@ -202,8 +202,8 @@ def test_numpy_production_resource_matches_full_ranking_oracle_with_ties():
 
     _assert_same_comparisons(expected.comparisons, built.value)
     assert built.details["algorithm"] == "blockwise_selected_ranks"
-    assert built.details["original_distance_source"] == "blockwise_scipy_cdist"
-    assert built.details["embedded_distance_source"] == "blockwise_scipy_cdist"
+    assert built.details["original_distance_source"] == "filtered_squared_euclidean"
+    assert built.details["embedded_distance_source"] == "filtered_squared_euclidean"
 
 
 def test_selected_rank_retained_bytes_meet_production_gate():

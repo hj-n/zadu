@@ -455,16 +455,16 @@ def test_original_resources_are_reused_across_measure_calls(monkeypatch):
     assert rank_calls == [5, 5]
 
 
-def test_planner_records_exact_stable_scipy_knn_provider():
+def test_planner_records_exact_numpy_knn_provider():
     orig, emb, _ = _sample()
 
     knn_only = ZADU([{"id": "proc", "params": {"k": 5}}], orig)
     knn_only.measure(emb)
     assert {
         resource["provider"] for resource in knn_only.last_run_info["resources"]
-    } == {"scipy"}
+    } == {"numpy"}
     assert all(
-        resource["details"]["algorithm"] == "blockwise_stable_argpartition"
+        resource["details"]["algorithm"] == "filtered_squared_euclidean"
         and resource["details"]["dtype"] == "float64"
         and resource["details"]["stable_ties"] is True
         for resource in knn_only.last_run_info["resources"]
@@ -477,7 +477,7 @@ def test_planner_records_exact_stable_scipy_knn_provider():
         for resource in selected.last_run_info["resources"]
     }
     assert providers == {
-        ("stable_knn", "scipy"),
+        ("stable_knn", "numpy"),
         ("topographic_product_statistics", "numpy"),
     }
 

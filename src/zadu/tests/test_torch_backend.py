@@ -508,7 +508,7 @@ def test_torch_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device):
     expected = (
         NumpyResourceProvider()
         .build_rank_comparisons(
-            plan,
+            template,
             orig,
             emb,
             orig_knn=orig_knn,

@@ -72,6 +72,9 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
 `tnc`, `mrre`, `lcmc`, `nh`, `ca_tnc`, `nd`, `topo`, and `proc` default to
 `k=20`. Set an integer with `1 <= k < n`; T&C and class-aware T&C require
 `k < n / 2`. Thus their default `k=20` needs at least 41 samples.
+For Topographic Product, explicitly passing `k=None` selects all `n-1` neighbors.
+For Steadiness and Cohesiveness, omission and `k=None` both select
+`floor(sqrt(n))`.
 
 ZADU returns MRRE as **one minus normalized rank error**, so larger values are
 better. LCMC's upper bound is `1 - k / (n - 1)`, not 1. Topographic Product is
@@ -91,7 +94,7 @@ density scale you want to compare, and keep it fixed across projections.
 | `iteration` | `150` | Number of sampled iterations |
 | `walk_num_ratio` | `0.3` | Walk count relative to the number of samples |
 | `alpha` | `0.1` | Positive offset in the similarity-to-distance conversion `1 / (similarity + alpha)` |
-| `k` | omitted | Uses `floor(sqrt(n))`; pass an integer to override |
+| `k` | `None` | Uses `floor(sqrt(n))`; pass an integer to override |
 | `clustering_strategy` | `"dbscan"` | Cluster extraction strategy; also accepts `"kmeans"` and `"N-means"` for an integer N |
 | `random_state` | `None` | Seed or NumPy generator |
 | `n_jobs` | `1` | Iteration workers; collection execution may reduce this to avoid nested ZADU workers |

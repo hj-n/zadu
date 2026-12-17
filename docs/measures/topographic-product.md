@@ -4,7 +4,7 @@ Topographic Product compares the distances to the neighbors selected at each ran
 in the two spaces. It summarizes a succession of neighborhood sizes, from one up
 to the requested cutoff.
 
-`topographic_product` is a signed logarithmic score. Zero is the target. Positive and negative log terms can cancel, so inspect neighborhood scores as well. Choose `k=n-1` to include every rank.
+`topographic_product` is a signed logarithmic score. Zero is the target. Positive and negative log terms can cancel, so inspect neighborhood scores as well. Choose `k=None` or `k=n-1` to include every rank.
 
 ## Usage
 
@@ -23,7 +23,7 @@ specs = [{"id": "topo", "params": {"k": 10}}]
 scores = ZADU(specs, original).measure(projection)[0]
 ```
 
-Use an integer `1 <= k < n`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index.
+Use an integer `1 <= k < n` or `None`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index.
 
 ## Definition
 

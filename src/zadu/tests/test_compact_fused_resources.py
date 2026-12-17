@@ -199,7 +199,7 @@ def test_selected_rank_resource_respects_blockwise_memory_plan():
     k = 10
     specs = [{"id": "tnc", "params": {"k": k}}]
     baseline = ZADU(specs, orig)
-    bytes_per_row = len(orig) * 24
+    bytes_per_row = len(orig) * 64
     budget = baseline.estimated_cache_bytes + 2 * bytes_per_row
     runner = ZADU(
         specs,
@@ -281,7 +281,7 @@ def test_selected_rank_resource_uses_geodesic_original_space():
     )
     assert comparison["details"]["original_distance_source"] == ("blockwise_geodesic")
     assert comparison["details"]["embedded_distance_source"] == (
-        "blockwise_scipy_cdist"
+        "filtered_squared_euclidean"
     )
 
 

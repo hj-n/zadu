@@ -47,7 +47,19 @@ The top-level `backend` describes the selected provider. Each resource's
 
 ## Precision and performance
 
-Backends use stable index ordering for equal distances. `float32` can round
+For Euclidean neighbors, direct calls and the NumPy provider compare squared
+distances of the input coordinates. They refine uncertain comparisons with
+integer arithmetic before resolving exact ties by row index. A supplied
+distance matrix or spherical distance uses the computed distance values.
+The filter applies to neighbor ordering only. It does not change pairwise
+distance values used in other formulas.
+
+For NumPy neighbor resources, `details` records how many rows needed refinement
+and how many had a tie across the stored cutoff. When different requests share
+a table, the cutoff is the largest requested width.
+
+MLX and PyTorch use their native distance arithmetic and stable index ordering
+for equal distances. `float32` can round
 distinct distances to the same value, so it can change neighbor membership as
 well as the last digits of a score. Use `float64` where available when small
 distance differences matter.

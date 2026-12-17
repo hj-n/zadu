@@ -6,14 +6,15 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from inspect import signature
-from numbers import Integral
 from types import MappingProxyType
-from typing import Any
+from typing import Any, get_args
 
 from ..measures.utils.validation import (
+    positive_count,
     resolve_neighbor_k,
     resolve_triplets,
     validate_positive_real,
+    validate_snc_strategy,
 )
 from ..registry import METRIC_LOOKUP, MetricDefinition
 from .resources import ResourceRequirement
@@ -48,9 +49,10 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         names = ", ".join(sorted(map(str, unknown)))
         raise ValueError(f"Invalid parameter(s) {names} for measure {definition.id}")
 
-    # The standalone signature owns public defaults. A conditional resolver can
-    # select a subset before inserting defaults, e.g. a method-specific bandwidth.
-    parameters = signature(definition.load().measure).parameters
+    # Read defaults only from the selected standalone function. Keep the
+    # explicitly supplied keys for conditional validation and diagnostics.
+    module = definition.load()
+    parameters = signature(module.measure).parameters
     params = {
         key: supplied.get(key, p.default)
         for key, p in parameters.items()
@@ -61,22 +63,27 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     if "sigma" in params:
         params["sigma"] = validate_positive_real(params["sigma"], "sigma")
     if definition.alias == "snc":
+        validate_snc_strategy(params["clustering_strategy"])
         for key in ("iteration", "n_jobs"):
-            value = params[key]
-            if isinstance(value, bool) or not isinstance(value, Integral):
-                raise TypeError(f"{key} must be an integer")
-            if value < 1:
-                raise ValueError(f"{key} must be at least 1")
-            params[key] = int(value)
+            params[key] = positive_count(params[key], key)
         for key in ("walk_num_ratio", "alpha"):
             params[key] = validate_positive_real(params[key], key)
     if definition.alias == "cadi":
         params["n_triplets"] = resolve_triplets(n_samples, params["n_triplets"])
-    for key in ("measure", "clustering", "cvm"):
-        if key in params:
-            if not isinstance(params[key], str):
-                raise TypeError(f"{key} must be a string")
-            params[key] = params[key].lower()
+    # Use each public Literal as the source for supported option values.
+    choices = {}
+    if definition.alias == "ivm":
+        choices["measure"] = module.IVMMeasure
+    elif definition.alias == "c_evm":
+        choices.update(measure=module.EVMMeasure, clustering=module.ClusteringMethod)
+    elif definition.alias == "l_tnc":
+        choices["cvm"] = module.CVMType
+    for key, literal in choices.items():
+        if not isinstance(params[key], str):
+            raise TypeError(f"{key} must be a string")
+        params[key] = params[key].lower()
+        if params[key] not in get_args(literal):
+            raise ValueError(f"Invalid {key} for {definition.id}: {params[key]!r}")
     effective = MappingProxyType(params)
     return ResolvedMetric(
         definition, effective, frozenset(supplied), definition.requirements(effective)

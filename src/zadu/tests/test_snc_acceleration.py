@@ -70,7 +70,7 @@ def test_precomputed_knn_skips_euclidean_distances_and_keeps_snn_sparse(monkeypa
     def unexpected_distance(*args, **kwargs):
         raise AssertionError("Euclidean distances should not be constructed")
 
-    monkeypatch.setattr(snc_cpu, "pairwise_distance_matrix", unexpected_distance)
+    monkeypatch.setattr(snc_cpu, "knn", unexpected_distance)
     obj = SNCCPU(orig, emb, iteration=2, k=10, random_state=0)
     obj.fit(knn_info=info)
 
@@ -131,7 +131,7 @@ def test_zadu_plans_default_sqrt_knn_and_injects_it_without_distances(monkeypatc
     def unexpected_distance(*args, **kwargs):
         raise AssertionError("planned kNN should bypass SNC Euclidean distances")
 
-    monkeypatch.setattr(snc_cpu, "pairwise_distance_matrix", unexpected_distance)
+    monkeypatch.setattr(snc_cpu, "knn", unexpected_distance)
     score = runner.measure(emb)[0]
 
     knn_resources = runner._execution_plan.resources

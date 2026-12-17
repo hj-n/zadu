@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Computation
+
+- Resolve metric defaults before resource planning. Explicit `k=None` selects
+  automatic neighborhoods for SnC and all ranks for Topographic Product.
+- Share compatible NumPy neighbor tables, build paired resources on demand,
+  and report effective parameters and consumer indices.
+- Refine ambiguous Euclidean neighbor comparisons on the original input
+  coordinates in direct calls and the NumPy provider. Order equal distances
+  by row index, including in SnC. Validate precomputed neighbor prefixes.
+
 ### Documentation
 
 - Prove how a Delaunay diagonal change can move Gap Index from zero to

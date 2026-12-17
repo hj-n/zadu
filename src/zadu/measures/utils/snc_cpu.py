@@ -8,10 +8,14 @@ import numpy as np
 import numpy.typing as npt
 from scipy.sparse import csr_matrix
 from sklearn.cluster import KMeans
-from sklearn.neighbors import NearestNeighbors
 
-from .pairwise_dist import pairwise_distance_matrix
-from .validation import resolve_neighbor_k, validate_positive_real
+from .knn import checked_prefix, knn
+from .validation import (
+    positive_count,
+    resolve_neighbor_k,
+    validate_positive_real,
+    validate_snc_strategy,
+)
 
 
 class SNCCPU:
@@ -34,8 +38,8 @@ class SNCCPU:
         n_jobs: int = 1,
         working_memory_bytes: int | None = None,
     ) -> None:
-        self.raw = np.asarray(raw, dtype=np.float64)
-        self.emb = np.asarray(emb, dtype=np.float64)
+        self.raw = np.asarray(raw)
+        self.emb = np.asarray(emb)
 
         if self.raw.shape[0] != self.emb.shape[0]:
             raise ValueError("raw and emb must have the same number of rows")
@@ -43,34 +47,11 @@ class SNCCPU:
             raise ValueError("At least 2 points are required for SNC")
 
         self.n = self.raw.shape[0]
-        if isinstance(iteration, bool) or not isinstance(iteration, (int, np.integer)):
-            raise TypeError("iteration must be an integer")
-        if iteration < 1:
-            raise ValueError("iteration must be at least 1")
+        iteration = positive_count(iteration, "iteration")
+        n_jobs = positive_count(n_jobs, "n_jobs")
+        validate_snc_strategy(cluster_strategy)
         walk_num_ratio = validate_positive_real(walk_num_ratio, "walk_num_ratio")
         alpha = validate_positive_real(alpha, "alpha")
-        if not isinstance(cluster_strategy, str):
-            raise TypeError("cluster_strategy must be a string")
-        if cluster_strategy not in {
-            "dbscan",
-            "kmeans",
-        } and not cluster_strategy.endswith("-means"):
-            raise ValueError(f"Unsupported clustering_strategy: {cluster_strategy}")
-
-        if k is not None and (
-            isinstance(k, bool) or not isinstance(k, (int, np.integer))
-        ):
-            raise TypeError("k must be an integer or None")
-        if cluster_strategy.endswith("-means"):
-            prefix = cluster_strategy.removesuffix("-means")
-            if not prefix.isdigit() or int(prefix) < 1:
-                raise ValueError(
-                    "Custom KMeans strategies must use a positive '<k>-means' prefix"
-                )
-        if isinstance(n_jobs, bool) or not isinstance(n_jobs, (int, np.integer)):
-            raise TypeError("n_jobs must be an integer")
-        if n_jobs < 1:
-            raise ValueError("n_jobs must be at least 1")
         if working_memory_bytes is not None:
             if isinstance(working_memory_bytes, bool) or not isinstance(
                 working_memory_bytes, (int, np.integer)
@@ -123,33 +104,17 @@ class SNCCPU:
         self.record = record_vis_info
 
         if knn_info is None:
-            raw_dist_matrix = pairwise_distance_matrix(self.raw)
-            emb_dist_matrix = pairwise_distance_matrix(self.emb)
-            self.raw_knn = self._knn_info(raw_dist_matrix, self.k)
-            self.emb_knn = self._knn_info(emb_dist_matrix, self.k)
+            self.raw_knn = knn(self.raw, self.k)
+            self.emb_knn = knn(self.emb, self.k)
         else:
             if not isinstance(knn_info, tuple) or len(knn_info) != 2:
                 raise TypeError("knn_info must be a (raw_knn, emb_knn) tuple")
-            raw_knn, emb_knn = (np.asarray(item) for item in knn_info)
-            expected = (self.n, self.k)
-            if (
-                raw_knn.ndim != 2
-                or raw_knn.shape[0] != self.n
-                or raw_knn.shape[1] < self.k
-            ):
-                raise ValueError(
-                    f"raw knn_info must have shape (n, >=k), expected {expected}"
-                )
-            if (
-                emb_knn.ndim != 2
-                or emb_knn.shape[0] != self.n
-                or emb_knn.shape[1] < self.k
-            ):
-                raise ValueError(
-                    f"emb knn_info must have shape (n, >=k), expected {expected}"
-                )
-            self.raw_knn = raw_knn[:, : self.k]
-            self.emb_knn = emb_knn[:, : self.k]
+            self.raw_knn = checked_prefix(
+                knn_info[0], self.n, self.k, name="raw knn_info"
+            )
+            self.emb_knn = checked_prefix(
+                knn_info[1], self.n, self.k, name="emb knn_info"
+            )
 
         if self.working_memory_bytes is not None:
             required = self.estimate_graph_bytes(
@@ -224,12 +189,6 @@ class SNCCPU:
         local_stead = 1 - false_val
         local_cohev = 1 - missing_val
         return local_stead, local_cohev
-
-    @staticmethod
-    def _knn_info(dist_matrix: npt.NDArray, k: int) -> npt.NDArray:
-        nbrs = NearestNeighbors(n_neighbors=k, metric="precomputed")
-        nbrs.fit(dist_matrix)
-        return nbrs.kneighbors(return_distance=False)
 
     @staticmethod
     def _weighted_snn(knn_info: npt.NDArray, k: int) -> csr_matrix:
@@ -361,7 +320,7 @@ class SNCCPU:
                 n_init="auto",
                 random_state=random_state,
             )
-            clusterer.fit(data[indices])
+            clusterer.fit(np.asarray(data[indices], dtype=np.float64))
             return clusterer.labels_
 
         if self.cluster_strategy.endswith("-means"):
@@ -371,7 +330,7 @@ class SNCCPU:
                 n_init="auto",
                 random_state=random_state,
             )
-            clusterer.fit(data[indices])
+            clusterer.fit(np.asarray(data[indices], dtype=np.float64))
             return clusterer.labels_
 
         raise ValueError(f"Unsupported clustering_strategy: {self.cluster_strategy}")

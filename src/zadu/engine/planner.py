@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from zadu.kernels.ranking import RANK_CELL_BYTES
+
 from .resources import (
     PairStrategy,
     ResourceKey,
@@ -710,6 +712,12 @@ def build_execution_plan(
                 bytes_per_row = (
                     n_samples * resource_dtype_bytes * MLX_PAIRWISE_WORK_ARRAYS
                 )
+            elif (
+                geodesic
+                and key.space is Space.ORIGINAL
+                and key.kind in {ResourceKind.KNN, ResourceKind.STABLE_KNN}
+            ):
+                bytes_per_row = n_samples * RANK_CELL_BYTES
             elif backend == "mlx" and key.kind in {
                 ResourceKind.KNN,
                 ResourceKind.STABLE_KNN,
@@ -777,7 +785,11 @@ def build_execution_plan(
             or key in resource_working_bytes
         ):
             continue
-        bytes_per_row = n_samples * KNN_WORK_BYTES_PER_CELL
+        bytes_per_row = n_samples * (
+            RANK_CELL_BYTES
+            if backend == "numpy" or geodesic
+            else KNN_WORK_BYTES_PER_CELL
+        )
         block_rows = max(
             1,
             min(n_samples, available_work_bytes // bytes_per_row),
@@ -829,7 +841,11 @@ def build_execution_plan(
     if rank_comparison_statistics_key is not None:
         assert rank_original_knn_key is not None
         largest_membership_k = max(rank_membership_ks, default=0)
-        sort_bytes_per_row = n_samples * SELECTED_RANK_WORK_BYTES_PER_CELL
+        sort_bytes_per_row = n_samples * (
+            RANK_CELL_BYTES
+            if backend == "numpy" or geodesic
+            else SELECTED_RANK_WORK_BYTES_PER_CELL
+        )
         membership_bytes_per_row = (
             largest_membership_k**2 * RANK_WORK_BYTES_PER_COMPARISON
         )

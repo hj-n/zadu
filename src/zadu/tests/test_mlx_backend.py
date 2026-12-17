@@ -564,7 +564,7 @@ def test_mlx_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device, dtype
     expected = (
         NumpyResourceProvider()
         .build_rank_comparisons(
-            plan,
+            template,
             orig,
             emb,
             orig_knn=orig_knn,

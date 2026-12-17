@@ -36,7 +36,8 @@ def measure(
     if knn_info is None:
         emb_knn_indices = knn.knn(emb, k)
     else:
-        emb_knn_indices = knn_info[1] if isinstance(knn_info, tuple) else knn_info
+        table = knn_info[1] if isinstance(knn_info, tuple) else knn_info
+        emb_knn_indices = knn.checked_prefix(table, len(emb), k, points=emb)
 
     neighbor_labels = label[emb_knn_indices]
     nh_list = np.sum(neighbor_labels == label[:, None], axis=1) / k

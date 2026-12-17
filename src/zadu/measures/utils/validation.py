@@ -145,3 +145,25 @@ def resolve_triplets(n_samples: int, count: int) -> int:
     if count < 0:
         raise ValueError("n_triplets must be zero or greater")
     return int(count) or n_samples * 10
+
+
+def positive_count(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, Integral):
+        raise TypeError(f"{name} must be an integer")
+    if value < 1:
+        raise ValueError(f"{name} must be at least 1")
+    return int(value)
+
+
+def validate_snc_strategy(strategy: str) -> str:
+    if not isinstance(strategy, str):
+        raise TypeError("cluster_strategy must be a string")
+    if strategy.endswith("-means"):
+        prefix = strategy.removesuffix("-means")
+        if not prefix.isdecimal() or int(prefix) < 1:
+            raise ValueError(
+                "Custom KMeans strategies must use a positive '<k>-means' prefix"
+            )
+    elif strategy not in {"dbscan", "kmeans"}:
+        raise ValueError(f"Unsupported clustering_strategy: {strategy}")
+    return strategy

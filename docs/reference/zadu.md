@@ -32,6 +32,21 @@ An `EmbeddingResult` has `index`, `result`, and `run_info` attributes.
 evaluation begins. For a stream it is finalized on exhaustion or explicit
 closure; [stream diagnostics](../guides/many-projections.md) are aggregate-only.
 
+## Checking a planned calculation
+
+For a single projection, inspect `runner.last_run_info["metrics"]`. Each item
+records the request index, the supplied parameter names, and the effective
+metric arguments. Two requests for the same measure have distinct indices.
+The report represents generators, callables and arrays by their type names.
+A resource lists the indices of its consumers under `consumer_indices`.
+
+NumPy shares compatible neighbor tables across requests. Each measure
+receives only its requested prefix. An explicitly supplied neighborhood must
+exclude the query row and contain distinct in-range integer row IDs. Neighborhood
+Hit also checks the table against the Euclidean order of the projection.
+Explicit rank matrices must agree with their neighbor IDs and rank each query
+row at zero.
+
 ## Exceptions
 
 - Invalid shapes, values, parameters, or labels raise `ValueError` or `TypeError`.
