@@ -235,7 +235,7 @@ def check(alias, case, path, tol, *, exact=None):
         record["normalization"] = case["params"]["normalization"]
     if alias == "nd":
         record["graph_mode"] = case["params"]["graph_mode"]
-    if alias in {"ca_tnc", "mrre", "lcmc", "nh", "nd", "proc"}:
+    if alias in {"ca_tnc", "mrre", "lcmc", "nh", "nd", "proc", "dsc"}:
         record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)
@@ -250,11 +250,6 @@ def check_design(alias, case, tol, *, exact=None):
         from .lean_dtm import recorded_targets, score_error
 
         score_error(target["distance_to_measure"], recorded_targets()[case["id"]], tol)
-    elif alias == "dsc":
-        from .lean_common import implementation_error
-        from .lean_dsc import recorded_targets
-
-        implementation_error(target, {}, recorded_targets()[case["id"]], tol)
     elif (alias == "proc" and "side" in case) or (alias == "cadi" and "line" in case):
         from .lean_common import implementation_error
 

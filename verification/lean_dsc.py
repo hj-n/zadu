@@ -10,7 +10,6 @@ SPEC = read("metrics/distance_consistency.json")
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
 CASES = read(SPEC["fixtures"])
-RELEASED = [c for c in CASES if c.get("profile") != "reference_only"]
 
 
 def source_hash():
@@ -36,7 +35,7 @@ def inputs():
                 projection=d["projection"],
                 labels=[ids[a] for a in d["labels"]],
                 classes=len(ids),
-                strict=case["params"].get("strict", False),
+                strict=case["params"]["tie_method"] == "strict",
             )
         )
     return cases
@@ -87,5 +86,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "dsc", "DSC.Witness", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "dsc", "DSC.Witness", SPEC, CASES, source_hash, inputs, exact_targets
     )

@@ -16,7 +16,8 @@ def calculate(alias, data, params, *, events=(), seed=0):
     if alias == "ivm":
         return classes.internal(y, labels, **params)
     if alias == "dsc":
-        return {"distance_consistency": classes.dsc(y, labels, **params)}, {}
+        strict = params["tie_method"] == "strict"
+        return {"distance_consistency": classes.dsc(y, labels, strict=strict)}, {}
     if alias == "l_tnc":
         return classes.label_scores(x, y, labels, seed, **params)
     if alias == "cadi":

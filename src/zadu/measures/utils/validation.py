@@ -119,6 +119,13 @@ def validate_index_tie_method(tie_method: str, metric: str) -> None:
         raise ValueError(f'{metric} requires tie_method="index"')
 
 
+def validate_dsc_tie_method(tie_method: str) -> None:
+    if not isinstance(tie_method, str):
+        raise TypeError("tie_method must be a string")
+    if tie_method not in ("strict", "first_label"):
+        raise ValueError('DSC requires tie_method="strict" or "first_label"')
+
+
 def validate_nd_options(graph_mode: str, tie_method: str) -> None:
     validate_index_tie_method(tie_method, "ND")
     if not isinstance(graph_mode, str):

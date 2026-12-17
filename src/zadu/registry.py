@@ -168,7 +168,13 @@ METRICS = (
         params=("sigma",),
         resources=(DENSITIES,),
     ),
-    _metric("distance_consistency", "dsc", inputs=("emb",), label=True),
+    _metric(
+        "distance_consistency",
+        "dsc",
+        inputs=("emb",),
+        label=True,
+        params=("tie_method",),
+    ),
     _metric("pearson_r", "pr", resources=(PAIR_STATISTICS,)),
     _metric("spearman_rho", "srho", resources=(ORDERED_PAIR_STATISTICS,)),
     _metric(

@@ -11,7 +11,7 @@
   ],
   "interpretation": {
     "purpose": "Distance Consistency asks whether the closest class centroid in the projection belongs to the observation’s own class.",
-    "definition": "For each label c, compute the arithmetic mean μ<sub>c</sub> of all projected rows bearing that label. Assign each projected observation yᵢ to the class minimizing ‖yᵢ − μ<sub>c</sub>‖₂. In 0.5.4 equal minima go to the first label in sorted order.\n\nDivide the count of assignments matching the supplied labels by the number of observations. Each row participates in its own centroid, including a singleton. This is an in-sample measure of centroid separation. Curved or multimodal classes can have nearby centers even when their members occupy distinct regions.",
+    "definition": "For each label c, compute the arithmetic mean μ<sub>c</sub> of all projected rows bearing that label. A row succeeds when its own mean is strictly closer than every rival mean. With first_label, the smallest sorted label among the nearest centers wins a tie.\n\nDivide the number of successes by the number of rows. Each row participates in its own centroid, including a singleton. This is an in-sample measure of centroid separation.",
     "interpretation": "distance_consistency is the fraction of correct nearest-centroid assignments. It ranges from 0 to 1, with 1 best. At least two classes are required. Large classes have more influence because every row has equal weight."
   },
   "outputs": {
@@ -29,7 +29,7 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "Strict nearest-centroid comparison by default. The first_label convention selects the smallest sorted label."
     }
@@ -41,7 +41,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Exact rational targets allow for rounding in the final floating-point division on these small integer layouts.",
-    "reference": "Lean and Python compare exact centroids, successful row IDs, all-class DSC and every pair score on integer inputs. Both released paths use the first sorted label on ties.",
+    "reference": "Lean and Python compare exact centroids, successful row IDs, all-class DSC and every pair score on integer inputs. Both NumPy entry points check strict and first_label on each layout.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

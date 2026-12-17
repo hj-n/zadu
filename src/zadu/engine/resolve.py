@@ -13,6 +13,7 @@ from ..measures.utils.validation import (
     positive_count,
     resolve_neighbor_k,
     resolve_triplets,
+    validate_dsc_tie_method,
     validate_index_tie_method,
     validate_mrre_options,
     validate_nd_options,
@@ -68,6 +69,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         validate_tnc_tie_method(params["tie_method"])
     if definition.alias in {"lcmc", "nh", "proc"}:
         validate_index_tie_method(params["tie_method"], definition.alias.upper())
+    if definition.alias == "dsc":
+        validate_dsc_tie_method(params["tie_method"])
     if definition.alias == "nd":
         validate_nd_options(params["graph_mode"], params["tie_method"])
     if definition.alias == "mrre":
