@@ -202,11 +202,14 @@ The partition count is recorded per case. Sampler and clustering correctness
 are outside this comparison. Targets can depend on the installed dependencies.
 
 **Reference only** cases exercise selected mathematical choices for the
-2.0 design. They never enter either public API or the comparison counts.
+2.0 design. They are excluded from API counts while they remain reference only.
 Each specification describes the broader design scope. Only the case IDs in
 `reference_only` were evaluated. Formal proof status is tracked separately.
 
-For example, the T&C reference checks `k = n / 2` and `k = n - 2`.
+T&C retains the original fixture profile names to preserve the evidence
+digest. Its four former `reference_only` inputs now run on both APIs
+with `tie_method="expected"`. The six `released` inputs use `"index"`.
+The T&C reference checks `k = n / 2` and `k = n - 2`.
 At most `min(k, n - 1 - k)` neighbors can be replaced. The largest possible
 row penalty sums that many largest rank excesses. The expected tie rule
 enumerates shared priorities of the other rows in both spaces for each

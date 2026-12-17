@@ -33,7 +33,9 @@ hardware test jobs cover CPU, MLX, and MPS; no real-CUDA parity result is record
 ## What runs on the selected device
 
 MLX and PyTorch implement Euclidean distances, stable neighbor selection, full
-rankings, and selected-rank calculations used by T&C and MRRE. Unsupported
+rankings, and selected-rank calculations for index-based T&C and MRRE.
+Default T&C uses NumPy on the CPU to count shared tie priorities. The
+`expected_tnc` resource reports this fallback in `last_run_info`. Unsupported
 resources, including geodesic distances and external pair ordering, use NumPy.
 Selecting a GPU therefore does not move every part of every measure to it.
 

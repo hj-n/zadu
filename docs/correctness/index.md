@@ -1,7 +1,7 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The table covers
+sources and identifies the implementation under review. The T&C row covers the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -17,7 +17,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 
 | Measure | Sources | Formal proof | Checks passed | Max absolute error | Tolerance |
 | --- | --- | --- | ---: | ---: | ---: |
-| [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 12 | 1.04e-16 | 1e-14 |
+| [`tnc`](../measures/trustworthiness-continuity.md) | reviewed | `proved (P1–P6)` | 20 | 1.04e-16 | 1e-14 |
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
@@ -47,7 +47,7 @@ The largest absolute error for a Gap Index regional deformation was `1.97e-12` (
 ## What the checks cover
 
 - **Neighborhoods.** The reference orders small sets of rows by distance
-  and row index. It checks both directions of paired measures separately.
+  and row index. T&C also checks shared uniform priorities. It checks both directions of paired measures separately.
 - **Clustering.** External validation uses fixtures with known partitions.
   For Steadiness and Cohesiveness, the reference observes the sampled rows
   and cluster assignments and recomputes the scores from the coordinates.
@@ -82,12 +82,12 @@ definition for `1 ≤ k ≤ n − 2`. The proof covers both normalization regime
 | P5. Rank invariance | Preserving the distance comparisons, including ties, preserves both scores. |
 | P6. Tie handling | Shared uniform priorities give permutation-invariant global scores, preserve identical spaces and agree with row ID priority without ties. |
 
-The 0.5.4 comparison uses row ID priority and `2k < n`. Six inputs cover
-a change of nearest neighbor, reversing the spaces, preservation, two
-neighbors, a cutoff tie and coincident rows. Four further inputs exercise
-the 2.0 reference only. Lean and a separate Python calculation agree exactly
-on all global and pointwise fractions. The table above measures the error
-of the returned binary64 values against those fractions.
+The current T&C check uses six inputs with `tie_method="index"` and four
+with `tie_method="expected"`. They cover cutoff ties, coincident rows,
+the two directions and both denominator regimes. Lean and a separate
+Python calculation agree exactly on all global and pointwise fractions.
+The table reports errors of the returned binary64 values against those
+fractions.
 
 Run `python -m verification.lean_tnc` with elan installed to repeat the proofs
 and comparisons. See `verification/lean/README.md` in the checkout for the

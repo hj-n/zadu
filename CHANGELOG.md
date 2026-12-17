@@ -4,6 +4,10 @@
 
 ### Computation
 
+- Ordinary T&C now defaults to `tie_method="expected"` and supports
+  `1 <= k <= n - 2`. Choose `tie_method="index"` to keep row ID priority
+  or pass precomputed index ranks. The class-aware measure is unchanged.
+
 - Resolve metric defaults before resource planning. Explicit `k=None` selects
   automatic neighborhoods for SnC and all ranks for Topographic Product.
 - Share compatible NumPy neighbor tables, build paired resources on demand,

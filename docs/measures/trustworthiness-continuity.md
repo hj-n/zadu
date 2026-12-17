@@ -10,18 +10,17 @@ measure both effects at the same neighborhood size.
 | `continuity` | Can I still find the original neighbors? | An original neighbor ranked far away in the projection. |
 
 Both scores range from **0 to 1**. A score of 1 in both directions means
-that every row kept its set of `k` nearest neighbors. Distances and the order
+that each row kept its `k` nearest neighbors under every priority order in use. Distances and the order
 within each set can still change.
 
 ## Choosing a neighborhood
 
-- `k` is the number of neighbors per row. In ZADU 0.5.4, use an integer
-  with `1 <= k < n / 2`. The default `k=20` requires at least 41 rows.
+- Use an integer `1 <= k <= n - 2`. The default `k=20` needs at least 22 rows.
+  At `k=n-1` every other row belongs to both sets and the divisor would be zero.
 - Use matching row order and finite two-dimensional arrays. The number of
   features can differ between the arrays. Distances are Euclidean by default.
 - Each row excludes itself. Other rows with the same coordinates remain
-  eligible. Equal computed distances are ordered by ascending row index.
-  Keep row order fixed when comparing projections with ties.
+  eligible. Set `tie_method` to choose how equal distances are handled.
 - Compare projections at the same `k`. To study several scales, evaluate
   each projection at each chosen `k` and report the neighborhood sizes.
 
@@ -38,6 +37,25 @@ Set `return_local=True` on the runner to get
 [`local_trustworthiness` and `local_continuity`](../guides/local-scores.md).
 Each array has shape `(n,)` in row order. Its mean gives the global score.
 
+## Ties
+
+The default `tie_method="expected"` averages the penalty over uniformly
+ordered candidates at each anchor. Both spaces use **the same priority**
+to resolve ties before selecting neighbors. This ZADU convention gives
+identical inputs a perfect score even when all observations coincide.
+The implementation counts possible orders deterministically. It does not
+sample permutations or assign average ranks before choosing neighbors.
+
+Use `{"id": "tnc", "params": {"k": 10, "tie_method": "index"}}` for the
+row-index policy used by 0.5.4. Smaller row IDs win ties. Reordering rows
+can change the result. Without ties, both policies agree. The NumPy
+implementation refines ambiguous distance comparisons using the input
+coordinates, so rounded near-ties can differ from older versions.
+
+The direct function accepts the same `tie_method` keyword. Precomputed
+`knn_ranking_info` and `rank_comparisons` require `"index"` because they
+do not record complete distance ties.
+
 ## Definition
 
 For an anchor *i*, rank the other *n* − 1 rows in each space, starting at
@@ -46,16 +64,22 @@ of row *j* and *r*<sub>Y</sub>(*i*, *j*) for its projected rank.
 
 Let *U*<sub>i</sub> be the rows in the projected top *k* only and
 *V*<sub>i</sub> the rows in the original top *k* only.
-For the supported range of *k*, the largest row penalty is
-*b* = *k*(2*n* − 3*k* − 1) / 2. It is the sum of the excess ranks of
-the *k* farthest rows.
+At most min(*k*, *n* − 1 − *k*) neighbors can change. Sum that many
+largest rank excesses to obtain the maximum penalty per row.
+
+| Neighborhood | Maximum penalty *b* |
+| --- | --- |
+| 2*k* < *n* | *k*(2*n* − 3*k* − 1) / 2 |
+| 2*k* ≥ *n* | (*n* − *k*)(*n* − *k* − 1) / 2 |
+
+For each priority order, compute the two row scores.
 
 | Row score | Formula |
 | --- | --- |
 | Trustworthiness | T<sub>i</sub> = 1 − (1 / b) ∑<sub>j ∈ U<sub>i</sub></sub> (r<sub>X</sub>(i, j) − k) |
 | Continuity | C<sub>i</sub> = 1 − (1 / b) ∑<sub>j ∈ V<sub>i</sub></sub> (r<sub>Y</sub>(i, j) − k) |
 
-Average each column of row scores over all *n* anchors.
+Average over the chosen tie policy, then over all *n* anchors.
 Swapping the spaces exchanges the scores when their distance orders travel
 with them.
 
@@ -63,11 +87,8 @@ with them.
 
 The [verification status](../correctness/index.md#trustworthiness-and-continuity)
 lists six properties proved in Lean and the numerical checks for both
-global scores and both pointwise arrays. The proofs include the extended
-neighborhood domain and the shared tie policy of the 2.0 design.
-The current API uses the smaller domain and row ID priority described above.
-The [direct function](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/trustworthiness_continuity.py#L11)
-and the standard runner are checked separately.
+global scores and both pointwise arrays. The direct function and runner
+are checked separately against exact rational values for both tie policies.
 
 ## References
 
@@ -82,3 +103,6 @@ and the standard runner are checked separately.
 - Jarkko Venna and Samuel Kaski (2006).
   [Local multidimensional scaling](https://doi.org/10.1016/j.neunet.2006.05.014).
   *Neural Networks* 19(6–7), pp. 889–899.
+- Jarkko Venna (2007).
+  [Dimensionality Reduction for Visual Exploration of Similarity Structures](https://aaltodoc.aalto.fi/handle/123456789/2875).
+  Section 3.3, pp. 40–41, equations (20)–(22) give both normalization regimes.

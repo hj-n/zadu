@@ -83,7 +83,7 @@ Short aliases such as `"tnc"` and full IDs such as
   projection with exactly two columns.
 - Labels have shape `(n,)` in the same row order. Use numeric labels or strings
   of a consistent, comparable type.
-- Choose `1 <= k < n`; T&C and class-aware T&C additionally require `k < n / 2`.
+- Choose `1 <= k < n`. T&C requires `k <= n - 2` and class-aware T&C requires `k < n / 2`.
 - ZADU does not standardize features or fit projections. Apply any intended
   preprocessing before constructing the runner, and record it with the scores.
 

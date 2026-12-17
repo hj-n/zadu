@@ -1,7 +1,7 @@
 {
   "metric_id": "trustworthiness_continuity",
   "zadu": "0.5.4",
-  "revision": "fbead5091fc9d12f536f5671ade87e4a32ec92ee",
+  "revision": "8099f9bb30569737e95aef69568ac81bbd242cdd",
   "python": "3.12.13",
   "numpy": "2.5.5",
   "review": {
@@ -21,16 +21,12 @@
       "large inputs"
     ]
   },
-  "reference_only": [
-    "shared_priorities",
-    "expected_cutoff",
-    "half",
-    "largest_neighborhood"
-  ],
+  "reference_only": [],
   "comparisons": [
     {
       "case": "direction",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "1/4",
         "1/2"
@@ -44,6 +40,7 @@
     {
       "case": "direction",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "1/4",
         "1/2"
@@ -57,6 +54,7 @@
     {
       "case": "reverse",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "1/2",
         "1/4"
@@ -70,6 +68,7 @@
     {
       "case": "reverse",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "1/2",
         "1/4"
@@ -83,6 +82,7 @@
     {
       "case": "same_order",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "1",
         "1"
@@ -96,6 +96,7 @@
     {
       "case": "same_order",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "1",
         "1"
@@ -109,6 +110,7 @@
     {
       "case": "two_neighbors",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "1/3",
         "8/15"
@@ -122,6 +124,7 @@
     {
       "case": "two_neighbors",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "1/3",
         "8/15"
@@ -135,6 +138,7 @@
     {
       "case": "tied_cutoff",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "3/4",
         "5/8"
@@ -148,6 +152,7 @@
     {
       "case": "tied_cutoff",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "3/4",
         "5/8"
@@ -161,6 +166,7 @@
     {
       "case": "coincident_rows",
       "path": "direct",
+      "tie_method": "index",
       "expected": [
         "5/8",
         "1/2"
@@ -174,6 +180,7 @@
     {
       "case": "coincident_rows",
       "path": "runner",
+      "tie_method": "index",
       "expected": [
         "5/8",
         "1/2"
@@ -181,6 +188,118 @@
       "scores": {
         "trustworthiness": 0.625,
         "continuity": 0.5
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "shared_priorities",
+      "path": "direct",
+      "tie_method": "expected",
+      "expected": [
+        "1",
+        "1"
+      ],
+      "scores": {
+        "trustworthiness": 1.0,
+        "continuity": 1.0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "shared_priorities",
+      "path": "runner",
+      "tie_method": "expected",
+      "expected": [
+        "1",
+        "1"
+      ],
+      "scores": {
+        "trustworthiness": 1.0,
+        "continuity": 1.0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "expected_cutoff",
+      "path": "direct",
+      "tie_method": "expected",
+      "expected": [
+        "5/6",
+        "23/30"
+      ],
+      "scores": {
+        "trustworthiness": 0.8333333333333334,
+        "continuity": 0.7666666666666667
+      },
+      "max_abs_error": 7.401486830834377e-17
+    },
+    {
+      "case": "expected_cutoff",
+      "path": "runner",
+      "tie_method": "expected",
+      "expected": [
+        "5/6",
+        "23/30"
+      ],
+      "scores": {
+        "trustworthiness": 0.8333333333333334,
+        "continuity": 0.7666666666666667
+      },
+      "max_abs_error": 7.401486830834377e-17
+    },
+    {
+      "case": "half",
+      "path": "direct",
+      "tie_method": "expected",
+      "expected": [
+        "0",
+        "0"
+      ],
+      "scores": {
+        "trustworthiness": 0.0,
+        "continuity": 0.0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "half",
+      "path": "runner",
+      "tie_method": "expected",
+      "expected": [
+        "0",
+        "0"
+      ],
+      "scores": {
+        "trustworthiness": 0.0,
+        "continuity": 0.0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "largest_neighborhood",
+      "path": "direct",
+      "tie_method": "expected",
+      "expected": [
+        "0",
+        "0"
+      ],
+      "scores": {
+        "trustworthiness": 0.0,
+        "continuity": 0.0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "largest_neighborhood",
+      "path": "runner",
+      "tie_method": "expected",
+      "expected": [
+        "0",
+        "0"
+      ],
+      "scores": {
+        "trustworthiness": 0.0,
+        "continuity": 0.0
       },
       "max_abs_error": 0.0
     }

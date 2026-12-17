@@ -2,8 +2,8 @@
 
 Lean checks six properties of the exact T&C score. The [evidence](evidence.json)
 records the theorem names, axiom dependencies and rational outputs. The
-[Python report](../results/tnc.json) covers the released NumPy implementation
-on six inputs. It does not assert that every Python execution meets the specification.
+[Python report](../results/tnc.json) covers the development NumPy implementation
+on ten inputs. It does not assert that every Python execution meets the specification.
 
 ## What was proved
 
@@ -41,7 +41,7 @@ claim across all anchors in a single Euclidean layout.
 [Order.lean](TNC/Order.lean) defines the position of a candidate by counting
 earlier candidates in lexicographic order on (distance, priority). In 0.5.4
 the priority is the row ID and the public API requires `2k < n`.
-The 2.0 reference uses the larger domain above and averages scores over
+The development default uses the larger domain above and averages scores over
 uniform priorities. It uses the same priority order for both spaces before
 selecting neighbors. This coupling is a ZADU design choice.
 
@@ -72,10 +72,10 @@ squared distances and evaluates the same functions used in the proofs.
 
 The [adapter](../lean_tnc.py) checks every rational value against independent
 Python fractions and the global scores against the fixed targets. The
-released cases also run through both ZADU entry points. The comparison
+ten cases also run through both ZADU entry points. The comparison
 converts binary64 results to exact fractions before taking the absolute
-error. The threshold is `1e-14` with zero relative tolerance. Four additional
-cases exercise the 2.0 definition only.
+error. The threshold is `1e-14` with zero relative tolerance. Four cases use shared priorities
+and six use row ID priority.
 
 The audit permits `propext`, `Classical.choice` and `Quot.sound`.
 The proofs establish the properties of the Lean definitions. Interpreting
