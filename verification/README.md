@@ -221,3 +221,11 @@ The [CADI project](lean/CADI/README.md) proves the exact extrema of the
 full pair mean at fixed target class size. Run `python -m verification.lean_cadi`
 to audit [the evidence](lean/CADI/evidence.json) and replay eight line
 examples. Only the two single-pair examples enter the sampled API checks.
+
+## Gap Index proofs
+
+The [Gap Index project](lean/GI/README.md) proves the effect of a
+strictly determined diagonal change and a sharp upper bound in terms
+of the smallest projected area share. Run `python -m verification.lean_gi`
+to rebuild the proofs and compare the [exact results](lean/GI/evidence.json)
+with both public entry points.

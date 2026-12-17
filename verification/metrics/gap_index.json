@@ -51,6 +51,44 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/GI",
+    "evidence": "lean/GI/evidence.json",
+    "domain": "P1 uses four planar rows and strict in-circle predicates. P2 uses normalized nonnegative original shares and strictly positive projected shares on any nonempty finite face set.",
+    "scope": "An arbitrarily small one-coordinate change can move the score from zero to any r in [0,1). The unfloored formula is 2 TV / (1 + TV). Every nonnegative denominator floor preserves the upper bound from the minimum projected share. The range and sharpness examples cover floors up to 1/2, including 0 and 1e-6.",
+    "theorems": {
+      "P1": [
+        "GI.kite_turns",
+        "GI.kite_tests",
+        "GI.unique",
+        "GI.convex",
+        "GI.choose_ac",
+        "GI.choose_bd",
+        "GI.movement",
+        "GI.valid",
+        "GI.total_pos",
+        "GI.horizontal",
+        "GI.vertical",
+        "GI.same",
+        "GI.reversed",
+        "GI.parameter",
+        "GI.realize",
+        "GI.jump"
+      ],
+      "P2": [
+        "GI.cancel",
+        "GI.attenuate",
+        "GI.weight_sum",
+        "GI.tv_nonneg",
+        "GI.identity",
+        "GI.floor_bound",
+        "GI.tv_bound",
+        "GI.bounds",
+        "GI.exact_range",
+        "GI.sharp_bound"
+      ]
+    }
   }
 }

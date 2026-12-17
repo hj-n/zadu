@@ -60,3 +60,6 @@ name = "Stress"
 
 [[lean_lib]]
 name = "CADI"
+
+[[lean_lib]]
+name = "GI"

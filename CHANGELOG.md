@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove how a Delaunay diagonal change can move Gap Index from zero to
+  any score below one. Give the sharp bound from the minimum area share.
 - Prove the sharp CADI bound for a fixed anchor and a full target class.
   Show how the maximum depends on class size and when sampling can exceed it.
 - Prove sharp sample-size bounds for three Stress scores. Show how one

@@ -4,7 +4,7 @@ Gap Index quantifies how strongly empty triangular regions in a 2D projection
 are deformed relative to the corresponding regions in the original space.
 Triangle areas are normalized to sum to 1 separately in each space. A score of
 0 means those relative areas match; a uniform enlargement alone does not
-increase the score. The score ranges from 0 to 1.
+increase the score. With positive projected triangle areas, the exact score is at least 0 and strictly below 1.
 
 The metric was introduced by **Jaume Ros, Alessio Arleo, and Fernando
 Paulovich** in
@@ -68,6 +68,47 @@ Use distinct projected coordinates in general position. Coincident points
 may be omitted from the triangulation. Four points on one empty circle
 can admit more than one diagonal.
 
+## Sensitivity to the diagonal
+
+Moving one point can change the Delaunay diagonal and the triangles
+used for both sets of areas. For any target score r in [0, 1), four
+rows suffice to move the score from 0 to r with an arbitrarily small
+change to one projected coordinate. The original stays fixed for that
+target. Both projections have unique diagonals.
+
+For example, set c = 96,200,001 and divide every coordinate below by c.
+Move only point C between the two projections.
+
+| Row | Original | First projection | Second projection |
+| --- | --- | --- | --- |
+| A | (0, 0) | (0, 0) | (0, 0) |
+| B | (c − 100000, c) | (100000, 3100000) | (100000, 3100000) |
+| C | (c, 0) | (c − 2, 0) | (c, 0) |
+| D | (c − 100000, −c) | (100000, −3100000) | (100000, −3100000) |
+
+The displacement is about 2.08 × 10⁻⁸. The first projection selects AC
+and gives two equal shares in each space. The second selects BD and
+reverses the large and small shares. GI rises from 0 to about 0.998959.
+When comparing nearly identical projections, check whether their
+triangle IDs changed. Near a tie, finite precision can also affect the
+selected diagonal.
+
+## Range and area shares
+
+Let V = Σ |q − p| / 2 be the total variation distance between the
+matched area distributions. With the paper denominator, GI equals
+2V / (1 + V). The denominator floor in 0.5.4 can reduce this value.
+
+For either rule, let a be the smallest projected area share. If a > 0
+and the original total area is positive, the sharp bound is
+
+    0 ≤ GI ≤ 2(1 − a) / (2 − a) < 1.
+
+For example, if every projected triangle covers at least a quarter of
+the area, GI cannot exceed 6/7. This bound is attained with two faces
+whose original shares are (1, 0) and projected shares are (1/4, 3/4).
+Across all valid layouts, the exact scores fill [0, 1).
+
 ## Regional details
 
 Use the direct `compute()` function to obtain the triangulation and its
@@ -94,6 +135,11 @@ one. The global score combines their absolute magnitudes with area weights.
 regional arrays as well; `return_local=True` on the runner does not expose them.
 
 ## Verification
+
+Run `python -m verification.lean_gi` to audit the diagonal change and
+range proofs and replay the integer-coordinate examples. The proofs
+use exact arithmetic. The checks below cover selected floating-point
+inputs.
 
 The [verification results](../correctness/index.md#measures) include
 independent empty-circle tests and area calculations using determinants.

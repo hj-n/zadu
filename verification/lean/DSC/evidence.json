@@ -1,7 +1,7 @@
 {
   "metric_id": "distance_consistency",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "6e88b0ed1d51211b271ad46a9073b0b4005441128c6179ac1765112a97be3787",
+  "source_sha256": "d8dd4134de35d076c33aa43e7dd3a1044600b5acfb2ca108cc0ab547d91cc608",
   "theorems": {
     "P1": [
       "DSC.margin_sum",

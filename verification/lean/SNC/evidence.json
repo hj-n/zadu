@@ -1,7 +1,7 @@
 {
   "metric_id": "steadiness_cohesiveness",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "3f591e3be7e428bd3cf689be1f1e98817038ba0e0b0edd839204d93742556ac0",
+  "source_sha256": "52ee9df2f1ee8f7bfa297d4358303d3e760a8dbaac0472e222f6775127f64e40",
   "theorems": {
     "P1": [
       "SNC.scale_eq",

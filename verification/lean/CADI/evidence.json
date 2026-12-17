@@ -1,7 +1,7 @@
 {
   "metric_id": "class_angular_distortion_index",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "8ae31095f534cf8d17435416d612eba1208d43525cbbe856d28274fbc499a21d",
+  "source_sha256": "f9dae600db85cbcb3217bdd1af8859ca2300981fc90ab60990c1064fcfa1907b",
   "theorems": {
     "P1": [
       "CADI.round_signs",
