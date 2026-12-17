@@ -88,7 +88,13 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         for key in ("walk_num_ratio", "alpha"):
             params[key] = validate_positive_real(params[key], key)
     if definition.alias == "cadi":
-        params["n_triplets"] = resolve_triplets(n_samples, params["n_triplets"])
+        params["n_triplets"] = resolve_triplets(
+            n_samples,
+            params["n_triplets"],
+            params["sampling"],
+            params["scale"],
+            params["random_seed"],
+        )
     if definition.alias in {"ivm", "l_tnc", "c_evm"}:
         params = module.resolve_options(**params)
     effective = MappingProxyType(params)

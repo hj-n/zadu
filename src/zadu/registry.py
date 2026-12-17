@@ -245,7 +245,7 @@ METRICS = (
     _metric(
         "class_angular_distortion_index",
         "cadi",
-        params=("n_triplets", "random_seed"),
+        params=("n_triplets", "random_seed", "sampling", "scale"),
         label=True,
     ),
     _metric("gap_index", "gi", params=("metric",), workspace="gap"),

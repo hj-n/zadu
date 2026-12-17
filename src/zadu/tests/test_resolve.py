@@ -27,7 +27,7 @@ def test_effective_defaults_follow_direct_function(metric):
     if metric.alias == "snc":
         expected["k"] = 12
     if metric.alias == "cadi":
-        expected["n_triplets"] = 1500
+        expected["n_triplets"] = 6000
     for name in (metric.alias, metric.id, MEASURE(metric.id)):
         request = resolve_metric({"id": name}, 150)
         assert request.params == expected

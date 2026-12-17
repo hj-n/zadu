@@ -176,12 +176,26 @@ def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
     return validate_neighbor_k(n_samples, k)
 
 
-def resolve_triplets(n_samples: int, count: int) -> int:
+def resolve_triplets(n_samples, count, sampling, scale, random_seed) -> int:
+    if not isinstance(sampling, str) or not isinstance(scale, str):
+        raise TypeError("CADI sampling and scale must be strings")
+    if sampling not in ("uniform_triplets", "exact", "legacy"):
+        raise ValueError("CADI sampling must be uniform_triplets, exact or legacy")
+    if scale not in ("unit", "paper"):
+        raise ValueError("CADI scale must be unit or paper")
+    if sampling == "legacy" and scale != "unit":
+        raise ValueError("CADI legacy sampling requires the unit scale")
     if isinstance(count, bool) or not isinstance(count, Integral):
         raise TypeError("n_triplets must be an integer")
     if count < 0:
         raise ValueError("n_triplets must be zero or greater")
-    return int(count) or n_samples * 10
+    if sampling == "exact":
+        if count or random_seed is not None:
+            raise ValueError("CADI exact requires n_triplets=0 and random_seed=None")
+        return 0
+    if count > np.iinfo(np.int64).max:
+        raise ValueError("n_triplets exceeds int64")
+    return int(count) or n_samples * (10 if sampling == "legacy" else 40)
 
 
 def positive_count(value: int, name: str) -> int:

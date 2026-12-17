@@ -174,7 +174,9 @@ def label_scores(x, y, labels, cvm="dsc", tie_method="strict", dsc_scale="accura
     }, {}
 
 
-def angular(x, y, labels, random_seed=0, n_triplets=0, exact=False):
+def angular(
+    x, y, labels, random_seed=0, n_triplets=0, sampling="uniform_triplets", scale="unit"
+):
     """Use the cosine law on edge lengths. For an exact population, visit every eligible triple."""
 
     def cosine(points, i, j, last):
@@ -182,13 +184,13 @@ def angular(x, y, labels, random_seed=0, n_triplets=0, exact=False):
             dist(points[u], points[v]) for u, v in [(i, j), (i, last), (j, last)]
         )
         if not a * b:
-            return 1.0 if exact else 0.0
+            return 0.0 if sampling == "legacy" else 1.0
         return min(1.0, max(-1.0, (a * a + b * b - c * c) / (2 * a * b)))
 
     def loss(i, j, last):
         return (cosine(x, i, j, last) - cosine(y, i, j, last)) ** 2 / 4
 
-    if exact:
+    if sampling == "exact":
         result = mean(
             loss(i, j, last)
             for i, a in enumerate(labels)
@@ -204,12 +206,28 @@ def angular(x, y, labels, random_seed=0, n_triplets=0, exact=False):
             return pool[rng.integers(len(pool))]
 
         values = []
-        for _ in range(n_triplets or 10 * len(x)):
-            other = choose(eligible)
-            anchor = choose(choose([g for g in pools if g != other]))
-            j, last = choose(other), choose(other)
-            while j == last:
-                last = choose(other)
+        # Replicate each endpoint class once per eligible triple. This
+        # deliberately simple construction is only used for tiny fixtures.
+        tickets = [
+            group
+            for group in eligible
+            for _ in range((len(x) - len(group)) * comb(len(group), 2))
+        ]
+        legacy = sampling == "legacy"
+        for _ in range(n_triplets or (10 if legacy else 40) * len(x)):
+            other = choose(eligible if legacy else tickets)
+            remaining = [g for g in pools if g != other]
+            if legacy:
+                anchor = choose(choose(remaining))
+                j, last = choose(other), choose(other)
+                while j == last:
+                    last = choose(other)
+            else:
+                anchor = choose([i for pool in remaining for i in pool])
+                j = choose(other)
+                last = choose([i for i in other if i != j])
             values.append(loss(anchor, j, last))
         result = mean(values)
-    return {"class_angular_distortion_index": result}, {}
+    return {
+        "class_angular_distortion_index": result * (4 if scale == "paper" else 1)
+    }, {}

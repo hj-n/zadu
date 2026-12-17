@@ -20,7 +20,7 @@ def test_sharp(m):
         data = line(m, split)
         for key in ("original", "projection"):
             assert len({x for (x,) in data[key]}) == m + 1
-        score, _ = calculate("cadi", data, {"exact": True})
+        score, _ = calculate("cadi", data, {"sampling": "exact"})
         assert score[KEY] == float(expected)
 
 
@@ -30,7 +30,7 @@ def test_two_dimensions_of_input_can_differ(m):
     for d, e in [(7, 2), (2, 3), (3, 1)]:
         x, y = (rng.normal(size=(m + 1, k)) for k in (d, e))
         data = dict(original=x, projection=y, labels=[0] + [1] * m)
-        score, _ = calculate("cadi", data, {"exact": True})
+        score, _ = calculate("cadi", data, {"sampling": "exact"})
 
         def cosines(z):
             v = z[1:] - z[0]

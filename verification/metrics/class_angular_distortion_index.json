@@ -11,8 +11,8 @@
   ],
   "interpretation": {
     "purpose": "CADI asks how the apparent angular spread of one class changes when viewed from a point in another class.",
-    "definition": "Choose an anchor x in one class and two distinct observations y and z in a second class. Compute the cosine of the angle between y − x and z − x separately in the two spaces. If either ray has zero length, 0.5.4 uses a cosine of zero.\n\nA sampled triple contributes (cos θ<sub>X</sub> − cos θ<sub>Y</sub>)² / 4. Average over the sampled triples. Division by four places the largest possible squared change on a unit scale.\n\n### Sampling\n\nSelect the endpoint class uniformly among classes with at least two rows. Select the anchor class uniformly from the remaining classes. Sample one anchor and two different endpoints uniformly within those classes. This needs at least two classes and at least three observations.\n\nn_triplets=0 uses ten times the sample count. A positive integer fixes the draw count. Set random_seed to repeat a draw sequence. Check several seeds when differences are small.",
-    "interpretation": "class_angular_distortion_index lies in [0, 1]. Lower is better. A translation, rotation or uniform change of scale preserves angles. Distance changes along the same rays may be invisible to this score."
+    "definition": "Use one anchor outside the class of two distinct endpoints. Average the squared change of the cosine at the anchor over eligible triples, dividing by four for the unit scale. Uniform sampling draws 40n triples by default. Exact mode averages the full population. A zero ray means angle zero and cosine one. Legacy mode samples endpoint classes and then anchor classes uniformly, uses 10n draws by default, assigns cosine zero to zero rays and returns only the unit scale.",
+    "interpretation": "Lower is better. The unit scale lies in [0, 1] and the paper scale in [0, 4]. A finite sample can exceed the sharp full-class bound."
   },
   "outputs": {
     "global_keys": [
@@ -29,9 +29,9 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "Use uniform eligible triples with exact enumeration for small layouts. The unit scale is one quarter of raw squared cosine loss. Use 40n draws for sampling and angle zero for undefined rays."
+      "scope": "Uniform triplets, exact population means and legacy sampling. Both unit and paper scales are checked for the first two modes."
     }
   },
   "fixtures": "fixtures/cadi.json",
@@ -41,7 +41,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The verifier reconstructs seeded draws with a separate class sampler and uses the cosine law on edge lengths. A three-point layout fixes the angle regardless of the order of the endpoints.",
+    "reference": "A separate sampler uses lists of eligible classes repeated by triple count. For exact mode, enumerate unordered pairs for each outside anchor. Compute cosines from edge lengths. Eight line layouts also have exact rational targets checked with Lean.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

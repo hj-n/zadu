@@ -35,6 +35,8 @@ for case in read("fixtures/gi.json"):
 for case in read("fixtures/cadi.json"):
     if "line" in case:
         DATA[case["dataset"]] = line(**case["line"])
+    if "coordinates" in case:
+        DATA[case["dataset"]] = case["coordinates"]
 for case in read("fixtures/stress.json"):
     if "spike" in case:
         DATA[case["dataset"]] = spike(**case["spike"])
@@ -247,6 +249,10 @@ def check(alias, case, path, tol, *, exact=None):
         "local_keys": sorted(local),
         "max_abs_error": error,
     }
+    if alias == "cadi":
+        record.update(case["params"])
+        record.setdefault("sampling", "uniform_triplets")
+        record.setdefault("scale", "unit")
     if alias in {"l_tnc", "ivm"}:
         record.update(case["params"])
         if record.get("measure") == "davies_bouldin":
