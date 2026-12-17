@@ -46,7 +46,8 @@ neighborhood and a distance tie at the cutoff.
 The [NH project](lean/NH/README.md) proves four properties including
 the expected score under uniform permutations of the labels. Run
 `python -m verification.lean_nh` to audit the proofs and compare the
-[exact scores](lean/NH/evidence.json) with both Python entry points.
+[exact scores](lean/NH/evidence.json) with both Python entry points
+under `tie_method="index"`.
 
 ## Neighbor Dissimilarity proofs
 

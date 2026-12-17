@@ -53,7 +53,8 @@ the full-neighborhood score. The [tests](../../test_nh.py) also enumerate all
 ten distinct placements of a singleton class for all nine valid k values.
 
 The [numerical report](../../results/nh.json) covers 17 inputs through
-both the direct function and NumPy runner, including every pointwise score.
+both the direct function and NumPy runner with `tie_method="index"`,
+including every pointwise score.
 Separate tests exercise all 16 binary labelings of four layouts at all
 three neighborhood sizes and change the original coordinates in the runner.
 The mathematical proofs do not cover NumPy rounding or caller-supplied

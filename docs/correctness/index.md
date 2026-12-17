@@ -1,8 +1,8 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The T&C, CA-T&C, MRRE and
-LCMC rows cover the development implementation. Other rows cover
+sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
+LCMC and NH rows cover the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -137,6 +137,8 @@ explains how class sizes constrain the score. Lean proves the bounds, the
 conditions for scores of zero and one, the expectation under uniform
 label permutations, and invariance to class renaming, changes in the original
 coordinates and rank changes that preserve neighborhood membership.
+Both development entry points use `tie_method="index"` and check 17
+inputs, including single-class data and a tie at the cutoff.
 
 Run `python -m verification.lean_nh` to check the proofs and both Python
 entry points. See `verification/lean/NH/README.md` for the permutation

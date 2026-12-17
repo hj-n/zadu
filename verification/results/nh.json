@@ -1,7 +1,7 @@
 {
   "metric_id": "neighborhood_hit",
   "zadu": "0.5.4",
-  "revision": "56afa959059f7055666cebaba500277910bbed36",
+  "revision": "dedb5675d537d0b72271df8e28cbad11f8f7ef40",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -41,7 +41,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "permuted_1",
@@ -55,7 +56,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -69,7 +71,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -83,7 +86,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -97,7 +101,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -111,7 +116,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.1102230246251566e-17
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -125,7 +131,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.625929269271485e-18
+      "max_abs_error": 4.625929269271485e-18,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -139,7 +146,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.625929269271485e-18
+      "max_abs_error": 4.625929269271485e-18,
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -153,7 +161,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "permuted_5",
@@ -167,7 +176,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_single_1",
@@ -181,7 +191,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_single_1",
@@ -195,7 +206,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_unique_1",
@@ -209,7 +221,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_unique_1",
@@ -223,7 +236,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_pure_1",
@@ -237,7 +251,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_pure_1",
@@ -251,7 +266,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_mixed_1",
@@ -265,7 +281,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_mixed_1",
@@ -279,7 +296,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_1",
@@ -293,7 +311,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_1",
@@ -307,7 +326,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_2",
@@ -321,7 +341,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_2",
@@ -335,7 +356,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_3",
@@ -349,7 +371,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.850371707708594e-17
+      "max_abs_error": 1.850371707708594e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_partial_3",
@@ -363,7 +386,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.850371707708594e-17
+      "max_abs_error": 1.850371707708594e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_tie_abc_1",
@@ -377,7 +401,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_tie_abc_1",
@@ -391,7 +416,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 3.700743415417188e-17
+      "max_abs_error": 3.700743415417188e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_tie_acb_1",
@@ -405,7 +431,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.850371707708594e-17
+      "max_abs_error": 1.850371707708594e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_tie_acb_1",
@@ -419,7 +446,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 1.850371707708594e-17
+      "max_abs_error": 1.850371707708594e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_1",
@@ -433,7 +461,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_1",
@@ -447,7 +476,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 2.2204460492503132e-17
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_5",
@@ -461,7 +491,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_5",
@@ -475,7 +506,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.4408920985006264e-17
+      "max_abs_error": 4.4408920985006264e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_9",
@@ -489,7 +521,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.9343245538895844e-17
+      "max_abs_error": 4.9343245538895844e-17,
+      "tie_method": "index"
     },
     {
       "case": "nh_imbalance_9",
@@ -503,7 +536,8 @@
       "local_keys": [
         "local_neighborhood_hit"
       ],
-      "max_abs_error": 4.9343245538895844e-17
+      "max_abs_error": 4.9343245538895844e-17,
+      "tie_method": "index"
     }
   ],
   "max_abs_error": 4.9343245538895844e-17

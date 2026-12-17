@@ -58,7 +58,7 @@ Results follow the order of `specs`. T&C reports `trustworthiness` and
 1 is best. Keep sample rows aligned between `original` and `projection`.
 In the development version, T&C and class-aware T&C average over shared tie priorities by
 default. Set `tie_method="index"` for the 0.5.4 row ID policy.
-MRRE and LCMC always use `tie_method="index"`. MRRE defaults to `normalization="theoretical"`
+MRRE, LCMC and NH always use `tie_method="index"`. MRRE defaults to `normalization="theoretical"`
 for scores in [0, 1]. Set `normalization="paper"` for the 0.5.4 divisor,
 which can yield negative scores.
 

@@ -81,6 +81,9 @@ better. The development default `normalization="theoretical"` uses the largest
 attainable error. Use `normalization="paper"` for the 0.5.4 divisor, which
 allows negative scores. MRRE always breaks ties by row index.
 
+NH uses `tie_method="index"` and counts matching labels among the first
+`k` projected neighbors. One class gives 1 and all unique labels give 0.
+
 LCMC uses `tie_method="index"` and has upper bound `1 - k / (n - 1)`.
 Negative values mean fewer shared neighbors than expected by chance.
 At `k=n-1` every LCMC score is zero. Topographic Product is

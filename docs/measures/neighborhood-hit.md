@@ -12,19 +12,41 @@ Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
 ```python
 from zadu import ZADU
 
-specs = [{"id": "nh", "params": {"k": 10}}]
+specs = [{"id": "nh", "params": {"k": 10, "tie_method": "index"}}]
 scores = ZADU(specs, original).measure(projection, label=labels)[0]
 ```
 
-Use an integer `1 <= k < n`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index. Supply one label per row. The score uses only the projection and labels. The runner also takes the original array.
+Use an integer `1 <= k < n`. The default `k=20` needs at least 21 rows.
+Supply one label per row. A single class is valid and gives 1. Distinct
+labels on every row give 0. The runner takes the original array, but NH
+only uses the projection and labels.
+
+Each row excludes itself. Other rows with the same coordinates remain
+eligible. The development API accepts `tie_method="index"` as its only
+tie policy. Equal distances are ordered by ascending row index. In 0.5.4,
+omit this argument.
 
 Set `return_local=True` on the runner for `local_neighborhood_hit`. Each [pointwise array](../guides/local-scores.md) follows input row order.
+
+### Precomputed neighbors
+
+The standalone function accepts projected neighbor IDs through `knn_emb_info`
+or `knn_info`. Supply only one. For a pair of original and projected ID
+tables, NH uses the second. The projected table must have one row per
+observation and between `k` and `n − 1` columns. ZADU checks that the IDs
+follow Euclidean distance and row index order in the projection. It uses
+only the first `k` columns to count matches.
+
+When requesting multiple neighborhood sizes through `ZADU`, the runner
+builds one projected table at the largest requested size and uses the
+corresponding prefix for each score.
 
 ## Definition
 
 Let Yᵢ be the projected neighbors of row i and ℓᵢ its label. Count the rows j in
 Yᵢ with ℓⱼ = ℓᵢ and divide by k. Average the resulting fractions over all n rows,
-giving each observation equal weight.
+giving each observation equal weight. The implementation counts matches
+as integers and divides the total by `n × k` for the global score.
 
 The original distances play no role. For a preservation question, use
 [Trustworthiness and Continuity](trustworthiness-continuity.md) alongside this
@@ -58,7 +80,11 @@ baseline.
 
 Renaming classes consistently and changing the order within a selected
 neighborhood leave the score unchanged. At a tied cutoff, reordering
-input rows can change which neighbors are selected.
+input rows can change which neighbors are selected. For example, take
+one-dimensional positions `[0, 1, −1]` with labels `[A, A, B]` and `k=1`.
+The first row selects the other A and the global score is 2/3. Swapping
+the last two rows together with their labels makes B the first row's
+neighbor and reduces the score to 1/3.
 
 ## Verification
 
@@ -71,7 +97,7 @@ The [verification table](../correctness/index.md#measures) reports the measured 
 across both execution paths. See `verification/results/nh.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/neighborhood_hit.py)
+[0.5.4 Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/neighborhood_hit.py)
 
 ## References
 

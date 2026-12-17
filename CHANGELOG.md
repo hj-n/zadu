@@ -4,6 +4,10 @@
 
 ### Computation
 
+- Neighborhood Hit accepts `tie_method="index"` explicitly and counts
+  matches in the first `k` projected neighbors. It processes labels in
+  blocks and divides the total match count by `n × k` for the global score.
+
 - LCMC now accepts `tie_method="index"` explicitly. The direct function
   and runner apply the chance correction to integer overlap counts before
   division, including for the global score. Negative scores are preserved.
