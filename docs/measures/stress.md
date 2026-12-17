@@ -3,7 +3,7 @@
 Use normalized Stress when a distance in the projection should represent the same
 length in the original data. Both scale and shape affect this score.
 
-`stress` is nonnegative, with zero for identical pair lengths. If the projection doubles every distance, the score is 1. Scores can exceed 1. Use [Scale-Normalized Stress](scale-normalized-stress.md) when display scale is arbitrary.
+`stress` is nonnegative, with zero for identical pair lengths. If the projection doubles every distance, the score is 1. There is no finite upper bound, even for a fixed number of observations. Use [Scale-Normalized Stress](scale-normalized-stress.md) when display scale is arbitrary.
 
 ## Usage
 
@@ -27,6 +27,26 @@ change of units in both spaces leaves the result unchanged.
 At least two rows and a positive original distance are required. If the projection
 collapses all rows to one location, the numerator equals the denominator and the
 score is 1.
+
+## Bounds at a fixed sample count
+
+For n ≥ 2 observations, each score has minimum zero. The two fitted
+scores require at least one positive pair distance in each space.
+
+| Measure | Maximum | At n = 5 | At n = 10 |
+| --- | ---: | ---: | ---: |
+| Normalized Stress | Unbounded | Unbounded | Unbounded |
+| [Scale-Normalized Stress](scale-normalized-stress.md) | √(1 − 1/(n − 1)²) | 0.9682 | 0.9938 |
+| [Non-Metric Stress](non-metric-stress.md) | √(1 − 2/n) | 0.7746 | 0.8944 |
+
+Multiplying all original distances by 1 + t in the projection gives
+ordinary Stress t for any t ≥ 0. The fitted scores stay at zero.
+
+To attain both finite maxima at once, place one row at 1 and all others
+at 0. In the projection, move the 1 to a different row. For example,
+use (1, 0, 0, 0, 0) and (0, 1, 0, 0, 0). This construction allows
+different observations to coincide. With only two observations, both
+fitted scores are always zero on valid inputs.
 
 ## Verification
 

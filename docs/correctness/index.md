@@ -34,9 +34,9 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 12 | 1.11e-16 | 1e-12 |
-| [`stress`](../measures/stress.md) | reviewed | `not_run` | 10 | 0 | 1e-12 |
-| [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
-| [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `not_run` | 6 | 0 | 1e-12 |
+| [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 28 | 1.08e-16 | 1e-12 |
+| [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 26 | 2.22e-16 | 1e-12 |
+| [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 24 | 1.99e-16 | 1e-12 |
 | [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
 | [`gi`](../measures/gap-index.md) | reviewed | `not_run` | 6 | 1.16e-14 | 1e-12 |
 
@@ -255,6 +255,16 @@ when every top-k neighbor changes. The proof uses the original IDs in
 both spaces. The table counts the released 0.5.4 calls, which pair rows
 by rank. Run `python -m verification.lean_proc` to compare both conventions
 on three grids and check Topographic Product on the same inputs.
+
+## Stress scores
+
+One Lean theorem covers [the three finite-sample bounds](../measures/stress.md#bounds-at-a-fixed-sample-count).
+It constructs a shared maximizer for Scale-Normalized and Non-Metric
+Stress and realizes every nonnegative ordinary Stress. Run
+`python -m verification.lean_stress` to audit this theorem and replay
+nine shared examples through both NumPy paths. The table counts these
+comparisons separately for each score. Non-Metric Stress uses common
+fitted values for tied original distances.
 
 ## Reproduce the checks
 

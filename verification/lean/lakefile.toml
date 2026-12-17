@@ -54,3 +54,6 @@ name = "Topo"
 
 [[lean_lib]]
 name = "Proc"
+
+[[lean_lib]]
+name = "Stress"

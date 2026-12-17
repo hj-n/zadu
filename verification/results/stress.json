@@ -1,7 +1,7 @@
 {
   "metric_id": "stress",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "fddc64b8edbfb6470b7fef6c10d25dbe81f48c97",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (joint P1)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference enumerates pairs explicitly and sums squared residuals. The inputs include a change of units, a collapsed projection and a change of geometry.",
+    "reference": "The reference enumerates pairs explicitly and sums squared residuals. The inputs include a change of units, a collapsed projection and a change of geometry. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -148,7 +148,223 @@
       },
       "local_keys": [],
       "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_2",
+      "path": "direct",
+      "expected": {
+        "stress": 0.0
+      },
+      "scores": {
+        "stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_2",
+      "path": "runner",
+      "expected": {
+        "stress": 0.0
+      },
+      "scores": {
+        "stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_3",
+      "path": "direct",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_3",
+      "path": "runner",
+      "expected": {
+        "stress": 1.0
+      },
+      "scores": {
+        "stress": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_5",
+      "path": "direct",
+      "expected": {
+        "stress": 1.224744871391589
+      },
+      "scores": {
+        "stress": 1.224744871391589
+      },
+      "local_keys": [],
+      "max_abs_error": 1.084308259051623e-16
+    },
+    {
+      "case": "stress_move_5",
+      "path": "runner",
+      "expected": {
+        "stress": 1.224744871391589
+      },
+      "scores": {
+        "stress": 1.224744871391589
+      },
+      "local_keys": [],
+      "max_abs_error": 1.084308259051623e-16
+    },
+    {
+      "case": "stress_move_10",
+      "path": "direct",
+      "expected": {
+        "stress": 1.3333333333333333
+      },
+      "scores": {
+        "stress": 1.3333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 7.401486830834377e-17
+    },
+    {
+      "case": "stress_move_10",
+      "path": "runner",
+      "expected": {
+        "stress": 1.3333333333333333
+      },
+      "scores": {
+        "stress": 1.3333333333333333
+      },
+      "local_keys": [],
+      "max_abs_error": 7.401486830834377e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "direct",
+      "expected": {
+        "stress": 1.3764944032233706
+      },
+      "scores": {
+        "stress": 1.3764944032233706
+      },
+      "local_keys": [],
+      "max_abs_error": 1.8149408231265836e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "runner",
+      "expected": {
+        "stress": 1.3764944032233706
+      },
+      "scores": {
+        "stress": 1.3764944032233706
+      },
+      "local_keys": [],
+      "max_abs_error": 1.8149408231265836e-17
+    },
+    {
+      "case": "stress_move_100",
+      "path": "direct",
+      "expected": {
+        "stress": 1.407052941362897
+      },
+      "scores": {
+        "stress": 1.407052941362897
+      },
+      "local_keys": [],
+      "max_abs_error": 3.049867872017792e-17
+    },
+    {
+      "case": "stress_move_100",
+      "path": "runner",
+      "expected": {
+        "stress": 1.407052941362897
+      },
+      "scores": {
+        "stress": 1.407052941362897
+      },
+      "local_keys": [],
+      "max_abs_error": 3.049867872017792e-17
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "direct",
+      "expected": {
+        "stress": 0.0
+      },
+      "scores": {
+        "stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "runner",
+      "expected": {
+        "stress": 0.0
+      },
+      "scores": {
+        "stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "direct",
+      "expected": {
+        "stress": 2.0
+      },
+      "scores": {
+        "stress": 2.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "runner",
+      "expected": {
+        "stress": 2.0
+      },
+      "scores": {
+        "stress": 2.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "direct",
+      "expected": {
+        "stress": 1000.0
+      },
+      "scores": {
+        "stress": 1000.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "runner",
+      "expected": {
+        "stress": 1000.0
+      },
+      "scores": {
+        "stress": 1000.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
     }
   ],
-  "max_abs_error": 0.0
+  "max_abs_error": 1.084308259051623e-16
 }

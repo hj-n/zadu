@@ -14,6 +14,7 @@ from zadu.registry import METRIC_BY_ALIAS
 from .mrre_witness import witness
 from .proc_grid import compressed_grid
 from .reference import calculate
+from .stress_witness import spike
 from .topo_grid import grid
 
 ROOT = Path(__file__).resolve().parent
@@ -25,6 +26,9 @@ def read(path):
 
 DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
+for case in read("fixtures/stress.json"):
+    if "spike" in case:
+        DATA[case["dataset"]] = spike(**case["spike"])
 for case in read("fixtures/proc.json"):
     if "side" in case and "profile" not in case:
         DATA[case["dataset"]] = compressed_grid(case["side"])
@@ -130,7 +134,14 @@ def check(alias, case, path, tol, *, exact=None):
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
-    if alias == "srho":
+    if alias in {"stress", "sn_stress", "nm_stress"} and "spike" in case:
+        from .lean_stress import KEYS, recorded_targets, score_error
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]][alias]
+        error = score_error(scores[KEYS[alias]], exact, tol)
+        expected = case["expected"]
+    elif alias == "srho":
         from .lean_srho import recorded_targets, score_error
 
         if exact is None:

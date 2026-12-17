@@ -20,15 +20,15 @@ def dot(a, b):
 
 
 def isotonic_error(x, y, primary):
-    """Enumerate all contiguous block partitions of at most 10 observations."""
-    if len(x) > 10:
-        raise ValueError("Isotonic enumeration is limited to ten pairs")
+    """Enumerate contiguous partitions of at most ten ordered tie groups."""
     pairs = sorted(zip(x, y, strict=True))
     groups = []
     for i, (u, v) in enumerate(pairs):
         if primary or not i or u != pairs[i - 1][0]:
             groups.append([])
         groups[-1].append(v)
+    if len(groups) > 10:
+        raise ValueError("Isotonic enumeration is limited to ten groups")
     best = float("inf")
     for mask in range(1 << (len(groups) - 1)):
         blocks = [groups[0].copy()]

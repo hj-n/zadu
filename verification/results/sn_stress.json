@@ -1,7 +1,7 @@
 {
   "metric_id": "scale_normalized_stress",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "fddc64b8edbfb6470b7fef6c10d25dbe81f48c97",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (joint P1)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The verifier fits the scale from explicit dot products, then evaluates the residual vector. A scaled copy supplies a zero target.",
+    "reference": "The verifier fits the scale from explicit dot products, then evaluates the residual vector. A scaled copy supplies a zero target. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -124,6 +124,222 @@
       },
       "local_keys": [],
       "max_abs_error": 2.220446049250313e-16
+    },
+    {
+      "case": "stress_move_2",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_2",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_3",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.8660254037844386
+      },
+      "scores": {
+        "scale_normalized_stress": 0.8660254037844386
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0175421109034514e-17
+    },
+    {
+      "case": "stress_move_3",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.8660254037844386
+      },
+      "scores": {
+        "scale_normalized_stress": 0.8660254037844386
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0175421109034514e-17
+    },
+    {
+      "case": "stress_move_5",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.9682458365518543
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9682458365518543
+      },
+      "local_keys": [],
+      "max_abs_error": 3.40525771686592e-17
+    },
+    {
+      "case": "stress_move_5",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.9682458365518543
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9682458365518543
+      },
+      "local_keys": [],
+      "max_abs_error": 3.40525771686592e-17
+    },
+    {
+      "case": "stress_move_10",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.9938079899999065
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9938079899999066
+      },
+      "local_keys": [],
+      "max_abs_error": 7.295709124662576e-17
+    },
+    {
+      "case": "stress_move_10",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.9938079899999065
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9938079899999066
+      },
+      "local_keys": [],
+      "max_abs_error": 7.295709124662576e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.9986139979479093
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9986139979479093
+      },
+      "local_keys": [],
+      "max_abs_error": 1.934594215817824e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.9986139979479093
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9986139979479093
+      },
+      "local_keys": [],
+      "max_abs_error": 1.934594215817824e-17
+    },
+    {
+      "case": "stress_move_100",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.9999489834961278
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9999489834961278
+      },
+      "local_keys": [],
+      "max_abs_error": 6.675542262410891e-18
+    },
+    {
+      "case": "stress_move_100",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.9999489834961278
+      },
+      "scores": {
+        "scale_normalized_stress": 0.9999489834961278
+      },
+      "local_keys": [],
+      "max_abs_error": 6.675542262410891e-18
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "direct",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "runner",
+      "expected": {
+        "scale_normalized_stress": 0.0
+      },
+      "scores": {
+        "scale_normalized_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
     }
   ],
   "max_abs_error": 2.220446049250313e-16

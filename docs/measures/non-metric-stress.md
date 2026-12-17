@@ -4,7 +4,7 @@ Measure whether larger original dissimilarities tend to correspond to larger
 projected distances. A monotone transformation can absorb nonlinear changes in
 spacing.
 
-`non_metric_stress` is a rooted residual between 0 and 1, with zero best. A zero score allows unequal distances to become equal. Use [Spearman correlation](spearman-rho.md) to compare the ranks directly.
+`non_metric_stress` has minimum 0 and maximum √(1 − 2/n) for n observations with a common fit for tied distances. Lower is better. A zero score allows unequal distances to become equal. Use [Spearman correlation](spearman-rho.md) to compare the ranks directly.
 
 ## Usage
 
@@ -29,10 +29,19 @@ Return ‖v − f(u)‖₂ / ‖v‖₂. Both spaces must contain a positive dis
 resizing the projection changes the fitted values and the denominator by the same
 factor.
 
+## Why the maximum is below one
+
+A constant fit at the mean projected distance is always allowed.
+The triangle inequality bounds its squared normalized error by 1 − 2/n.
+The [one-dimensional example](stress.md#bounds-at-a-fixed-sample-count)
+attains the bound. The best nondecreasing fit assigns every pair the
+value 2/n. Pairs of different observations at the same location count
+in the fit. Self-pairs are excluded.
+
 ## Verification
 
 The reference groups ties and enumerates every contiguous partition of up to ten
-ordered pairs. It retains the smallest residual among partitions with
+ordered tie groups. It retains the smallest residual among partitions with
 nondecreasing block means.
 
 The [verification table](../correctness/index.md#measures) reports the measured error

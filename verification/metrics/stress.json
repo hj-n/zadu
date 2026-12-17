@@ -17,7 +17,7 @@
   "interpretation": {
     "purpose": "Use normalized Stress when a distance in the projection should represent the same length in the original data. Both scale and shape affect this score.",
     "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nThe score is ‖u − v‖₂ / ‖u‖₂. Equivalently, divide the sum of squared length errors by the sum of squared original lengths and take the square root. A common change of units in both spaces leaves the result unchanged.\n\nAt least two rows and a positive original distance are required. If the projection collapses all rows to one location, the numerator equals the denominator and the score is 1.",
-    "interpretation": "stress is nonnegative, with zero for identical pair lengths. If the projection doubles every distance, the score is 1. Scores can exceed 1. Use [Scale-Normalized Stress](scale-normalized-stress.md) when display scale is arbitrary."
+    "interpretation": "stress is nonnegative, with zero for identical pair lengths. If the projection doubles every distance, the score is 1. There is no finite upper bound, even for a fixed number of observations. Use [Scale-Normalized Stress](scale-normalized-stress.md) when display scale is arbitrary."
   },
   "outputs": {
     "global_keys": [
@@ -42,7 +42,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference enumerates pairs explicitly and sums squared residuals. The inputs include a change of units, a collapsed projection and a change of geometry.",
+    "reference": "The reference enumerates pairs explicitly and sums squared residuals. The inputs include a change of units, a collapsed projection and a change of geometry. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -51,6 +51,62 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (joint P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Stress",
+    "evidence": "lean/Stress/evidence.json",
+    "declaration": "Stress.sharp",
+    "domain": "n ≥ 2 aligned rows in two finite pseudometric spaces with positive distance energy in each. Distinct rows may coincide.",
+    "scope": "Every nonnegative score is attained on a line at fixed n, with positive energy in both spaces.",
+    "theorems": {
+      "P1": [
+        "Stress.total_le",
+        "Stress.box_swap",
+        "Stress.split",
+        "Stress.inside",
+        "Stress.constant_box",
+        "Stress.cut",
+        "Stress.mass_nn",
+        "Stress.dot_nn",
+        "Stress.dot_sym",
+        "Stress.mass_pos",
+        "Stress.peel",
+        "Stress.layers",
+        "Stress.edge",
+        "Stress.mixed",
+        "Stress.angle",
+        "Stress.mass_edge",
+        "Stress.moments",
+        "Stress.off_diag",
+        "Stress.off_const",
+        "Stress.off_add",
+        "Stress.off_mul",
+        "Stress.off_mass",
+        "Stress.off_dot",
+        "Stress.off_energy",
+        "Stress.off_sq_nn",
+        "Stress.err_eq",
+        "Stress.sn_eq",
+        "Stress.sn_bound",
+        "Stress.iso_nn",
+        "Stress.iso_const",
+        "Stress.nm_bound",
+        "Stress.strict",
+        "Stress.identity",
+        "Stress.binary",
+        "Stress.star_mass",
+        "Stress.star_energy",
+        "Stress.star_dot",
+        "Stress.star_pos",
+        "Stress.spike_dist",
+        "Stress.raw_attained",
+        "Stress.sn_attained",
+        "Stress.two_levels",
+        "Stress.pooled",
+        "Stress.nm_attained",
+        "Stress.sharp"
+      ]
+    }
   }
 }

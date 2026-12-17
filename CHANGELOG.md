@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Prove sharp sample-size bounds for three Stress scores. Show how one
+  pair of one-dimensional inputs maximizes both fitted scores.
 - Prove that matched Procrustes and Topographic Product can both be zero
   on the same input even when every top-k neighbor changes.
 - Prove that Topographic Product can be zero at every cutoff while all

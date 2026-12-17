@@ -156,6 +156,15 @@ and compare the 0.5.4 rank pairing with separate exact targets. Run
 `python -m pytest -q verification/test_proc.py` to check the default k,
 the fit with shared IDs and all TP cutoffs on a 25-point grid.
 
+## Joint Stress proof
+
+The [Stress project](lean/Stress/README.md) proves the sharp extrema for
+all three scores at fixed n. Run `python -m verification.lean_stress` to
+audit the shared [evidence](lean/Stress/evidence.json) and compare nine
+inputs across three scores and two entry points. Run
+`python -m pytest -q verification/test_stress.py` to check the same
+one-dimensional maximizer for every sample count from 2 through 100.
+
 ## Reading a result
 
 1. Open a [measure guide](../docs/measures/index.md) to identify the

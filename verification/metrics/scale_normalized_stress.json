@@ -17,7 +17,7 @@
   "interpretation": {
     "purpose": "Compare distance patterns when the projection can be resized freely. The score fits one scale for the entire layout.",
     "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nChoose a ≥ 0 to minimize ‖u − av‖₂. Expanding the quadratic gives the optimum a = (u · v) / (v · v). Report ‖u − av‖₂ / ‖u‖₂. The scale multiplies the projected distances.\n\nBoth spaces must have a positive distance. Compare with [normalized Stress](stress.md) to see how much of the distance error a uniform change in scale can remove.",
-    "interpretation": "scale_normalized_stress ranges from 0 to 1, lower is better. Zero means all projected pair lengths are proportional to the original lengths. A single scale cannot undo an uneven stretch along one axis."
+    "interpretation": "scale_normalized_stress has minimum 0 and maximum √(1 − 1/(n − 1)²) for n observations. Lower is better. Zero means all projected pair lengths are proportional to the original lengths. A single scale cannot undo an uneven stretch along one axis."
   },
   "outputs": {
     "global_keys": [
@@ -42,7 +42,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The verifier fits the scale from explicit dot products, then evaluates the residual vector. A scaled copy supplies a zero target.",
+    "reference": "The verifier fits the scale from explicit dot products, then evaluates the residual vector. A scaled copy supplies a zero target. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -51,6 +51,14 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (joint P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Stress",
+    "evidence": "lean/Stress/evidence.json",
+    "declaration": "Stress.sharp",
+    "domain": "n ≥ 2 aligned rows in two finite pseudometric spaces with positive distance energy in each. Distinct rows may coincide.",
+    "scope": "Sharp upper bound sqrt(1 − 1/(n−1)²). The same one-dimensional inputs maximize both fitted scores.",
+    "shared_inventory": "metrics/stress.json"
   }
 }

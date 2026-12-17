@@ -1,0 +1,373 @@
+{
+  "metric_id": "stress",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "ce2471ed9d32f44710631ad06fa9efa99c1190d5915973afd099f4c65e6babc4",
+  "theorems": {
+    "P1": [
+      "Stress.total_le",
+      "Stress.box_swap",
+      "Stress.split",
+      "Stress.inside",
+      "Stress.constant_box",
+      "Stress.cut",
+      "Stress.mass_nn",
+      "Stress.dot_nn",
+      "Stress.dot_sym",
+      "Stress.mass_pos",
+      "Stress.peel",
+      "Stress.layers",
+      "Stress.edge",
+      "Stress.mixed",
+      "Stress.angle",
+      "Stress.mass_edge",
+      "Stress.moments",
+      "Stress.off_diag",
+      "Stress.off_const",
+      "Stress.off_add",
+      "Stress.off_mul",
+      "Stress.off_mass",
+      "Stress.off_dot",
+      "Stress.off_energy",
+      "Stress.off_sq_nn",
+      "Stress.err_eq",
+      "Stress.sn_eq",
+      "Stress.sn_bound",
+      "Stress.iso_nn",
+      "Stress.iso_const",
+      "Stress.nm_bound",
+      "Stress.strict",
+      "Stress.identity",
+      "Stress.binary",
+      "Stress.star_mass",
+      "Stress.star_energy",
+      "Stress.star_dot",
+      "Stress.star_pos",
+      "Stress.spike_dist",
+      "Stress.raw_attained",
+      "Stress.sn_attained",
+      "Stress.two_levels",
+      "Stress.pooled",
+      "Stress.nm_attained",
+      "Stress.sharp"
+    ]
+  },
+  "dependencies": {
+    "Stress.total_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.box_swap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.split": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.inside": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.constant_box": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.cut": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.mass_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.dot_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.dot_sym": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.mass_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.peel": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.layers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.edge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.mixed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.angle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.mass_edge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.moments": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_diag": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_const": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_add": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_mul": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_mass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_dot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_energy": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.off_sq_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.err_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.sn_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.sn_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.iso_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.iso_const": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.nm_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.strict": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.identity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.binary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.star_mass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.star_energy": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.star_dot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.star_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.spike_dist": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.raw_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.sn_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.two_levels": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.pooled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.nm_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Stress.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "stress_move_2",
+      "pairs": 1,
+      "scale": "1",
+      "squared": {
+        "nm_stress": "0",
+        "sn_stress": "0",
+        "stress": "0"
+      }
+    },
+    {
+      "id": "stress_move_3",
+      "pairs": 3,
+      "scale": "1/2",
+      "squared": {
+        "nm_stress": "1/3",
+        "sn_stress": "3/4",
+        "stress": "1"
+      }
+    },
+    {
+      "id": "stress_move_5",
+      "pairs": 10,
+      "scale": "1/4",
+      "squared": {
+        "nm_stress": "3/5",
+        "sn_stress": "15/16",
+        "stress": "3/2"
+      }
+    },
+    {
+      "id": "stress_move_10",
+      "pairs": 45,
+      "scale": "1/9",
+      "squared": {
+        "nm_stress": "4/5",
+        "sn_stress": "80/81",
+        "stress": "16/9"
+      }
+    },
+    {
+      "id": "stress_move_20",
+      "pairs": 190,
+      "scale": "1/19",
+      "squared": {
+        "nm_stress": "9/10",
+        "sn_stress": "360/361",
+        "stress": "36/19"
+      }
+    },
+    {
+      "id": "stress_move_100",
+      "pairs": 4950,
+      "scale": "1/99",
+      "squared": {
+        "nm_stress": "49/50",
+        "sn_stress": "9800/9801",
+        "stress": "196/99"
+      }
+    },
+    {
+      "id": "stress_scale_1",
+      "pairs": 10,
+      "scale": "1",
+      "squared": {
+        "nm_stress": "0",
+        "sn_stress": "0",
+        "stress": "0"
+      }
+    },
+    {
+      "id": "stress_scale_3",
+      "pairs": 10,
+      "scale": "1/3",
+      "squared": {
+        "nm_stress": "0",
+        "sn_stress": "0",
+        "stress": "4"
+      }
+    },
+    {
+      "id": "stress_scale_1001",
+      "pairs": 10,
+      "scale": "1/1001",
+      "squared": {
+        "nm_stress": "0",
+        "sn_stress": "0",
+        "stress": "1000000"
+      }
+    }
+  ]
+}

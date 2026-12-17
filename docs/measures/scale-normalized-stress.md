@@ -3,7 +3,7 @@
 Compare distance patterns when the projection can be resized freely. The score
 fits one scale for the entire layout.
 
-`scale_normalized_stress` ranges from 0 to 1, lower is better. Zero means all projected pair lengths are proportional to the original lengths. A single scale cannot undo an uneven stretch along one axis.
+`scale_normalized_stress` has minimum 0 and maximum √(1 − 1/(n − 1)²) for n observations. Lower is better. Zero means all projected pair lengths are proportional to the original lengths. A single scale cannot undo an uneven stretch along one axis.
 
 ## Usage
 
@@ -27,6 +27,14 @@ distances.
 Both spaces must have a positive distance. Compare with [normalized
 Stress](stress.md) to see how much of the distance error a uniform change in scale
 can remove.
+
+## Why the maximum is below one
+
+The squared score is 1 − (u · v)²/(‖u‖² ‖v‖²). The triangle inequality
+forces the cosine between the two nonzero distance vectors to be at
+least 1/(n − 1). The [one-dimensional example](stress.md#bounds-at-a-fixed-sample-count)
+attains this limit. Each space has n − 1 unit distances and just one
+pair has unit distance in both. All other distances are zero.
 
 ## Verification
 

@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product and Procrustes proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product, Procrustes and Stress proofs
 
 on:
   pull_request:
@@ -7,6 +7,16 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_stress.py"
+      - "verification/test_stress.py"
+      - "verification/stress_witness.py"
+      - "verification/fixtures/stress.json"
+      - "verification/fixtures/sn_stress.json"
+      - "verification/fixtures/nm_stress.json"
+      - "verification/metrics/stress.json"
+      - "verification/metrics/scale_normalized_stress.json"
+      - "verification/metrics/non_metric_stress.json"
+      - "verification/reference/pairs.py"
       - "verification/lean_proc.py"
       - "verification/test_proc.py"
       - "verification/proc_grid.py"
@@ -111,7 +121,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean Stress/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -144,3 +154,5 @@ jobs:
         run: python -m verification.lean_topo
       - name: Check matched Procrustes and Topographic Product on the same grids
         run: python -m verification.lean_proc
+      - name: Check sharp finite-sample bounds for all three Stress scores
+        run: python -m verification.lean_stress

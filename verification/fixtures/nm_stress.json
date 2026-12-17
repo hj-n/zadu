@@ -33,5 +33,122 @@
     "expected": {
       "non_metric_stress": 0.0659380473395787
     }
+  },
+  {
+    "id": "stress_move_2",
+    "dataset": "stress_move_2",
+    "params": {},
+    "spike": {
+      "n": 2,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_move_3",
+    "dataset": "stress_move_3",
+    "params": {},
+    "spike": {
+      "n": 3,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.5773502691896257
+    }
+  },
+  {
+    "id": "stress_move_5",
+    "dataset": "stress_move_5",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.7745966692414834
+    }
+  },
+  {
+    "id": "stress_move_10",
+    "dataset": "stress_move_10",
+    "params": {},
+    "spike": {
+      "n": 10,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.8944271909999159
+    }
+  },
+  {
+    "id": "stress_move_20",
+    "dataset": "stress_move_20",
+    "params": {},
+    "spike": {
+      "n": 20,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.9486832980505138
+    }
+  },
+  {
+    "id": "stress_move_100",
+    "dataset": "stress_move_100",
+    "params": {},
+    "spike": {
+      "n": 100,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.9899494936611666
+    }
+  },
+  {
+    "id": "stress_scale_1",
+    "dataset": "stress_scale_1",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_3",
+    "dataset": "stress_scale_3",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 3
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_1001",
+    "dataset": "stress_scale_1001",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1001
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
   }
 ]
