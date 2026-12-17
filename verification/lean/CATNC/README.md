@@ -73,10 +73,9 @@ priorities for `expected` inputs of at most six rows. Python enumerates
 the other n − 1 IDs per anchor, since each such order extends to exactly
 n full orders. The proof has no enumeration limit.
 
-Seven inputs exercise both [released NumPy paths](../../results/ca_tnc.json)
-with row-index ties and 2k < n. Four additional inputs cover the 2.0
-reference, including shared priorities, coincident rows and k = n − 2.
-The numerical comparisons cover both global scores and their pointwise
-arrays on those released cases. The formal proofs concern the exact
+All eleven inputs exercise both [NumPy paths](../../results/ca_tnc.json).
+Eight use index priority and three use shared uniform priorities. The cases
+include coincident rows and k = n − 2. Comparisons cover both global scores
+and their pointwise arrays. The formal proofs concern the exact
 definitions. Use `python -m verification.lean_ca_tnc --record` to refresh
 the evidence after a reviewed change.

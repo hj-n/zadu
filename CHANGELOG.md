@@ -4,9 +4,10 @@
 
 ### Computation
 
-- Ordinary T&C now defaults to `tie_method="expected"` and supports
+- T&C and class-aware T&C now default to `tie_method="expected"` and support
   `1 <= k <= n - 2`. Choose `tie_method="index"` to keep row ID priority
-  or pass precomputed index ranks. The class-aware measure is unchanged.
+  or pass precomputed index ranks. The two measures share ranking work
+  for compatible requests. Class labels filter penalties after ranking.
 
 - Resolve metric defaults before resource planning. Explicit `k=None` selects
   automatic neighborhoods for SnC and all ranks for Topographic Product.

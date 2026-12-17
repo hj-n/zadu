@@ -56,7 +56,7 @@ print(scores)
 Results follow the order of `specs`. T&C reports `trustworthiness` and
 `continuity`; MRRE reports `mrre_false` and `mrre_missing`. For all four outputs,
 1 is best. Keep sample rows aligned between `original` and `projection`.
-In the development version, T&C averages over shared tie priorities by
+In the development version, T&C and class-aware T&C average over shared tie priorities by
 default. Set `tie_method="index"` for the 0.5.4 row ID policy.
 
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),

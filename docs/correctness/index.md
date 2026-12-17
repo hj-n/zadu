@@ -1,7 +1,8 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The T&C row covers the development implementation. Other rows cover
+sources and identifies the implementation under review. The T&C and CA-T&C rows
+cover the development implementation. Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -21,7 +22,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`mrre`](../measures/mean-relative-rank-error.md) | reviewed | `proved (P1–P5)` | 12 | 1.74e-16 | 1e-14 |
 | [`lcmc`](../measures/local-continuity-meta-criteria.md) | reviewed | `proved (P1–P4)` | 22 | 3.7e-17 | 1e-14 |
 | [`nh`](../measures/neighborhood-hit.md) | reviewed | `proved (P1–P4)` | 34 | 4.93e-17 | 1e-14 |
-| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 14 | 1.41e-16 | 1e-14 |
+| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 14 | 2.22e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 20 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
@@ -47,7 +48,8 @@ The largest absolute error for a Gap Index regional deformation was `1.97e-12` (
 ## What the checks cover
 
 - **Neighborhoods.** The reference orders small sets of rows by distance
-  and row index. T&C also checks shared uniform priorities. It checks both directions of paired measures separately.
+  and row index. T&C and CA-T&C also check shared uniform priorities.
+  The reference checks both directions of paired measures separately.
 - **Clustering.** External validation uses fixtures with known partitions.
   For Steadiness and Cohesiveness, the reference observes the sampled rows
   and cluster assignments and recomputes the scores from the coordinates.
@@ -160,8 +162,8 @@ and when Neighborhood Hit increases by the full fraction of neighbors
 replaced. All scores must share the same rankings.
 
 Run `python -m verification.lean_ca_tnc` for both properties and the exact
-comparisons. Seven inputs exercise both released paths. The four additional
-reference inputs cover shared random priorities and larger neighborhoods.
+comparisons. Both NumPy paths exercise all eleven inputs, including
+coincident points, shared tie priorities and the largest valid neighborhood.
 
 ## Label Trustworthiness and Continuity
 

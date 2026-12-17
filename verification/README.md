@@ -65,8 +65,8 @@ decomposition and bounds (P1), then characterizes joint perfection
 through label changes and Neighborhood Hit (P2). It includes a tie-free
 example with ordinary scores of zero and class-aware scores of one.
 Run `python -m verification.lean_ca_tnc` to audit the proofs, check
-[exact results](lean/CATNC/evidence.json) and compare the seven
-released inputs through both NumPy paths.
+[exact results](lean/CATNC/evidence.json) and compare all eleven
+inputs through both NumPy paths. Each fixture specifies its tie policy.
 
 ## Label Trustworthiness and Continuity proof
 

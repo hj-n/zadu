@@ -1,7 +1,7 @@
 {
   "metric_id": "class_aware_trustworthiness_continuity",
   "zadu": "0.5.4",
-  "revision": "5f75cd8ef891e426241264824d17a2f9f4617a72",
+  "revision": "cd5fe9aa660c8188b9adfa837ed7e61dc9809360",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -27,12 +27,7 @@
       "large datasets"
     ]
   },
-  "reference_only": [
-    "tied_5",
-    "cloud_6",
-    "ca_coincident_expected",
-    "ca_rectangle_index"
-  ],
+  "reference_only": [],
   "comparisons": [
     {
       "case": "permuted_1",
@@ -49,7 +44,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 7.401486830834377e-17
+      "max_abs_error": 7.401486830834377e-17,
+      "tie_method": "index"
     },
     {
       "case": "permuted_1",
@@ -66,7 +62,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 7.401486830834377e-17
+      "max_abs_error": 7.401486830834377e-17,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -83,7 +80,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "preserved_2",
@@ -100,7 +98,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -117,7 +116,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.4062824978585316e-16
+      "max_abs_error": 1.4062824978585316e-16,
+      "tie_method": "index"
     },
     {
       "case": "tied_3",
@@ -134,7 +134,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 1.4062824978585316e-16
+      "max_abs_error": 1.4062824978585316e-16,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -145,13 +146,14 @@
       },
       "scores": {
         "ca_trustworthiness": 0.7666666666666666,
-        "ca_continuity": 0.8666666666666666
+        "ca_continuity": 0.8666666666666667
       },
       "local_keys": [
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 8.881784197001253e-17
+      "max_abs_error": 5.921189464667501e-17,
+      "tie_method": "index"
     },
     {
       "case": "cloud_4",
@@ -162,13 +164,86 @@
       },
       "scores": {
         "ca_trustworthiness": 0.7666666666666666,
-        "ca_continuity": 0.8666666666666666
+        "ca_continuity": 0.8666666666666667
       },
       "local_keys": [
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 8.881784197001253e-17
+      "max_abs_error": 5.921189464667501e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "tied_5",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.9333333333333333,
+        "ca_continuity": 0.9666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.9333333333333332,
+        "ca_continuity": 0.9666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.0362081563168128e-16,
+      "tie_method": "expected"
+    },
+    {
+      "case": "tied_5",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.9333333333333333,
+        "ca_continuity": 0.9666666666666667
+      },
+      "scores": {
+        "ca_trustworthiness": 0.9333333333333332,
+        "ca_continuity": 0.9666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 1.0362081563168128e-16,
+      "tie_method": "expected"
+    },
+    {
+      "case": "cloud_6",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 0.25,
+        "ca_continuity": 0.6666666666666666
+      },
+      "scores": {
+        "ca_trustworthiness": 0.25,
+        "ca_continuity": 0.6666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 3.700743415417188e-17,
+      "tie_method": "expected"
+    },
+    {
+      "case": "cloud_6",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 0.25,
+        "ca_continuity": 0.6666666666666666
+      },
+      "scores": {
+        "ca_trustworthiness": 0.25,
+        "ca_continuity": 0.6666666666666666
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 3.700743415417188e-17,
+      "tie_method": "expected"
     },
     {
       "case": "ca_rectangle_released",
@@ -185,7 +260,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "ca_rectangle_released",
@@ -202,7 +278,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "ca_reverse_released",
@@ -219,7 +296,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "ca_reverse_released",
@@ -236,7 +314,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "ca_coincident_released",
@@ -253,7 +332,8 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "ca_coincident_released",
@@ -270,7 +350,80 @@
         "local_ca_continuity",
         "local_ca_trustworthiness"
       ],
-      "max_abs_error": 0.0
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "ca_coincident_expected",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "expected"
+    },
+    {
+      "case": "ca_coincident_expected",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "expected"
+    },
+    {
+      "case": "ca_rectangle_index",
+      "path": "direct",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "ca_rectangle_index",
+      "path": "runner",
+      "expected": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "scores": {
+        "ca_trustworthiness": 1.0,
+        "ca_continuity": 1.0
+      },
+      "local_keys": [
+        "local_ca_continuity",
+        "local_ca_trustworthiness"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     }
   ],
   "max_abs_error": 1.4062824978585316e-16

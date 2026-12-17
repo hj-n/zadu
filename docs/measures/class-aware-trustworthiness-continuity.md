@@ -16,7 +16,20 @@ specs = [{"id": "ca_tnc", "params": {"k": 10}}]
 scores = ZADU(specs, original).measure(projection, label=labels)[0]
 ```
 
-Use an integer `1 <= k < n / 2`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index. Supply one label per row.
+Use an integer `1 <= k <= n - 2`. The default `k=20` requires at least
+22 rows. Each row excludes itself. Supply one label per row, with at
+least two distinct classes.
+
+By default, `tie_method="expected"` averages penalties over shared
+uniform priorities as in [ordinary T&C](trustworthiness-continuity.md#ties).
+For each anchor, both spaces use the same order to resolve ties.
+Every candidate participates in the ordering, including candidates whose
+labels will exclude them from the penalty. The result is deterministic.
+
+For the row ID priority used in 0.5.4, set `tie_method="index"` in
+`params` or in the standalone `measure` call. This option is required
+when passing precomputed index ranks. Changing the row order can change
+index-based scores when distances tie.
 
 Set `return_local=True` on the runner for `local_ca_trustworthiness` and `local_ca_continuity`. Each [pointwise array](../guides/local-scores.md) follows input row order.
 
@@ -28,17 +41,24 @@ classes before applying the label filters.
 
 For each anchor, sum original rank minus k over gained neighbors with a different
 label. Separately sum projected rank minus k over lost neighbors with the same
-label. Convert each penalty P to a row score 1 − P/b, where b = k(2n − 3k − 1)/2.
-Average each direction over rows.
+label. Convert each penalty P to a row score 1 − P/b using the same divisor
+as ordinary T&C, with n equal to the total number of rows.
 
-The class filter changes the summed terms. The divisor still uses the total number
-of rows.
+| Neighborhood | Maximum unfiltered penalty b |
+| --- | --- |
+| 2k < n | k(2n − 3k − 1)/2 |
+| 2k ≥ n | (n − k)(n − k − 1)/2 |
+
+Average each direction over the chosen priorities and then over rows.
+For example, with original coordinates (0, 1, 3, 7, 15, 31), projected
+coordinates (0, 3, 7, 15, 31, 1), labels (A, A, A, B, B, B) and k = 4,
+the divisor is 1. The two scores are 1/3 and 2/3.
 
 ## What a perfect score means
 
 Both scores equal 1 exactly when every gained neighbor has the anchor's
-label and every lost neighbor has a different label. This includes the
-case where no neighbors change.
+label and every lost neighbor has a different label, for every priority order
+in use. This includes the case where no neighbors change.
 
 For example, take k = 1 and labels (0, 1, 0, 1). Start with the four
 corners (0, 0), (1, 0), (1, 2), (0, 2) in row order. Swap the positions
@@ -56,8 +76,7 @@ to other points tie at any anchor.
 ## Verification
 
 Lean proves two properties for 1 ≤ k ≤ n − 2 with the full
-[T&C row bound](trustworthiness-continuity.md#definition). The released
-API uses the smaller domain given above.
+[T&C row bound](trustworthiness-continuity.md#definition).
 
 **P1. Ordinary T&C from the two directions.** Write A for class-aware
 trustworthiness and B for class-aware continuity. At each anchor,
@@ -75,7 +94,7 @@ fraction of neighbors retained, equal to [LCMC](local-continuity-meta-criteria.m
 The increase in [Neighborhood Hit](neighborhood-hit.md) satisfies
 NH(Y) − NH(X) ≤ 1 − Q. Equality holds exactly when A = B = 1.
 
-Every term must use the same resolved rankings. For the reference-only
+Every term must use the same resolved rankings. For the default
 `expected` policy, both spaces share a priority order. Average NH and Q
 over those same orders. Standalone NH and LCMC use row-index priority
 and can give different results on tied inputs.
@@ -83,10 +102,10 @@ and can give different results on tied inputs.
 Run `python -m verification.lean_ca_tnc` to audit the proofs and compare
 exact rational values with both global scores and both pointwise arrays.
 The [verification table](../correctness/index.md#measures) reports the
-measured error for the released paths. See `verification/lean/CATNC/`
+measured error across 11 inputs on both NumPy paths. See `verification/lean/CATNC/`
 for the proofs and `verification/results/ca_tnc.json` for the tested inputs.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/class_aware_trustworthiness_continuity.py)
+[Historical 0.5.4 implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/class_aware_trustworthiness_continuity.py)
 
 ## References
 

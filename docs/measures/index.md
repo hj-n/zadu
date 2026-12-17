@@ -70,9 +70,8 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
 ### Neighborhood size
 
 `tnc`, `mrre`, `lcmc`, `nh`, `ca_tnc`, `nd`, `topo`, and `proc` default to
-`k=20`. Use an integer with `1 <= k < n`. Ordinary T&C allows `k <= n - 2`
-(22 samples for the default). Class-aware T&C requires `k < n / 2`
-(41 samples for the default).
+`k=20`. Use an integer with `1 <= k < n`. T&C and class-aware T&C require
+`k <= n - 2` (22 samples for the default).
 For Topographic Product, explicitly passing `k=None` selects all `n-1` neighbors.
 For Steadiness and Cohesiveness, omission and `k=None` both select
 `floor(sqrt(n))`.
@@ -115,7 +114,8 @@ distances, and regional output.
 
 ### Degenerate inputs
 
-T&C accepts duplicates. It averages over shared tie priorities by default
+T&C and class-aware T&C accept duplicates. Both average over shared tie
+priorities by default
 (`tie_method="expected"`). Use `tie_method="index"` for row ID priority.
 Other measures have their own restrictions. Pearson and Spearman require nonconstant distance values.
 Stress requires at least one positive original distance. Scale-Normalized
