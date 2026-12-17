@@ -4,6 +4,12 @@
 
 ### Computation
 
+- **Distance Consistency now requires a uniquely nearest own centroid.**
+  Both `dsc` entry points default to `tie_method="strict"`. Choose
+  `"first_label"` for the 0.5.4 tie rule. The comparison uses float64
+  coordinates and exact fractions for ambiguous distances. Both modes
+  report the fraction of successful observations.
+
 - **Local Procrustes uses the same observations in both spaces.** The
   runner selects neighbors only in the original space and shares their
   IDs across projections. Use `2 <= k < n` and `tie_method="index"`.

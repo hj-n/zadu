@@ -70,6 +70,11 @@ set `graph_mode="undirected"`. Both modes break ties by row index.
 neighborhood to the projection of those same rows. Use `2 <= k < n`
 and `tie_method="index"`. Smaller residuals indicate a closer fit.
 
+[Distance Consistency](docs/measures/distance-consistency.md) uses
+`tie_method="strict"` by default. A point passes only if its own centroid
+is strictly closer than all rivals. Set `tie_method="first_label"` to
+choose the first sorted label on ties.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

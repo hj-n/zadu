@@ -1,9 +1,8 @@
 # Distance Consistency
 
-Distance Consistency asks whether the closest class centroid in the projection
-belongs to the observation’s own class.
-
-`distance_consistency` is the fraction of correct nearest-centroid assignments. It ranges from 0 to 1, with 1 best. At least two classes are required. Large classes have more influence because every row has equal weight.
+Distance Consistency (DSC) measures how often an observation lies closer
+to its own class centroid than to any other centroid in the projection.
+The global score `distance_consistency` ranges from 0 to 1. Higher is better.
 
 ## Usage
 
@@ -12,27 +11,43 @@ Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
 ```python
 from zadu import ZADU
 
-specs = [{"id": "dsc"}]
+specs = [{"id": "dsc", "params": {"tie_method": "strict"}}]
 scores = ZADU(specs, original).measure(projection, label=labels)[0]
 ```
 
-Supply one label per row. The score uses only the projection and labels. The runner also takes the original array.
+Supply one label per row and at least two classes. Singleton classes
+are allowed. The score uses only the projection and labels. The runner
+also takes the original array.
 
 ## Definition
 
-For each label c, compute the arithmetic mean μ<sub>c</sub> of all projected rows bearing that label. Assign each projected observation yᵢ to the class minimizing ‖yᵢ − μ<sub>c</sub>‖₂. In 0.5.4 equal minima go to the first label in sorted order.
+For each label c, compute the arithmetic mean μ<sub>c</sub> of all projected
+rows with that label. Each observation participates in its own class mean.
+Compare its squared Euclidean distances to all class means.
 
-Divide the count of assignments matching the supplied labels by the number of
-observations. Each row participates in its own centroid, including a singleton.
-This is an in-sample measure of centroid separation. Curved or multimodal classes
-can have nearby centers even when their members occupy distinct regions.
+- `tie_method="strict"` (default) counts a success only if the observation’s
+  own center is strictly closer than every rival center.
+- `tie_method="first_label"` selects the first label in sorted order among
+  the nearest centers, following the 0.5.4 tie rule.
+
+Divide the number of successes by the number of observations. Each row
+has equal weight. Sips et al. define the strict test in Definition 4 and
+count violations in equation (3). ZADU reports the complementary success
+fraction. Curved or multimodal classes can have nearby centers even when
+their members occupy distinct regions.
+
+For example, let A contain 0 and 4 and B contain 5 and 7. Their means
+are 2 and 6, so the observation at 4 is equally close to both. The
+strict score is 3/4. The first-label score is 1 if A sorts first and
+3/4 if B sorts first.
+
+Both modes convert coordinates to float64 before computing means.
+If rounding leaves the nearest center uncertain, the implementation
+compares exact fractions of those converted coordinates. This also applies
+to `first_label`. The option reproduces the tie rule, and scores can
+differ from 0.5.4 when floating-point rounding affected the assignment.
 
 ## How low can a two-class score go?
-
-The strict test in Sips et al., Definition 4, requires the own center
-to be strictly closer than every rival. Equation (3) counts the fraction
-that fail. The 2.0 reference reports the complementary success fraction.
-The 0.5.4 convention gives a tied observation to the first sorted label.
 
 For two nonempty classes with **distinct centers** and N observations,
 the strict success fraction satisfies
@@ -90,15 +105,15 @@ positive class sizes. It also checks the six coordinates, all pair
 scores, both overall scores and the two Label T&C values. See the
 [proofs and reproduction steps](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/DSC).
 
-The reference builds centroids from grouped coordinates, computes each Euclidean
-distance and counts matching assignments. The fixtures exercise several class
-sizes and overlapping groups.
+Lean and a separate Python calculation compare exact centroids, successful
+row IDs, overall scores and all class-pair scores on eleven integer layouts.
+Both NumPy entry points check the overall scores under both tie policies.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/dsc.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/distance_consistency.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/e72e2add577fa36d07bbe2cfbf6bec6b66db8e59/src/zadu/measures/distance_consistency.py)
 
 ## References
 

@@ -2,7 +2,8 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND and Procrustes rows cover the development implementation. Other rows cover
+LCMC, NH, ND, Procrustes and DSC rows cover the development implementation.
+Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -27,7 +28,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 32 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
-| [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 22 | 3.7e-17 | 1e-14 |
+| [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 44 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 36 | 8.88e-16 | 1e-12 |
@@ -178,7 +179,7 @@ explains how the number of class pairs limits the two scores jointly.
 Lean proves the bounds assuming every pair score lies in [0, 1].
 Run `python -m verification.lean_l_tnc` for the proof and ten exact
 DSC examples. The table counts twelve released DSC calls and two
-separate seeded CH-btw calls. Strict DSC and CH-A are reference only.
+separate seeded CH-btw calls. Within Label T&C, strict DSC and CH-A are reference only.
 
 ## Distance-to-Measure
 
@@ -212,8 +213,9 @@ six points to show that preserving every pair score can still change
 the all-class score from 1/2 to 0.
 
 Run `python -m verification.lean_dsc` to audit both proofs and compare
-exact centers, successful rows and scores on 19 cases. Eleven of these
-use the released convention and run through both NumPy entry points.
+exact centers, successful rows and scores on 11 layouts. Both NumPy
+entry points check each layout with `strict` and `first_label`, giving
+44 score comparisons.
 
 ## Pearson Correlation
 

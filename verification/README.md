@@ -100,7 +100,8 @@ limiting distributions and scale comparisons.
 
 The [DSC project](lean/DSC/README.md) proves the sharp binary bound and
 constructs six points with unchanged pair scores but lower all-class DSC.
-Run `python -m verification.lean_dsc` to replay the [evidence](lean/DSC/evidence.json).
+Run `python -m verification.lean_dsc` to replay the [evidence](lean/DSC/evidence.json)
+and compare both NumPy entry points under both tie policies.
 Run `python -m pytest -q verification/test_dsc.py` for tie conventions,
 class sizes and the Label T&C comparison.
 

@@ -83,9 +83,9 @@ label-pair order. The [Python checker](../../lean_dsc.py) rebuilds
 the same quantities from the [fixtures](../../fixtures/dsc.json) and
 checks the [recorded evidence](evidence.json).
 
-The 19 cases include eight strict reference cases and eleven released
-cases checked through both NumPy entry points. The released convention
-selects the smallest sorted label on a nearest tie. The
+Each of the eleven layouts runs through both NumPy entry points under
+two policies. The default `strict` requires a unique nearest own centroid.
+The `first_label` option selects the smallest sorted label on a nearest tie. The
 [tests](../../test_dsc.py) exercise relabeling, coincident centers,
 unequal class sizes and the two Label T&C entry points. The Lean proofs
 concern exact distances and do not establish numerical stability of

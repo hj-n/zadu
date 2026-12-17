@@ -165,6 +165,13 @@ indicating agreement. Adjusted Rand and adjusted mutual information may be
 negative; normalized mutual information and V-measure range from 0 to 1.
 DBSCAN's noise label is passed to the selected scorer along with cluster labels.
 
+### Distance Consistency
+
+`dsc` requires at least two classes and accepts singleton classes.
+The default `tie_method="strict"` counts a tie for nearest as a failure.
+With `tie_method="first_label"` the first tied class in sorted label
+order wins. Both modes include each point in its own class mean.
+
 ### Label trustworthiness and continuity
 
 `l_tnc` accepts `dsc` or `ch_btw` as its `cvm`.
