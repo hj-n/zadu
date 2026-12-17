@@ -4,6 +4,13 @@
 
 ### Computation
 
+- **Local Procrustes uses the same observations in both spaces.** The
+  runner selects neighbors only in the original space and shares their
+  IDs across projections. Use `2 <= k < n` and `tie_method="index"`.
+  The projection can have at most as many dimensions as the input.
+  Direct calls still accept a pair of neighbor tables and use the first
+  `k` columns of the original table. Scores can differ from 0.5.4.
+
 - **Neighbor Dissimilarity changes its default graph.** ND now uses
   `graph_mode="directed"` with binary edges. Choose `"undirected"` for
   the 0.5.4 union graph. Both modes support `tie_method="index"`.

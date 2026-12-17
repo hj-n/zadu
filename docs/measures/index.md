@@ -72,6 +72,8 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
 `tnc`, `mrre`, `lcmc`, `nh`, `ca_tnc`, `nd`, `topo`, and `proc` default to
 `k=20`. Use an integer with `1 <= k < n`. T&C and class-aware T&C require
 `k <= n - 2` (22 samples for the default).
+Local Procrustes requires `2 <= k < n`. It uses `tie_method="index"` and
+selects rows once in the original space for both patches.
 For Topographic Product, explicitly passing `k=None` selects all `n-1` neighbors.
 For Steadiness and Cohesiveness, omission and `k=None` both select
 `floor(sqrt(n))`.
@@ -135,8 +137,9 @@ Stress requires at least one positive original distance. Scale-Normalized
 and Non-Metric Stress require at least one positive distance in each space.
 The Stress bounds use n for the number of observations and allow coincident rows.
 Density measures require nonzero distances in both spaces.
-Procrustes requires
-nonzero variance in each original neighborhood; Topographic Product requires
+Procrustes requires positive variance in every original neighborhood and
+a projection dimension no greater than the original dimension.
+Topographic Product requires
 positive distances in its ratios. IVM requires between 2 and `n - 1` classes.
 
 ## String-valued options

@@ -153,7 +153,7 @@ cutoff and all cutoffs on the 16-point grid.
 The [Proc project](lean/Proc/README.md) gives tie-free grids where matched
 Procrustes and Topographic Product both vanish despite disjoint top-k sets.
 Run `python -m verification.lean_proc` to audit the [evidence](lean/Proc/evidence.json)
-and compare the 0.5.4 rank pairing with separate exact targets. Run
+and compare both NumPy paths with the exact matched residuals. Run
 `python -m pytest -q verification/test_proc.py` to check the default k,
 the fit with shared IDs and all TP cutoffs on a 25-point grid.
 

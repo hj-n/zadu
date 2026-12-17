@@ -66,6 +66,10 @@ which can yield negative scores.
 defaults to a directed binary graph. To retain the 0.5.4 union graph,
 set `graph_mode="undirected"`. Both modes break ties by row index.
 
+[Local Procrustes](docs/measures/procrustes.md) fits each original
+neighborhood to the projection of those same rows. Use `2 <= k < n`
+and `tie_method="index"`. Smaller residuals indicate a closer fit.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

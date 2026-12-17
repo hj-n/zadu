@@ -1,7 +1,7 @@
 {
   "metric_id": "procrustes",
   "zadu": "0.5.4",
-  "revision": "a5e7462e2f3ba9a57fe6b71b0db34d7d7b3ab99e",
+  "revision": "37af8a1ef5ed94d49225c6ef78c45b0b9a865a8d",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension. Three planar grids also use exact centered coordinates for the matched and rank-paired calculations.",
+    "reference": "The independent calculation uses the sum of singular values without constructing a rotation. Three planar grids also use exact centered coordinates. Three line examples have analytical targets.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -28,60 +28,59 @@
       "Output dimension greater than input dimension"
     ]
   },
-  "reference_only": [
-    "cloud_4",
-    "proc_grid_3_matched",
-    "proc_grid_5_matched",
-    "proc_grid_21_matched"
-  ],
+  "reference_only": [],
   "comparisons": [
     {
       "case": "permuted_1",
       "path": "direct",
       "expected": {
-        "procrustes": 1.55
+        "procrustes": 6.534722222222222
       },
       "scores": {
-        "procrustes": 1.55
+        "procrustes": 6.534722222222223
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 8.881784197001252e-16,
+      "tie_method": "index"
     },
     {
       "case": "permuted_1",
       "path": "runner",
       "expected": {
-        "procrustes": 1.55
+        "procrustes": 6.534722222222222
       },
       "scores": {
-        "procrustes": 1.55
+        "procrustes": 6.534722222222223
       },
       "local_keys": [],
-      "max_abs_error": 0.0
+      "max_abs_error": 8.881784197001252e-16,
+      "tie_method": "index"
     },
     {
       "case": "cloud_2",
       "path": "direct",
       "expected": {
-        "procrustes": 0.4395817550009264
+        "procrustes": 0.24431232495614405
       },
       "scores": {
-        "procrustes": 0.43958175500092644
+        "procrustes": 0.2443123249561441
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 5.551115123125783e-17,
+      "tie_method": "index"
     },
     {
       "case": "cloud_2",
       "path": "runner",
       "expected": {
-        "procrustes": 0.4395817550009264
+        "procrustes": 0.24431232495614405
       },
       "scores": {
-        "procrustes": 0.43958175500092644
+        "procrustes": 0.2443123249561441
       },
       "local_keys": [],
-      "max_abs_error": 5.551115123125783e-17
+      "max_abs_error": 5.551115123125783e-17,
+      "tie_method": "index"
     },
     {
       "case": "preserved_3",
@@ -93,7 +92,8 @@
         "procrustes": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.1102230246251565e-16,
+      "tie_method": "index"
     },
     {
       "case": "preserved_3",
@@ -105,80 +105,191 @@
         "procrustes": 1.0
       },
       "local_keys": [],
-      "max_abs_error": 1.1102230246251565e-16
+      "max_abs_error": 1.1102230246251565e-16,
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.18009902025868785
+      },
+      "scores": {
+        "procrustes": 0.18009902025868796
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.18009902025868785
+      },
+      "scores": {
+        "procrustes": 0.18009902025868796
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_3",
       "path": "direct",
       "expected": {
-        "procrustes": 0.9192561633572566
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9192561633572566
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 2.14643413327886e-17
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_3",
       "path": "runner",
       "expected": {
-        "procrustes": 0.9192561633572566
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9192561633572566
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 2.14643413327886e-17
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_5",
       "path": "direct",
       "expected": {
-        "procrustes": 0.9886877775118965
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9886877775118965
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 2.6726554021169136e-17
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_5",
       "path": "runner",
       "expected": {
-        "procrustes": 0.9886877775118965
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9886877775118965
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 2.6726554021169136e-17
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_21",
       "path": "direct",
       "expected": {
-        "procrustes": 0.9998634022189311
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9998634022189311
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 3.143257533246684e-18
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     },
     {
       "case": "proc_grid_21",
       "path": "runner",
       "expected": {
-        "procrustes": 0.9998634022189311
+        "procrustes": 0.0
       },
       "scores": {
-        "procrustes": 0.9998634022189311
+        "procrustes": 0.0
       },
       "local_keys": [],
-      "max_abs_error": 3.143257533246684e-18
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "reordered_pair",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.2222222222222222
+      },
+      "scores": {
+        "procrustes": 0.22222222222222227
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "reordered_pair",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.2222222222222222
+      },
+      "scores": {
+        "procrustes": 0.22222222222222227
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "reordered_full",
+      "path": "direct",
+      "expected": {
+        "procrustes": 1.010989010989011
+      },
+      "scores": {
+        "procrustes": 1.010989010989011
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "reordered_full",
+      "path": "runner",
+      "expected": {
+        "procrustes": 1.010989010989011
+      },
+      "scores": {
+        "procrustes": 1.010989010989011
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "local_reflection",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.0
+      },
+      "scores": {
+        "procrustes": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "local_reflection",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.0
+      },
+      "scores": {
+        "procrustes": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
     }
   ],
-  "max_abs_error": 1.1102230246251565e-16
+  "max_abs_error": 8.881784197001252e-16
 }

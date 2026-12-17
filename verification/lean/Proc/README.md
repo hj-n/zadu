@@ -10,9 +10,8 @@ configurations of (k + 1)² points satisfy all of the following.
 - On the same coordinates the signed Topographic Product is zero at
   every cutoff from 1 to (k + 1)² − 1.
 
-The zero Procrustes result concerns the matched-ID reference for 2.0.
-Version 0.5.4 pairs two independently ranked lists. Its scores appear
-separately in the [numerical report](../../results/proc.json).
+The [numerical report](../../results/proc.json) checks the development
+implementation with the original neighbor IDs in both spaces.
 
 ## Construction
 
@@ -58,10 +57,10 @@ perpendicular lines. The best fit aligns the lines with one of two
 orientations. Lean evaluates the absolute cross term using rational
 arithmetic. Python sorts all distances and checks both signs directly.
 
-The command compares both released NumPy paths with the rank-paired
-targets, checks the matched reference and evaluates Topographic Product
+The command compares both development NumPy paths with the matched
+targets and evaluates Topographic Product
 on the compressed coordinates. Run `python -m pytest -q verification/test_proc.py`
-to check the default k, the direct fit with identical neighbor lists and
+to check the default k, the direct fit with a pair of cached lists and
 all 24 Topographic Product cutoffs on a 25-point example. The exact
 theorem concerns real arithmetic. These tests cover selected floating-point
 executions of the implementations.

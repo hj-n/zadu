@@ -1,9 +1,9 @@
-# Procrustes
+# Local Procrustes
 
-Procrustes measures how closely a projected neighborhood can be aligned with the
-corresponding local configuration in the input space.
-
-`procrustes` is a nonnegative residual. Lower is better. Translation, rotation and reflection can be absorbed by the fit. Changing the scale of the projection can change the score. Every original neighborhood must have positive variance.
+How much of a neighborhood’s shape survives projection? Local Procrustes
+fits each group of original neighbors to the projection of those same
+observations. The score is a nonnegative residual. Lower is better, and
+values above one are possible.
 
 ## Usage
 
@@ -12,57 +12,59 @@ Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
 ```python
 from zadu import ZADU
 
-specs = [{"id": "proc", "params": {"k": 10}}]
+specs = [{"id": "proc", "params": {"k": 10, "tie_method": "index"}}]
 scores = ZADU(specs, original).measure(projection)[0]
 ```
 
-Use an integer `2 <= k < n`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index.
+The global result key is `procrustes`. Use an integer `2 <= k < n`.
+The default is `k=20`. The projection needs at least one dimension and
+at most as many as the input. Each original neighborhood must have
+positive variance. A constant projection is allowed and gives a score of one.
 
 ## Definition
 
-For each anchor in ZADU 0.5.4, collect the k closest original rows and the k
-closest projected rows in distance order. Pair the two lists by position. Subtract
-each list’s own centroid to obtain matrices A and B.
+For anchor i, take the k closest original rows by Euclidean distance,
+excluding i. Break ties by ascending row index (`tie_method="index"`).
+Use the same IDs in the same order to gather the projected rows.
+Subtract each patch’s own centroid to obtain matrices A and B.
 
-Write AᵀB = UΣVᵀ for the thin singular value decomposition and R = UVᵀ. The row residual is ‖A − BRᵀ‖²<sub>F</sub> / ‖A‖²<sub>F</sub>. Average these residuals across anchors. The fit has no free scale factor.
+Write AᵀB = UΣVᵀ for the thin singular value decomposition and R = UVᵀ.
+The row residual in equation (4) is ‖A − BRᵀ‖²<sub>F</sub> / ‖A‖²<sub>F</sub>.
+Average these residuals across anchors. The fit allows translation, rotation
+and reflection. It has no free scale factor, so doubling every length in
+an otherwise congruent patch gives a residual of one.
+
+The standalone function accepts an original neighbor table through `knn_info`.
+The table must follow the Euclidean index order above. For a supplied
+`(original, embedded)` pair it uses only the first table. Only its first
+k columns contribute. The runner shares one original table across projections.
 
 ## Can a perfect fit hide lost neighbors?
 
-Yes, when the fit compares the same original neighbor IDs in both spaces.
-This is the convention in the 2.0 reference calculation. Imagine a grid
-where the nearest neighbors lie along rows. Compress the vertical axis
-until the nearest neighbors lie along columns. Each original row moves
-by a single translation, so centering removes its entire displacement.
+Yes. Imagine a grid where the nearest neighbors lie along rows. Compress
+the vertical axis until the nearest neighbors lie along columns. Each
+original row moves by a single translation, so centering removes its
+entire displacement.
 
 On a 21 × 21 grid with k = 20, all 8,820 directed neighbor relationships
-change. The matched residual is exactly zero at every point. The signed
+change. Every local residual is exactly zero. The signed
 [Topographic Product](topographic-product.md) is also zero at every cutoff
-on these coordinates. If neighbor identity matters, compare the two sets
-of neighbor IDs as well.
-
-| Calculation on this grid | Score |
-| --- | ---: |
-| Procrustes using the original IDs in both spaces, 2.0 reference | 0 |
-| Procrustes pairing by rank, 0.5.4 | ≈ 0.99986 |
-| Topographic Product | 0 |
-
-The second fit compares a horizontal row with a compressed vertical
-column. An orthogonal transformation can rotate the column but cannot
-restore its scale. The Lean proof covers the matched fit for every k ≥ 2
-on a grid of side k + 1, with no distance ties.
+on these coordinates. To check neighbor identity, also compare the two sets
+of neighbor IDs, for example with [LCMC](local-continuity-meta-criteria.md).
 
 ## Verification
 
-The independent calculation uses the sum of singular values to obtain the minimum
-residual without constructing the rotation. The tested input dimension is at least
-the projected dimension. Three grids with 9, 25 and 441 observations
-also have exact rational targets for both pairing conventions.
+The Lean proof covers this grid construction for every k ≥ 2 on a
+tie-free grid of side k + 1. Both NumPy entry points are checked on grids
+with 9, 25 and 441 observations. The independent numerical calculation
+uses the sum of singular values to obtain the minimum residual without
+constructing a rotation. Three line examples also have analytical targets.
 
-The [verification table](../correctness/index.md#measures) reports the measured error
-across both execution paths. See `verification/results/proc.json` in the source checkout
-for individual results.
+The [verification table](../correctness/index.md#measures) reports the
+measured error for the fixed examples. See `verification/results/proc.json`
+in the source checkout for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/procrustes.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/37af8a1ef5ed94d49225c6ef78c45b0b9a865a8d/src/zadu/measures/procrustes.py)
 
 ## References
 
