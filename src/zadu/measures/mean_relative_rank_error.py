@@ -4,7 +4,7 @@ import numpy.typing as npt
 from zadu.engine.resources import RankComparisons
 
 from .utils import knn
-from .utils.validation import validate_pair
+from .utils.validation import validate_neighbor_k, validate_pair
 from .utils.vectorized import gather_ranks
 
 
@@ -27,6 +27,7 @@ def measure(
             dict: MRRE_false and MRRE_missing
     """
     orig, emb = validate_pair(orig, emb)
+    k = validate_neighbor_k(len(orig), k)
     if rank_comparisons is not None:
         target_ranks = np.arange(1, k + 1)
         false_result = _mrre_from_ranks(

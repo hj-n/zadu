@@ -2,7 +2,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .utils import pairwise_dist as pdist
-from .utils.validation import validate_pair
+from .utils.validation import validate_pair, validate_positive_real
 
 
 def measure(
@@ -23,6 +23,7 @@ def measure(
     """
 
     orig, emb = validate_pair(orig, emb)
+    sigma = validate_positive_real(sigma, "sigma")
     if densities is not None:
         density_orig, density_emb = densities
     else:

@@ -2,7 +2,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from .utils.validation import validate_labels, validate_pair
+from .utils.validation import resolve_triplets, validate_labels, validate_pair
 
 
 def measure(
@@ -43,19 +43,12 @@ def measure(
     orig, emb = validate_pair(orig, emb, min_samples=3)
     label = validate_labels(label, orig.shape[0], min_classes=2)
 
-    if isinstance(n_triplets, bool) or not isinstance(n_triplets, (int, np.integer)):
-        raise TypeError("n_triplets must be an integer")
-    n_triplets = int(n_triplets)
-    if n_triplets < 0:
-        raise ValueError("n_triplets must be zero or greater")
+    n_triplets = resolve_triplets(len(orig), n_triplets)
 
     if not isinstance(random_seed, np.random.Generator):
         rng = np.random.default_rng(random_seed)
     else:
         rng = random_seed
-
-    if n_triplets == 0:
-        n_triplets = orig.shape[0] * 10
 
     cluster_info = _get_cluster_info(label)
 

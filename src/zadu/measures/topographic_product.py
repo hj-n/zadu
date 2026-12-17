@@ -5,13 +5,13 @@ from zadu.engine.resources import TopographicProductStatistics
 
 from .utils import knn
 from .utils import pairwise_dist as pdist
-from .utils.validation import validate_pair
+from .utils.validation import resolve_neighbor_k, validate_pair
 
 
 def measure(
     orig: npt.NDArray,
     emb: npt.NDArray,
-    k: int = 20,
+    k: int | None = 20,
     distance_matrices: tuple | None = None,
     knn_info: tuple | None = None,
     topographic_product_statistics: TopographicProductStatistics | None = None,
@@ -21,11 +21,12 @@ def measure(
     INPUT:
             ndarray: orig: original data
             ndarray: emb: embedded data
-          int: k: number of nearest neighbors to consider
+          int: k: neighbor count, or None for all other points
     OUTPUT:
             topographic product result
     """
     orig, emb = validate_pair(orig, emb)
+    k = resolve_neighbor_k(len(orig), k, "full_neighbor")
     points_num = len(emb)
 
     if topographic_product_statistics is not None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from numbers import Integral, Real
 
 import numpy as np
@@ -125,3 +126,22 @@ def require_nonzero_distances(distance_matrix: npt.NDArray, name: str) -> None:
 
     if float(np.max(distance_matrix)) <= 0:
         raise ValueError(f"{name} is undefined when all pairwise distances are zero")
+
+
+def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
+    """Resolve explicit automatic widths before any comparison or slicing."""
+    if rule == "optional_neighbor" and k is None:
+        k = math.isqrt(n_samples)
+    elif rule == "full_neighbor" and k is None:
+        k = n_samples - 1
+    if rule == "trustworthiness":
+        return validate_trustworthiness_k(n_samples, k)
+    return validate_neighbor_k(n_samples, k)
+
+
+def resolve_triplets(n_samples: int, count: int) -> int:
+    if isinstance(count, bool) or not isinstance(count, Integral):
+        raise TypeError("n_triplets must be an integer")
+    if count < 0:
+        raise ValueError("n_triplets must be zero or greater")
+    return int(count) or n_samples * 10

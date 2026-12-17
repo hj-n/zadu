@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import import_module
 from types import ModuleType
+from typing import Any
 
 from .engine.resources import (
     DENSITIES,
@@ -20,6 +22,8 @@ from .engine.resources import (
     ResourceRequirement,
 )
 
+RequirementSelector = Callable[[Mapping[str, Any]], tuple[ResourceRequirement, ...]]
+
 
 @dataclass(frozen=True)
 class MetricDefinition:
@@ -34,6 +38,17 @@ class MetricDefinition:
     supports_local: bool = False
     k_rule: str | None = None
     workspace: str | None = None
+
+    select_resources: RequirementSelector | None = None
+
+    def requirements(
+        self, params: Mapping[str, Any]
+    ) -> tuple[ResourceRequirement, ...]:
+        return (
+            self.resources
+            if self.select_resources is None
+            else self.select_resources(params)
+        )
 
     def load(self) -> ModuleType:
         return import_module(f"zadu.measures.{self.id}")
@@ -56,6 +71,7 @@ def _metric(
     local: bool = False,
     k_rule: str | None = None,
     workspace: str | None = None,
+    select_resources: RequirementSelector | None = None,
 ) -> MetricDefinition:
     return MetricDefinition(
         id=id,
@@ -67,6 +83,7 @@ def _metric(
         supports_local=local,
         k_rule=k_rule,
         workspace=workspace,
+        select_resources=select_resources,
     )
 
 
@@ -177,7 +194,7 @@ METRICS = (
         "topo",
         params=("k",),
         resources=(TOPOGRAPHIC_KNN_INFO, TOPOGRAPHIC_PRODUCT_STATISTICS),
-        k_rule="neighbor",
+        k_rule="full_neighbor",
     ),
     _metric(
         "procrustes",

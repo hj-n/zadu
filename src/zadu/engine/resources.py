@@ -61,9 +61,7 @@ class ResourceRequirement:
     kind: ResourceKind
     spaces: tuple[Space, ...]
     uses_k: bool = False
-    k_default_rule: str | None = None
     parameter_name: str | None = None
-    default_parameter: float | None = None
 
 
 DISTANCE_MATRICES = ResourceRequirement(
@@ -76,7 +74,6 @@ DENSITIES = ResourceRequirement(
     ResourceKind.DENSITY,
     (Space.ORIGINAL, Space.EMBEDDED),
     parameter_name="sigma",
-    default_parameter=0.1,
 )
 KNN_INFO = ResourceRequirement(
     "knn_info",
@@ -101,7 +98,6 @@ SNC_KNN_INFO = ResourceRequirement(
     ResourceKind.KNN,
     (Space.ORIGINAL, Space.EMBEDDED),
     uses_k=True,
-    k_default_rule="sqrt",
 )
 TOPOGRAPHIC_KNN_INFO = ResourceRequirement(
     "knn_info",

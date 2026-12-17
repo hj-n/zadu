@@ -20,7 +20,7 @@ from .resources import (
 )
 
 if TYPE_CHECKING:
-    from zadu.registry import MetricDefinition
+    from .resolve import ResolvedMetric
 
 
 DEFAULT_PAIR_CACHE_BYTES = 256 * 1024**2
@@ -165,12 +165,10 @@ class ExecutionPlan:
 
 
 def build_execution_plan(
-    definitions: list[MetricDefinition],
-    specs: list[dict],
+    metrics: tuple[ResolvedMetric, ...],
     *,
     n_samples: int,
     original_dimension: int,
-    default_k: int,
     memory_budget: int | None = None,
     geodesic: bool = False,
     backend: str = "numpy",
@@ -186,23 +184,12 @@ def build_execution_plan(
 
     metric_plans = []
     all_requests: list[ResourceRequest] = []
-    for definition, spec in zip(definitions, specs, strict=True):
+    for metric in metrics:
         bindings = []
-        for requirement in definition.resources:
-            if requirement.uses_k:
-                requirement_default_k = (
-                    math.isqrt(n_samples)
-                    if requirement.k_default_rule == "sqrt"
-                    else default_k
-                )
-                k = spec["params"].get("k", requirement_default_k)
-            else:
-                k = None
+        for requirement in metric.requirements:
+            k = metric.params["k"] if requirement.uses_k else None
             parameter = (
-                spec["params"].get(
-                    requirement.parameter_name,
-                    requirement.default_parameter,
-                )
+                metric.params[requirement.parameter_name]
                 if requirement.parameter_name is not None
                 else None
             )
@@ -212,7 +199,7 @@ def build_execution_plan(
             )
             bindings.append(ResourceBinding(requirement, requests))
             all_requests.extend(requests)
-        metric_plans.append(MetricPlan(definition.id, tuple(bindings)))
+        metric_plans.append(MetricPlan(metric.definition.id, tuple(bindings)))
 
     maxima: dict[tuple[ResourceKind, Space], int] = {}
     requested_pairs = {(request.kind, request.space) for request in all_requests}
@@ -246,37 +233,21 @@ def build_execution_plan(
         Space.PAIRED,
     ) in requested_pairs
     has_pair_resources = has_pair_statistics or has_ordered_pair_statistics
-    rank_membership_ks = tuple(
-        sorted(
-            {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id
-                in {
-                    "trustworthiness_continuity",
-                    "class_aware_trustworthiness_continuity",
+
+    def widths(*aliases: str) -> tuple[int, ...]:
+        return tuple(
+            sorted(
+                {
+                    metric.params["k"]
+                    for metric in metrics
+                    if metric.definition.alias in aliases
                 }
-            }
+            )
         )
-    )
-    lcmc_ks = tuple(
-        sorted(
-            {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id == "local_continuity_meta_criteria"
-            }
-        )
-    )
-    nd_ks = tuple(
-        sorted(
-            {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id == "neighbor_dissimilarity"
-            }
-        )
-    )
+
+    rank_membership_ks = widths("tnc", "ca_tnc")
+    lcmc_ks = widths("lcmc")
+    nd_ks = widths("nd")
     non_pair_cache_bytes = _estimate_non_pair_cache_bytes(
         all_requests,
         maxima,
@@ -924,8 +895,8 @@ def build_execution_plan(
     snc_plan = None
     snc_metric_indices = [
         index
-        for index, definition in enumerate(definitions)
-        if definition.id == "steadiness_cohesiveness"
+        for index, metric in enumerate(metrics)
+        if metric.definition.id == "steadiness_cohesiveness"
     ]
     if snc_metric_indices:
         requested_workers = {}
@@ -934,11 +905,11 @@ def build_execution_plan(
         metric_iteration_bytes = {}
         metric_working_bytes = {}
         for metric_index in snc_metric_indices:
-            params = specs[metric_index]["params"]
-            k = params.get("k", math.isqrt(n_samples))
-            walk_num = max(1, int(n_samples * params.get("walk_num_ratio", 0.3)))
-            workers = params.get("n_jobs", 1)
-            usable_workers = min(workers, params.get("iteration", 150))
+            params = metrics[metric_index].params
+            k = params["k"]
+            walk_num = max(1, int(n_samples * params["walk_num_ratio"]))
+            workers = params["n_jobs"]
+            usable_workers = min(workers, params["iteration"])
             graph_entries = n_samples * n_samples
             graph_bytes = (
                 2 * graph_entries * SNC_SPARSE_BYTES_PER_ENTRY

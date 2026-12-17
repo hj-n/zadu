@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
@@ -12,6 +11,7 @@ from sklearn.cluster import KMeans
 from sklearn.neighbors import NearestNeighbors
 
 from .pairwise_dist import pairwise_distance_matrix
+from .validation import resolve_neighbor_k, validate_positive_real
 
 
 class SNCCPU:
@@ -47,10 +47,8 @@ class SNCCPU:
             raise TypeError("iteration must be an integer")
         if iteration < 1:
             raise ValueError("iteration must be at least 1")
-        if not np.isfinite(walk_num_ratio) or walk_num_ratio <= 0:
-            raise ValueError("walk_num_ratio must be finite and greater than zero")
-        if not np.isfinite(alpha) or alpha <= 0:
-            raise ValueError("alpha must be finite and greater than zero")
+        walk_num_ratio = validate_positive_real(walk_num_ratio, "walk_num_ratio")
+        alpha = validate_positive_real(alpha, "alpha")
         if not isinstance(cluster_strategy, str):
             raise TypeError("cluster_strategy must be a string")
         if cluster_strategy not in {
@@ -84,7 +82,7 @@ class SNCCPU:
         self.iteration = int(iteration)
         self.walk_num = max(1, int(self.n * walk_num_ratio))
         self.alpha = float(alpha)
-        self.k = math.isqrt(self.n) if k is None else int(k)
+        self.k = resolve_neighbor_k(self.n, k, "optional_neighbor")
         self.cluster_strategy = cluster_strategy
         self.n_jobs = min(int(n_jobs), self.iteration)
         self.working_memory_bytes = (
@@ -97,9 +95,6 @@ class SNCCPU:
             self.rng = np.random
         else:
             self.rng = np.random.RandomState(random_state)
-
-        if self.k < 1 or self.k >= self.n:
-            raise ValueError(f"k must satisfy 1 <= k < n (n={self.n}), got k={self.k}")
 
         self.max_compress: float | None = None
         self.min_compress: float | None = None

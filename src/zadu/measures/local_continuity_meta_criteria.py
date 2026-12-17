@@ -4,7 +4,7 @@ import numpy.typing as npt
 from zadu.engine.resources import NeighborStatistics
 
 from .utils import knn
-from .utils.validation import validate_pair
+from .utils.validation import validate_neighbor_k, validate_pair
 from .utils.vectorized import rowwise_intersection_count
 
 
@@ -27,6 +27,7 @@ def measure(
                   dict: local continuity meta-criteria
     """
     orig, emb = validate_pair(orig, emb)
+    k = validate_neighbor_k(len(orig), k)
     if neighbor_statistics is not None:
         local_distortion_list = neighbor_statistics.local_lcmc[k]
         average_distortion = float(np.mean(local_distortion_list))

@@ -5,7 +5,7 @@ from scipy.sparse import issparse
 from zadu.engine.resources import NeighborStatistics
 
 from .utils import knn
-from .utils.validation import validate_pair
+from .utils.validation import validate_neighbor_k, validate_pair
 
 
 def measure(
@@ -28,6 +28,7 @@ def measure(
     """
 
     orig, emb = validate_pair(orig, emb)
+    k = validate_neighbor_k(len(orig), k)
     if neighbor_statistics is not None:
         return {"neighbor_dissimilarity": neighbor_statistics.neighbor_dissimilarity[k]}
 

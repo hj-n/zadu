@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import math
 from collections import deque
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import replace
@@ -19,6 +18,7 @@ from .engine.batching import BatchExecutionPlan, build_batch_execution_plan
 from .engine.config import ExecutionConfig
 from .engine.errors import EmbeddingExecutionError
 from .engine.planner import build_execution_plan
+from .engine.resolve import resolve_specs
 from .engine.resources import ResourceCache, ResourceKind, Space
 from .engine.result import build_many_run_info, build_run_info, build_stream_run_info
 from .engine.streaming import EmbeddingResult
@@ -26,11 +26,8 @@ from .engine.workspace import gap_workspace, procrustes_workspace
 from .measures.utils.validation import (
     as_finite_2d,
     validate_labels,
-    validate_neighbor_k,
-    validate_positive_real,
-    validate_trustworthiness_k,
 )
-from .registry import METRIC_BY_ALIAS, METRIC_BY_ID, MetricDefinition
+from .registry import METRIC_BY_ALIAS
 
 
 class ZADU:
@@ -51,7 +48,6 @@ class ZADU:
         max_memory_bytes: int | None = None,
         execution: ExecutionConfig | None = None,
     ):
-        self.spec_list = deepcopy(spec_list)
         self.return_local = bool(return_local)
         self.verbose = bool(verbose)
         self.geodesic = bool(geodesic)
@@ -78,9 +74,12 @@ class ZADU:
         self.orig_knn_indices = None
         self.emb_knn_indices = None
 
-        self._definitions: list[MetricDefinition] = []
-        self._validate_and_normalize_specs()
-        self._interpret_specs()
+        self._metrics = resolve_specs(spec_list, len(self.orig))
+        self._definitions = [m.definition for m in self._metrics]
+        # Compatibility view, isolated from the plan and the caller.
+        self.spec_list = deepcopy(
+            [{"id": m.definition.id, "params": dict(m.params)} for m in self._metrics]
+        )
         self._provider = create_resource_provider(self.execution)
         provider_working_memory = getattr(
             self._provider,
@@ -88,11 +87,9 @@ class ZADU:
             None,
         )
         self._execution_plan = build_execution_plan(
-            self._definitions,
-            self.spec_list,
+            self._metrics,
             n_samples=self.orig.shape[0],
             original_dimension=self.orig.shape[1],
-            default_k=self.DEFAULT_K,
             memory_budget=self.max_memory_bytes,
             geodesic=self.geodesic,
             backend=self._provider.name,
@@ -102,6 +99,7 @@ class ZADU:
             temporary_directory=self.execution.temporary_directory,
             temporary_budget=self.execution.temporary_budget_bytes,
         )
+        self._sync_plan_views()
         self.distance_matrices_flag = any(
             key.kind is ResourceKind.DISTANCE_MATRIX
             for key in self._execution_plan.resources
@@ -616,16 +614,15 @@ class ZADU:
             else self.max_memory_bytes - base.estimated_cache_bytes
         )
         estimates = {}
-        for index, (spec, definition) in enumerate(
-            zip(self.spec_list, self._definitions, strict=True)
-        ):
+        for index, metric in enumerate(self._metrics):
+            definition = metric.definition
             width = max(8, itemsize, self.orig.dtype.itemsize)
             if definition.workspace == "procrustes":
                 workspace = procrustes_workspace(
                     len(self.orig),
                     self.orig.shape[1],
                     dimension,
-                    spec["params"].get("k", self.DEFAULT_K),
+                    metric.params["k"],
                     width,
                 )
             elif definition.workspace == "gap":
@@ -634,7 +631,7 @@ class ZADU:
                     self.orig.shape[1],
                     dimension,
                     width,
-                    precomputed=spec["params"].get("metric") == "precomputed",
+                    precomputed=metric.params.get("metric") == "precomputed",
                 )
             else:
                 continue
@@ -716,10 +713,9 @@ class ZADU:
         score_results = []
         local_results = []
         metric_timings = []
-        for index, (spec, definition) in enumerate(
-            zip(self.spec_list, self._definitions, strict=True)
-        ):
-            exec_params = dict(spec["params"])
+        for index, metric in enumerate(self._metrics):
+            definition = metric.definition
+            exec_params = dict(metric.params)
             if "orig" in definition.inputs:
                 exec_params["orig"] = self.orig
             if "emb" in definition.inputs:
@@ -807,12 +803,9 @@ class ZADU:
         return dict(snc_plan.effective_workers)
 
     def _parallel_fallback_reason(self) -> str | None:
-        for spec, definition in zip(
-            self.spec_list,
-            self._definitions,
-            strict=True,
-        ):
-            params = spec["params"]
+        for metric in self._metrics:
+            definition = metric.definition
+            params = dict(metric.params)
             if _contains_mutable_random_state(params):
                 return "mutable_random_state"
             if (
@@ -870,113 +863,19 @@ class ZADU:
             )
         return replace(config, memory_budget=int(max_memory_bytes))
 
-    def _validate_and_normalize_specs(self) -> None:
-        if isinstance(self.spec_list, (str, bytes)) or not isinstance(
-            self.spec_list, Sequence
-        ):
-            raise TypeError("spec_list must be a sequence of measure specifications")
-
-        for spec in self.spec_list:
-            if not isinstance(spec, dict):
-                raise TypeError("Each measure specification must be a dictionary")
-            if "id" not in spec:
-                raise ValueError(
-                    f"Measure specification missing required key 'id': {spec}"
-                )
-
-            raw_id = spec["id"]
-            measure_id = raw_id.value if hasattr(raw_id, "value") else str(raw_id)
-            definition = METRIC_BY_ID.get(measure_id) or METRIC_BY_ALIAS.get(measure_id)
-            if definition is None:
-                raise ValueError(f"Invalid measure name: {measure_id}")
-
-            params = spec.get("params")
-            if params is None:
-                params = {}
-            if not isinstance(params, dict):
-                raise TypeError(
-                    f"Invalid params for measure {measure_id}: params must be a dict"
-                )
-
-            unknown = set(params) - definition.user_params
-            if unknown:
-                names = ", ".join(sorted(unknown))
-                raise ValueError(
-                    f"Invalid parameter(s) {names} for measure {definition.id}"
-                )
-
-            spec["id"] = definition.id
-            spec["params"] = params
-            if definition.id in {"distance_to_measure", "kl_divergence"}:
-                params["sigma"] = validate_positive_real(
-                    params.get("sigma", 0.1),
-                    "sigma",
-                )
-            if definition.id == "steadiness_cohesiveness":
-                self._validate_snc_params(params)
-            self._validate_k(definition, params)
-            self._definitions.append(definition)
-
-    def _validate_k(self, definition: MetricDefinition, params: dict[str, Any]) -> None:
-        if definition.k_rule is None:
-            return
-        value = params.get("k")
-        if definition.k_rule == "optional_neighbor" and value is None:
-            return
-        if value is None:
-            value = self.DEFAULT_K
-        if definition.k_rule == "trustworthiness":
-            validate_trustworthiness_k(self.orig.shape[0], value)
-        else:
-            validate_neighbor_k(self.orig.shape[0], value)
-
-    @staticmethod
-    def _validate_snc_params(params: dict[str, Any]) -> None:
-        if "iteration" in params:
-            iteration = params["iteration"]
-            if isinstance(iteration, bool) or not isinstance(iteration, Integral):
-                raise TypeError("iteration must be an integer")
-            if iteration < 1:
-                raise ValueError("iteration must be at least 1")
-            params["iteration"] = int(iteration)
-        for name, default in (("walk_num_ratio", 0.3), ("alpha", 0.1)):
-            if name in params:
-                params[name] = validate_positive_real(params.get(name, default), name)
-        if "n_jobs" in params:
-            n_jobs = params["n_jobs"]
-            if isinstance(n_jobs, bool) or not isinstance(n_jobs, Integral):
-                raise TypeError("n_jobs must be an integer")
-            if n_jobs < 1:
-                raise ValueError("n_jobs must be at least 1")
-            params["n_jobs"] = int(n_jobs)
-
-    def _interpret_specs(self) -> None:
-        for spec, definition in zip(self.spec_list, self._definitions, strict=True):
-            params = spec["params"]
-            for requirement in definition.resources:
-                if requirement.argument == "distance_matrices":
-                    self.distance_matrices_flag = True
-                elif (
-                    requirement.argument == "knn_ranking_info"
-                    or requirement.argument == "rank_comparisons"
-                ):
-                    self.ranking_k = max(
-                        self.ranking_k, params.get("k", self.DEFAULT_K)
-                    )
-                elif (
-                    requirement.argument == "knn_info"
-                    or requirement.argument == "neighbor_statistics"
-                ):
-                    default_k = (
-                        math.isqrt(self.orig.shape[0])
-                        if requirement.k_default_rule == "sqrt"
-                        else self.DEFAULT_K
-                    )
-                    self.knn_both_k = max(self.knn_both_k, params.get("k", default_k))
-                elif requirement.argument == "knn_emb_info":
-                    self.knn_emb_k = max(
-                        self.knn_emb_k, params.get("k", self.DEFAULT_K)
-                    )
+    def _sync_plan_views(self) -> None:
+        for metric in self._execution_plan.metric_plans:
+            for binding in metric.bindings:
+                k = binding.requests[0].k
+                if k is None:
+                    continue
+                argument = binding.requirement.argument
+                if argument in {"knn_ranking_info", "rank_comparisons"}:
+                    self.ranking_k = max(self.ranking_k, k)
+                elif argument in {"knn_info", "neighbor_statistics"}:
+                    self.knn_both_k = max(self.knn_both_k, k)
+                elif argument == "knn_emb_info":
+                    self.knn_emb_k = max(self.knn_emb_k, k)
 
     def _prepare_original_space(self) -> None:
         self._resource_cache.prepare_original(self.orig)

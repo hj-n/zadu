@@ -4,7 +4,7 @@ import numpy.typing as npt
 from zadu.engine.workspace import procrustes_workspace
 
 from .utils import knn
-from .utils.validation import validate_pair
+from .utils.validation import validate_neighbor_k, validate_pair
 from .utils.vectorized import iter_row_blocks
 
 
@@ -25,6 +25,7 @@ def measure(
             Procrustes score
     """
     orig, emb = validate_pair(orig, emb)
+    k = validate_neighbor_k(len(orig), k)
 
     # k nearest neighbors in original space and embedded space each
     if knn_info is None:
