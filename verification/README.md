@@ -134,6 +134,15 @@ use a rational pairwise scatter calculation for Caliński–Harabasz and
 evaluate Davies–Bouldin with both default and explicit exponents.
 Each DB comparison records the effective `p` and `q`.
 
+## Clustering and external validation
+
+Run `python -m verification --metric c_evm` for both public paths.
+The reference uses the known partitions of separated points and small
+permutations for the fixed-margin AMI expectation. The cases cover all
+eight keys, both DBSCAN noise policies, entropy averages and V-measure
+weights. Run `python -m pytest -q src/zadu/tests/test_c_evm.py` to test
+fit reuse, coverage, translated coordinates and nearly singleton partitions.
+
 ## Steadiness and Cohesiveness proofs
 
 The [SNC project](lean/SNC/README.md) bounds both global scores with the

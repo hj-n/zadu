@@ -166,7 +166,11 @@ labels and `random_state` defaults to `0`. Override them through
 `clustering_args`. All four validation scores are higher-is-better, with 1
 indicating agreement. Adjusted Rand and adjusted mutual information may be
 negative; normalized mutual information and V-measure range from 0 to 1.
-DBSCAN's noise label is passed to the selected scorer along with cluster labels.
+DBSCAN excludes predicted noise by default. Use `noise_policy="as_cluster"`
+to retain those rows as a group. Check the evaluated fraction and keep
+at least two reference classes. AMI and NMI accept `average_method`
+(`arithmetic`, `geometric`, `min` or `max`). V-measure accepts finite
+`beta > 0` with default 1. See the [score definitions](clustering-and-external-validation-measure.md).
 
 ### Distance Consistency
 

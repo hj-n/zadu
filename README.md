@@ -88,6 +88,12 @@ Caliński–Harabasz or Davies–Bouldin. The development version accepts
 `p` for centroid distances and `q` for the radius power mean with
 `measure="davies_bouldin"`.
 
+[Clustering and external validation](docs/measures/clustering-and-external-validation-measure.md)
+fits K-means by default. In the development version, DBSCAN excludes
+predicted noise from scoring by default. Check the retained fraction
+when comparing projections. Use `noise_policy="as_cluster"` for the
+0.5.4 noise policy.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

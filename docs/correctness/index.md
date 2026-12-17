@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C and IVM rows cover the development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM and `c_evm` rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -32,7 +32,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 50 | 1.11e-16 | 1e-12 |
-| [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
+| [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 46 | 1.11e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 20 | 8.88e-16 | 1e-12 |
@@ -244,6 +244,15 @@ on a line. Run `python -m verification.lean_ivm` to audit the proof and
 check twelve endpoint layouts through both APIs. The table also counts
 numerical checks for all three IVM options, including the CH Table II
 partition, translation cases and nondefault Davies–Bouldin exponents.
+
+## Clustering and external validation
+
+[External scores](../measures/clustering-and-external-validation-measure.md)
+are checked against prescribed partitions, including both DBSCAN noise
+policies. The reference computes chance agreement from fixed margins
+and uses small label permutations for expected mutual information. The
+checks include a negative AMI, a reference label of `-1`, four entropy
+averages and weighted V-measure.
 
 ## Steadiness and Cohesiveness
 

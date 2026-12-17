@@ -4,6 +4,16 @@
 
 ### Computation
 
+- **DBSCAN under `c_evm` now excludes predicted noise by default.**
+  Use `noise_policy="as_cluster"` for the 0.5.4 policy. Scoring requires
+  two reference classes after filtering. Inspect the retained fraction
+  with `return_info=True` on the direct function or the runner's
+  `last_run_info["metrics"][i]["partition"]`. Matching scalar estimator
+  settings share one fit per projection.
+- Euclidean DBSCAN uses coordinate differences to protect small separations
+  after translation. AMI uses conditional entropies for the chance adjustment.
+  AMI and NMI now accept `average_method` and V-measure accepts `beta`.
+
 - IVM computes Silhouette from coordinate differences in row blocks.
   Caliński–Harabasz uses exact scatter ratios and rejects zero within-class
   scatter. Davies–Bouldin accepts `p` for centroid distance and `q` for
