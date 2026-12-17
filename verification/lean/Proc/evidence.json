@@ -1,0 +1,177 @@
+{
+  "metric_id": "procrustes",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "83132c1e1983ebc22aeba350d5629b9ed22b8b1c0dd07b57cd4003c59e12f2bf",
+  "theorems": {
+    "P1": [
+      "Proc.normSq_nn",
+      "Proc.energy_pos",
+      "Proc.centered_translation",
+      "Proc.minimum_zero",
+      "Proc.translated",
+      "Proc.scaled_length",
+      "Proc.scaled_rank",
+      "Proc.scaled_neighbors",
+      "Proc.scaled_pick",
+      "Proc.scaled_strict",
+      "Proc.scaled_injective",
+      "Proc.scaled_ratio",
+      "Proc.scaled_tp",
+      "Proc.factor_pos",
+      "Proc.compression",
+      "Proc.row_fit",
+      "Proc.proc_zero",
+      "Proc.joint"
+    ]
+  },
+  "dependencies": {
+    "Proc.normSq_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.energy_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.centered_translation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.minimum_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.translated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_length": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_rank": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_neighbors": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_pick": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_strict": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_injective": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_ratio": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.scaled_tp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.factor_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.compression": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.row_fit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.proc_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Proc.joint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "axis": [
+        0,
+        10,
+        22
+      ],
+      "divisor": 27,
+      "id": "proc_grid_3",
+      "matched": "0",
+      "min_energy": "50",
+      "released": "328401001/357246450"
+    },
+    {
+      "axis": [
+        0,
+        26,
+        54,
+        84,
+        116
+      ],
+      "divisor": 125,
+      "id": "proc_grid_5",
+      "matched": "0",
+      "min_energy": "3924",
+      "released": "86730992731604783863/87723338655879337500"
+    },
+    {
+      "axis": [
+        0,
+        442,
+        886,
+        1332,
+        1780,
+        2230,
+        2682,
+        3136,
+        3592,
+        4050,
+        4510,
+        4972,
+        5436,
+        5902,
+        6370,
+        6840,
+        7312,
+        7786,
+        8262,
+        8740,
+        9220
+      ],
+      "divisor": 9261,
+      "id": "proc_grid_21",
+      "matched": "0",
+      "min_energy": "140731556",
+      "released": "127720653343709648844367206966362488189864125637996500387048508676759527070924228281764264352118888460108480797158704893726747066712721486448531/127738102085012412784721721250460512079255742631239591547795695617428845936410646467112958038043833392530688087743711735842133841224974837015420"
+    }
+  ]
+}

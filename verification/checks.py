@@ -12,6 +12,7 @@ from zadu import ZADU, ExecutionConfig
 from zadu.registry import METRIC_BY_ALIAS
 
 from .mrre_witness import witness
+from .proc_grid import compressed_grid
 from .reference import calculate
 from .topo_grid import grid
 
@@ -24,6 +25,9 @@ def read(path):
 
 DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
+for case in read("fixtures/proc.json"):
+    if "side" in case and "profile" not in case:
+        DATA[case["dataset"]] = compressed_grid(case["side"])
 for case in read("fixtures/topo.json"):
     if "grid" in case:
         DATA[case["dataset"]] = grid(case["grid"], case["compact"])
@@ -161,6 +165,7 @@ def check(alias, case, path, tol, *, exact=None):
         or (alias == "l_tnc" and case["params"].get("cvm", "dsc") == "dsc")
         or (alias == "ivm" and "endpoint" in case)
         or (alias == "topo" and "grid" in case)
+        or (alias == "proc" and "side" in case)
     ):
         from .lean_common import implementation_error
 
@@ -170,6 +175,8 @@ def check(alias, case, path, tol, *, exact=None):
             from .lean_lcmc import recorded_targets
         elif alias == "l_tnc":
             from .lean_l_tnc import recorded_targets
+        elif alias == "proc":
+            from .lean_proc import recorded_targets
         elif alias == "topo":
             from .lean_topo import recorded_targets
         elif alias == "ivm":
@@ -184,8 +191,8 @@ def check(alias, case, path, tol, *, exact=None):
         if exact is None:
             exact = recorded_targets()[case["id"]]
         error = implementation_error(scores, local, exact, tol)
-        if alias == "topo":
-            # The harmonic reference above rounds individual logarithms.
+        if alias in {"topo", "proc"}:
+            # The numerical reference above can introduce rounding error.
             # Report the exact target used to compute the recorded error.
             expected = {key: float(value) for key, value in exact[0].items()}
     record = {
@@ -214,6 +221,13 @@ def check_design(alias, case, tol, *, exact=None):
         from .lean_dsc import recorded_targets
 
         implementation_error(target, {}, recorded_targets()[case["id"]], tol)
+    elif alias == "proc" and "side" in case:
+        from .lean_common import implementation_error
+        from .lean_proc import recorded_targets
+
+        if exact is None:
+            exact = recorded_targets()[case["id"]]
+        implementation_error(target, {}, exact, tol)
     elif alias == "snc" and case["dataset"] in {"snc_five", "snc_five_swapped"}:
         from .lean_common import implementation_error
         from .lean_snc import recorded_targets

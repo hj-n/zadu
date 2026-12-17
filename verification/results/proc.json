@@ -1,7 +1,7 @@
 {
   "metric_id": "procrustes",
   "zadu": "0.5.4",
-  "revision": "c5435c5ef3a3afe345ce0457ef2a3951256d3601",
+  "revision": "a21ff587b6a6710ac4211657fdbeee3961eaa346",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -12,7 +12,7 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1, matched IDs)"
   },
   "comparison": {
     "backend": "numpy",
@@ -20,7 +20,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension.",
+    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension. Three planar grids also use exact centered coordinates for the matched and rank-paired calculations.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -29,7 +29,10 @@
     ]
   },
   "reference_only": [
-    "cloud_4"
+    "cloud_4",
+    "proc_grid_3_matched",
+    "proc_grid_5_matched",
+    "proc_grid_21_matched"
   ],
   "comparisons": [
     {
@@ -103,6 +106,78 @@
       },
       "local_keys": [],
       "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "proc_grid_3",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.9192561633572566
+      },
+      "scores": {
+        "procrustes": 0.9192561633572566
+      },
+      "local_keys": [],
+      "max_abs_error": 2.14643413327886e-17
+    },
+    {
+      "case": "proc_grid_3",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.9192561633572566
+      },
+      "scores": {
+        "procrustes": 0.9192561633572566
+      },
+      "local_keys": [],
+      "max_abs_error": 2.14643413327886e-17
+    },
+    {
+      "case": "proc_grid_5",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.9886877775118965
+      },
+      "scores": {
+        "procrustes": 0.9886877775118965
+      },
+      "local_keys": [],
+      "max_abs_error": 2.6726554021169136e-17
+    },
+    {
+      "case": "proc_grid_5",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.9886877775118965
+      },
+      "scores": {
+        "procrustes": 0.9886877775118965
+      },
+      "local_keys": [],
+      "max_abs_error": 2.6726554021169136e-17
+    },
+    {
+      "case": "proc_grid_21",
+      "path": "direct",
+      "expected": {
+        "procrustes": 0.9998634022189311
+      },
+      "scores": {
+        "procrustes": 0.9998634022189311
+      },
+      "local_keys": [],
+      "max_abs_error": 3.143257533246684e-18
+    },
+    {
+      "case": "proc_grid_21",
+      "path": "runner",
+      "expected": {
+        "procrustes": 0.9998634022189311
+      },
+      "scores": {
+        "procrustes": 0.9998634022189311
+      },
+      "local_keys": [],
+      "max_abs_error": 3.143257533246684e-18
     }
   ],
   "max_abs_error": 1.1102230246251565e-16

@@ -40,5 +40,77 @@
     "expected": {
       "procrustes": 0.18009902025868785
     }
+  },
+  {
+    "id": "proc_grid_3",
+    "dataset": "proc_grid_3",
+    "side": 3,
+    "params": {
+      "k": 2
+    },
+    "expected": {
+      "procrustes": 0.9192561633572566
+    }
+  },
+  {
+    "id": "proc_grid_3_matched",
+    "dataset": "proc_grid_3",
+    "side": 3,
+    "params": {
+      "k": 2,
+      "matched": true
+    },
+    "profile": "reference_only",
+    "expected": {
+      "procrustes": 0.0
+    }
+  },
+  {
+    "id": "proc_grid_5",
+    "dataset": "proc_grid_5",
+    "side": 5,
+    "params": {
+      "k": 4
+    },
+    "expected": {
+      "procrustes": 0.9886877775118965
+    }
+  },
+  {
+    "id": "proc_grid_5_matched",
+    "dataset": "proc_grid_5",
+    "side": 5,
+    "params": {
+      "k": 4,
+      "matched": true
+    },
+    "profile": "reference_only",
+    "expected": {
+      "procrustes": 0.0
+    }
+  },
+  {
+    "id": "proc_grid_21",
+    "dataset": "proc_grid_21",
+    "side": 21,
+    "params": {
+      "k": 20
+    },
+    "expected": {
+      "procrustes": 0.9998634022189311
+    }
+  },
+  {
+    "id": "proc_grid_21_matched",
+    "dataset": "proc_grid_21",
+    "side": 21,
+    "params": {
+      "k": 20,
+      "matched": true
+    },
+    "profile": "reference_only",
+    "expected": {
+      "procrustes": 0.0
+    }
   }
 ]

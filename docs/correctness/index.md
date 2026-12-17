@@ -33,7 +33,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 16 | 2.91e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, reference only)` | 4 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
-| [`proc`](../measures/procrustes.md) | reviewed | `not_run` | 6 | 1.11e-16 | 1e-12 |
+| [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 12 | 1.11e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `not_run` | 10 | 0 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `not_run` | 8 | 2.22e-16 | 1e-12 |
 | [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `not_run` | 6 | 0 | 1e-12 |
@@ -247,6 +247,14 @@ Lean proves that [zero can coexist with disjoint neighborhoods](../measures/topo
 for every positive k. Run `python -m verification.lean_topo` to check the
 proof and compare six grids through both entry points. The table also
 includes the original four examples checked against the harmonic formula.
+
+## Procrustes
+
+Lean proves that [matched Procrustes and Topographic Product can both be zero](../measures/procrustes.md#can-a-perfect-fit-hide-lost-neighbors)
+when every top-k neighbor changes. The proof uses the original IDs in
+both spaces. The table counts the released 0.5.4 calls, which pair rows
+by rank. Run `python -m verification.lean_proc` to compare both conventions
+on three grids and check Topographic Product on the same inputs.
 
 ## Reproduce the checks
 

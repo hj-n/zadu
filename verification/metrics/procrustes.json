@@ -43,7 +43,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension.",
+    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension. Three planar grids also use exact centered coordinates for the matched and rank-paired calculations.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -53,6 +53,34 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "not_run"
+    "formal_proof": "proved (P1, matched IDs)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Proc",
+    "evidence": "lean/Proc/evidence.json",
+    "domain": "For every k ≥ 2, two aligned tie-free planar grids have (k+1)² points. The fit allows reflections, excludes the anchor and has no free scale.",
+    "scope": "With original IDs in both spaces, every local residual and the global mean vanish despite disjoint top-k sets. The same coordinates have zero Topographic Product at every cutoff. The released rank-paired calculation is checked separately on finite examples.",
+    "theorems": {
+      "P1": [
+        "Proc.normSq_nn",
+        "Proc.energy_pos",
+        "Proc.centered_translation",
+        "Proc.minimum_zero",
+        "Proc.translated",
+        "Proc.scaled_length",
+        "Proc.scaled_rank",
+        "Proc.scaled_neighbors",
+        "Proc.scaled_pick",
+        "Proc.scaled_strict",
+        "Proc.scaled_injective",
+        "Proc.scaled_ratio",
+        "Proc.scaled_tp",
+        "Proc.factor_pos",
+        "Proc.compression",
+        "Proc.row_fit",
+        "Proc.proc_zero",
+        "Proc.joint"
+      ]
+    }
   }
 }

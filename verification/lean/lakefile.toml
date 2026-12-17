@@ -51,3 +51,6 @@ name = "SNC"
 
 [[lean_lib]]
 name = "Topo"
+
+[[lean_lib]]
+name = "Proc"

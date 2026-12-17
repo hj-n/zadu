@@ -1,4 +1,4 @@
-name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC and Topographic Product proofs
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product and Procrustes proofs
 
 on:
   pull_request:
@@ -7,6 +7,11 @@ on:
       - "verification/lean/**"
       - "verification/lean_tnc.py"
       - "verification/lean_common.py"
+      - "verification/lean_proc.py"
+      - "verification/test_proc.py"
+      - "verification/proc_grid.py"
+      - "verification/fixtures/proc.json"
+      - "verification/metrics/procrustes.json"
       - "verification/lean_topo.py"
       - "verification/test_topo.py"
       - "verification/topo_grid.py"
@@ -106,7 +111,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned Mathlib dependencies
         working-directory: verification/lean
-        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean)
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean)
       - name: Check T&C proofs, exact scores and both ZADU entry points
         run: python -m verification.lean_tnc
       - name: Check MRRE proofs, exact scores and both ZADU entry points
@@ -137,3 +142,5 @@ jobs:
         run: python -m verification.lean_snc
       - name: Check Topographic Product cancellation and disjoint neighborhoods
         run: python -m verification.lean_topo
+      - name: Check matched Procrustes and Topographic Product on the same grids
+        run: python -m verification.lean_proc
