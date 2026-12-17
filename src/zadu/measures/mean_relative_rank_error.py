@@ -1,11 +1,67 @@
+"""Directional MRRE preservation scores with index-ordered distance ties."""
+
+from math import lcm
+
 import numpy as np
 import numpy.typing as npt
 
 from zadu.engine.resources import RankComparisons
 
 from .utils import knn
-from .utils.validation import validate_neighbor_k, validate_pair
+from .utils.validation import validate_mrre_options, validate_neighbor_k, validate_pair
 from .utils.vectorized import gather_ranks
+
+
+def _divisor(n: int, k: int, normalization: str) -> tuple[int, int]:
+    """Return numerator and common denominator of one anchor's exact divisor.
+
+    Scale all reciprocal ranks by their LCM to compare cuts without rounding.
+    Each step moves one rank from the harmonic tail into the reversed prefix.
+    This takes a linear number of integer operations, with no table of cuts.
+    """
+    ranks = range(1, k + 1)
+    unit = 1
+    for r in ranks:
+        unit = lcm(unit, r)
+    if normalization == "paper":
+        return sum(abs(n + 1 - 2 * r) * (unit // r) for r in ranks), unit
+
+    tail = sum(unit // r for r in ranks)
+    best = prefix = 0
+    for m in ranks:
+        weight = unit // m
+        tail -= weight
+        prefix += abs(n - 2 * m) * weight
+        # The remaining ranks are s = r - m, so each displacement is m.
+        best = max(best, prefix + m * tail)
+    return best, unit
+
+
+def _local(opposing, k, divisor):
+    """Score ranks in selected-neighbor order with O(n) temporary storage."""
+    n = len(opposing)
+    numerator, unit = divisor
+    if not numerator:  # n=2, k=1: the only non-self rank is always one.
+        return np.ones(n)
+    scale = numerator / unit
+    ranks = np.arange(1, k + 1, dtype=np.float64)
+    local = np.empty(n)
+    rows = max(1, n // k)
+    for start in range(0, n, rows):
+        block = opposing[start : start + rows, :k]
+        delta = np.subtract(block, ranks, dtype=np.float64)
+        np.abs(delta, out=delta)
+        delta /= ranks
+        local[start : start + rows] = 1 - delta.sum(axis=1) / scale
+
+    # Near cancellation the rounded sum can lie on the wrong side of
+    # the divisor. Re-evaluate those rows exactly, preserving signed scores.
+    for i in np.flatnonzero(np.abs(local) <= (k + 4) * np.finfo(float).eps):
+        loss = sum(
+            abs(int(s) - r) * (unit // r) for r, s in enumerate(opposing[i, :k], 1)
+        )
+        local[i] = (numerator - loss) / numerator
+    return local
 
 
 def measure(
@@ -15,80 +71,45 @@ def measure(
     knn_ranking_info: tuple | None = None,
     return_local: bool = False,
     rank_comparisons: RankComparisons | None = None,
+    *,
+    tie_method: str = "index",
+    normalization: str = "theoretical",
 ) -> tuple | dict:
-    """
-    Compute Mean Relative Rank Error (MRRE) of the embedding
-    INPUT:
-            ndarray: orig: original data
-            ndarray: emb: embedded data
-            int: k: number of nearest neighbors to consider
-            tuple: knn_ranking_info: precomputed k-nearest neighbors and rankings of the original and embedded data (Optional)
-    OUTPUT:
-            dict: MRRE_false and MRRE_missing
+    """Return MRRE preservation scores for the projected and original lists.
+
+    Select 1 <= k < n neighbors by distance, breaking ties by row index.
+    The default divisor is the maximum weighted rank error. Use
+    normalization="paper" for the published divisor, which allows negative
+    scores. Set return_local=True to also return both pointwise arrays.
     """
     orig, emb = validate_pair(orig, emb)
-    k = validate_neighbor_k(len(orig), k)
+    n = len(orig)
+    k = validate_neighbor_k(n, k)
+    validate_mrre_options(tie_method, normalization)
     if rank_comparisons is not None:
-        target_ranks = np.arange(1, k + 1)
-        false_result = _mrre_from_ranks(
-            rank_comparisons.orig_ranks_of_emb[:, :k],
-            target_ranks,
-            orig.shape[0],
-            k,
-            return_local,
-        )
-        missing_result = _mrre_from_ranks(
-            rank_comparisons.emb_ranks_of_orig[:, :k],
-            target_ranks,
-            orig.shape[0],
-            k,
-            return_local,
-        )
-        if return_local:
-            mrre_false, local_false = false_result
-            mrre_missing, local_missing = missing_result
-            return (
-                {"mrre_false": mrre_false, "mrre_missing": mrre_missing},
-                {
-                    "local_mrre_false": local_false,
-                    "local_mrre_missing": local_missing,
-                },
+        if knn_ranking_info is not None:
+            raise ValueError("Supply only one index rank cache")
+        rx = rank_comparisons.orig_ranks_of_emb
+        ry = rank_comparisons.emb_ranks_of_orig
+        if any(r.ndim != 2 or r.shape[0] != n or r.shape[1] < k for r in (rx, ry)):
+            raise ValueError(
+                "Rank comparisons must cover n rows and at least k neighbors"
             )
-        return {"mrre_false": false_result, "mrre_missing": missing_result}
-    if knn_ranking_info is None:
-        orig_knn_indices, orig_ranking = knn.knn_with_ranking(orig, k)
-        emb_knn_indices, emb_ranking = knn.knn_with_ranking(emb, k)
     else:
-        orig_knn_indices, orig_ranking, emb_knn_indices, emb_ranking = (
-            knn.checked_ranking(knn_ranking_info, len(orig), k)
-        )
+        if knn_ranking_info is None:
+            ix, x = knn.knn_with_ranking(orig, k)
+            iy, y = knn.knn_with_ranking(emb, k)
+        else:
+            ix, x, iy, y = knn.checked_ranking(knn_ranking_info, n, k)
+        rx, ry = gather_ranks(x, iy), gather_ranks(y, ix)
 
+    divisor = _divisor(n, k, normalization)
+    false = _local(rx, k, divisor)
+    missing = _local(ry, k, divisor)
+    scores = {"mrre_false": float(false.mean()), "mrre_missing": float(missing.mean())}
     if return_local:
-        mrre_false, local_mrre_false = mrre_computation(
-            orig_ranking, emb_ranking, emb_knn_indices, k, return_local
-        )
-        mrre_missing, local_mrre_missing = mrre_computation(
-            emb_ranking, orig_ranking, orig_knn_indices, k, return_local
-        )
-        return (
-            {"mrre_false": mrre_false, "mrre_missing": mrre_missing},
-            {
-                "local_mrre_false": local_mrre_false,
-                "local_mrre_missing": local_mrre_missing,
-            },
-        )
-    else:
-        mrre_false = mrre_computation(
-            orig_ranking, emb_ranking, emb_knn_indices, k, return_local
-        )
-        mrre_missing = mrre_computation(
-            emb_ranking, orig_ranking, orig_knn_indices, k, return_local
-        )
-
-        return {
-            "mrre_false": mrre_false,
-            "mrre_missing": mrre_missing,
-        }
+        return scores, {"local_mrre_false": false, "local_mrre_missing": missing}
+    return scores
 
 
 def mrre_computation(
@@ -97,39 +118,20 @@ def mrre_computation(
     target_knn_indices: npt.NDArray,
     k: int,
     return_local: bool = False,
-) -> tuple | dict:
-    """
-    Core computation of MRRE
-    """
-    points_num = target_knn_indices.shape[0]
-    base_rank_arr = gather_ranks(base_ranking, target_knn_indices)
-    target_rank_arr = gather_ranks(target_ranking, target_knn_indices)
-    local_distortion_list = np.sum(
-        np.abs(base_rank_arr - target_rank_arr) / target_rank_arr, axis=1
+    *,
+    normalization: str = "theoretical",
+) -> tuple | float:
+    """Compute one direction from the selected neighbors and full index ranks."""
+    n = len(target_knn_indices)
+    k = validate_neighbor_k(n, k)
+    validate_mrre_options("index", normalization)
+    selected = target_knn_indices[:, :k]
+    if selected.shape != (n, k) or not np.all(
+        gather_ranks(target_ranking, selected) == np.arange(1, k + 1)
+    ):
+        raise ValueError("Neighbor IDs disagree with the supplied ranks")
+    local = _local(
+        gather_ranks(base_ranking, selected), k, _divisor(n, k, normalization)
     )
-
-    c = sum([abs(points_num - 2 * i + 1) / i for i in range(1, k + 1)])
-    local_distortion_list = 1 - local_distortion_list / c
-
-    average_distortion = float(np.mean(local_distortion_list))
-
-    if return_local:
-        return average_distortion, local_distortion_list
-    else:
-        return average_distortion
-
-
-def _mrre_from_ranks(
-    base_ranks: npt.NDArray,
-    target_ranks: npt.NDArray,
-    points_num: int,
-    k: int,
-    return_local: bool,
-) -> float | tuple[float, npt.NDArray]:
-    local = np.sum(np.abs(base_ranks - target_ranks) / target_ranks, axis=1)
-    normalization = sum(
-        abs(points_num - 2 * rank + 1) / rank for rank in range(1, k + 1)
-    )
-    local = 1 - local / normalization
-    average = float(np.mean(local))
+    average = float(local.mean())
     return (average, local) if return_local else average

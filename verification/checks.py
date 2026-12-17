@@ -28,6 +28,7 @@ def read(path):
 
 DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
+DATA["mrre_only_neighbor"] = dict(original=[[0], [1]], projection=[[1], [1]])
 for case in read("fixtures/gi.json"):
     if "kite" in case:
         DATA[case["dataset"]] = layout(**case["kite"])
@@ -228,7 +229,9 @@ def check(alias, case, path, tol, *, exact=None):
         "local_keys": sorted(local),
         "max_abs_error": error,
     }
-    if alias == "ca_tnc":
+    if alias == "mrre":
+        record["normalization"] = case["params"]["normalization"]
+    if alias in {"ca_tnc", "mrre"}:
         record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)

@@ -35,21 +35,29 @@ def test_witness_rank_relation():
         assert b == [0 if r == 0 else 30 - r if r <= 12 else r - 12 for r in a]
 
 
-def test_witness_released_default():
+@pytest.mark.parametrize("policy", ["theoretical", "paper"])
+def test_witness_both_normalizations(policy):
     data = witness()
     x, y = (np.array(data[key], dtype=np.float64) for key in ("original", "projection"))
-    targets = recorded_targets()["paper_30"]
-    assert targets[0]["mrre_false"] == F(-193310915, 17273270389)
-    direct = mean_relative_rank_error.measure(x, y, return_local=True)
+    using_paper = policy == "paper"
+    params = {"normalization": "paper"} if using_paper else {}
+    targets = recorded_targets()["paper_30" if using_paper else "paper_30_theoretical"]
+    expected = F(-193310915, 17273270389) if using_paper else F(0)
+    assert targets[0]["mrre_false"] == expected
+    direct = mean_relative_rank_error.measure(x, y, return_local=True, **params)
     (scores,), (local,) = ZADU(
-        [{"id": "mrre"}],
+        [{"id": "mrre", "params": params}],
         x,
         return_local=True,
         execution=ExecutionConfig(backend="numpy", dtype="float64"),
     ).measure(y)
     for result, rows in (direct, (scores, local)):
-        assert result["mrre_false"] < 0
-        assert np.all(rows["local_mrre_false"] < 0)
+        if using_paper:
+            assert result["mrre_false"] < 0
+            assert np.all(rows["local_mrre_false"] < 0)
+        else:
+            assert result["mrre_false"] == 0
+            np.testing.assert_array_equal(rows["local_mrre_false"], 0)
         implementation_error(result, rows, targets, 1e-14)
 
 

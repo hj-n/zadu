@@ -106,7 +106,7 @@ METRICS = (
     _metric(
         "mean_relative_rank_error",
         "mrre",
-        params=("k",),
+        params=("k", "tie_method", "normalization"),
         resources=(RANK_COMPARISONS,),
         local=True,
         k_rule="neighbor",

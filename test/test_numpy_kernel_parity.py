@@ -225,7 +225,12 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
         emb_ranking, orig_ranking, orig_knn, k
     )
     mrre_score, mrre_local = mrre.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        knn_ranking_info=ranking_info,
+        return_local=True,
+        normalization="paper",
     )
     assert mrre_score == pytest.approx(
         {"mrre_false": expected_false, "mrre_missing": expected_missing}

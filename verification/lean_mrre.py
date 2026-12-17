@@ -1,4 +1,4 @@
-"""Verify the MRRE theorems, exact references and the released NumPy paths."""
+"""Verify the MRRE theorems, exact references and both NumPy paths."""
 
 from fractions import Fraction as F
 from itertools import permutations
@@ -21,15 +21,14 @@ KEYS = ("mrre_false", "mrre_missing")
 
 
 def inputs():
-    cases = [dict(id=c["id"], k=c["params"]["k"], **DATA[c["dataset"]]) for c in CASES]
-    cases.append(
-        dict(id="only_neighbor", k=1, original=[[0], [1]], projection=[[1], [1]])
-    )
     return [
-        {key: c[key] for key in ("id", "k", "original", "projection")}
-        | {"normalization": mode}
-        for c in cases
-        for mode in ("paper", "theoretical")
+        dict(
+            id=c["layout_id"],
+            k=c["params"]["k"],
+            normalization=c["params"]["normalization"],
+            **DATA[c["dataset"]],
+        )
+        for c in CASES
     ]
 
 
@@ -85,17 +84,16 @@ def exact_case(case):
 
 def exact_targets(answers):
     targets = {}
-    for case, answer in zip(inputs(), answers, strict=True):
+    for fixture, case, answer in zip(CASES, inputs(), answers, strict=True):
         if any(case[key] != answer[key] for key in ("id", "normalization")):
             raise ValueError("MRRE case or normalization changed")
         scores = list(map(F, answer["scores"]))
         rows = [list(map(F, col)) for col in answer["rows"]]
         if (F(answer["divisor"]), scores, rows) != exact_case(case):
             raise ValueError(f"Exact reference disagreement for {case['id']}")
-        if case["normalization"] == "paper":
-            targets[case["id"]] = dict(zip(KEYS, scores, strict=True)), {
-                "local_" + name: values for name, values in zip(KEYS, rows, strict=True)
-            }
+        targets[fixture["id"]] = dict(zip(KEYS, scores, strict=True)), {
+            "local_" + name: values for name, values in zip(KEYS, rows, strict=True)
+        }
     return targets
 
 

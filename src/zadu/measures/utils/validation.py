@@ -112,6 +112,17 @@ def validate_tnc_tie_method(method: str) -> None:
         raise ValueError('tie_method must be "expected" or "index"')
 
 
+def validate_mrre_options(tie_method: str, normalization: str) -> None:
+    if not isinstance(tie_method, str):
+        raise TypeError("tie_method must be a string")
+    if tie_method != "index":
+        raise ValueError('MRRE requires tie_method="index"')
+    if not isinstance(normalization, str):
+        raise TypeError("normalization must be a string")
+    if normalization not in ("theoretical", "paper"):
+        raise ValueError('normalization must be "theoretical" or "paper"')
+
+
 def validate_positive_real(value: Real, name: str) -> float:
     """Validate a finite, strictly positive scalar parameter."""
 

@@ -16,7 +16,7 @@
   ],
   "interpretation": {
     "purpose": "Two projections can keep exactly the same neighbors yet disagree about which one is closest. MRRE assigns more weight to changes near the top of each list.",
-    "definition": "For each anchor, order the other *n* − 1 rows in each space. At position *r* of the selected list, let *s* be the same observation’s rank in the other space. Both ranks start at 1.\n\nThe row error is E = ∑<sub>r=1…k</sub> |s − r| / r. Its divisor is B = ∑<sub>r=1…k</sub> |n + 1 − 2r| / r. Average 1 − E/B over anchors. Selecting projected neighbors gives the false direction. Selecting original neighbors gives the missing direction.\n\nSwapping the first two neighbors adds 1 + 1/2 to the unscaled error. The same swap farther down the list costs less.",
+    "definition": "For each anchor, order the other *n* − 1 rows in each space. At position *r* of the selected list, let *s* be the same observation’s rank in the other space. Both ranks start at 1.\n\nThe row error is E = ∑<sub>r=1…k</sub> |s − r| / r. By default B is the maximum row error over all distinct opposing ranks. The paper option uses B = ∑<sub>r=1…k</sub> |n + 1 − 2r| / r. Average 1 − E/B over anchors. Selecting projected neighbors gives the false direction. Selecting original neighbors gives the missing direction.\n\nSwapping the first two neighbors adds 1 + 1/2 to the unscaled error. The same swap farther down the list costs less.",
     "interpretation": "Both outputs are preservation scores. Higher is better, with 1 for perfect rank agreement. Use mrre_false to inspect the projected list and mrre_missing to inspect the original list. A neighbor contributes even when it appears in both lists."
   },
   "outputs": {
@@ -40,7 +40,7 @@
       "ties": "index",
       "normalization": "paper (fixed)"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "Use the sharp maximum over rank permutations by default. When only one non-self rank is available, return 1. The paper option reproduces the 2007/2009 divisor used in 0.5.4. Exclude the anchor by row identity and resolve distance ties by row index.",
       "ties": "index",
@@ -58,7 +58,7 @@
     "absolute_tolerance": 1e-14,
     "relative_tolerance": 0,
     "rationale": "Integer coordinates give exact reference ranks. Compare finite binary64 scores against rational targets with allowance for rounding in the weighted sums and means.",
-    "reference": "Lean evaluates both divisors using exact rationals. A separate Python calculation enumerates small permutations and checks the 30-row case by exact integer distances. Only the paper formula is compared with the released API.",
+    "reference": "Lean evaluates both divisors using exact rationals. A separate Python calculation enumerates small permutations and checks the 30-row case by exact integer distances. Both divisors are compared on the direct and scheduled APIs.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

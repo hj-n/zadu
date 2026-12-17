@@ -24,7 +24,16 @@ def columns(**values):
     }
 
 
-def ranks(alias, x, y, labels, k, tie_method="index", graph_mode="undirected"):
+def ranks(
+    alias,
+    x,
+    y,
+    labels,
+    k,
+    tie_method="index",
+    graph_mode="undirected",
+    normalization="theoretical",
+):
     n = len(x)
     a, b = orders(x), orders(y)
     if alias == "nh":
@@ -42,9 +51,21 @@ def ranks(alias, x, y, labels, k, tie_method="index", graph_mode="undirected"):
             ]
         )
     if alias == "mrre":
-        scale = sum(F(abs(n + 1 - 2 * r), r) for r in range(1, k + 1))
+        if normalization == "paper":
+            scale = sum(F(abs(n + 1 - 2 * r), r) for r in range(1, k + 1))
+        elif normalization == "theoretical":
+            scale = max(
+                sum(
+                    F(abs((n - r if r <= m else r - m) - r), r) for r in range(1, k + 1)
+                )
+                for m in range(k + 1)
+            )
+        else:
+            raise ValueError(normalization)
 
         def direction(u, v):
+            if not scale:
+                return F(1)
             return (
                 1
                 - sum(F(abs(v.index(j) + 1 - r), r) for r, j in enumerate(u[:k], 1))
