@@ -159,6 +159,11 @@ def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
         k = math.isqrt(n_samples)
     elif rule == "full_neighbor" and k is None:
         k = n_samples - 1
+    if rule == "procrustes":
+        k = validate_neighbor_k(n_samples, k)
+        if k < 2:
+            raise ValueError("Procrustes requires 2 <= k < n")
+        return k
     if rule == "tnc":
         return validate_tnc_k(n_samples, k)
     return validate_neighbor_k(n_samples, k)

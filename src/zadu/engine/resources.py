@@ -77,6 +77,9 @@ DENSITIES = ResourceRequirement(
     (Space.ORIGINAL, Space.EMBEDDED),
     parameter_name="sigma",
 )
+KNN_ORIG_INFO = ResourceRequirement(
+    "knn_info", ResourceKind.KNN, (Space.ORIGINAL,), uses_k=True
+)
 KNN_INFO = ResourceRequirement(
     "knn_info",
     ResourceKind.KNN,

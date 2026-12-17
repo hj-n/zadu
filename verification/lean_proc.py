@@ -1,10 +1,10 @@
-"""Audit the shared-ID theorem and separately replay the released rank pairing."""
+"""Audit the shared-ID theorem and compare both APIs on compressed grids."""
 
 from fractions import Fraction as F
 from functools import cache
 from statistics import mean
 
-from .checks import DATA, ROOT, check, check_design, read
+from .checks import DATA, ROOT, check, read
 from .lean_common import (
     PROJECT,
     implementation_error,
@@ -20,8 +20,7 @@ FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
 TOL = SPEC["comparison"]["absolute_tolerance"]
 FIXTURES = read(SPEC["fixtures"])
-CASES = [c for c in FIXTURES if "side" in c and "profile" not in c]
-MATCHED = [c for c in FIXTURES if "side" in c and c.get("profile") == "reference_only"]
+CASES = [c for c in FIXTURES if "side" in c]
 
 
 def source_hash():
@@ -85,7 +84,7 @@ def geometry(m):
 
 def exact_targets(answers):
     targets = {}
-    for c, ref, a in zip(CASES, MATCHED, answers, strict=True):
+    for c, a in zip(CASES, answers, strict=True):
         m = c["side"]
         energy, released = geometry(m)
         axis = [i * m * m + i * i for i in range(m)]
@@ -103,16 +102,12 @@ def exact_targets(answers):
         }
         if (
             a != expected
-            or c["params"] != {"k": m - 1}
-            or ref["side"] != m
-            or ref["dataset"] != c["dataset"]
-            or ref["params"] != {"k": m - 1, "matched": True}
+            or c["params"] != {"k": m - 1, "tie_method": "index"}
             or DATA[c["dataset"]] != coords
         ):
             raise ValueError(f"Exact Procrustes disagreement for {c['id']}")
-        for case, score in ((c, released), (ref, F(0))):
-            targets[case["id"]] = ({"procrustes": score}, {})
-            implementation_error(case["expected"], {}, targets[case["id"]], TOL)
+        targets[c["id"]] = ({"procrustes": F(0)}, {})
+        implementation_error(c["expected"], {}, targets[c["id"]], TOL)
     return targets
 
 
@@ -122,8 +117,7 @@ def recorded_targets():
 
 def compare_joint(answers):
     targets = exact_targets(answers)
-    for c in MATCHED:
-        check_design("proc", c, TOL, exact=targets[c["id"]])
+    for c in CASES:
         # Dividing the second layout by a positive constant cancels in Q.
         nonunit_terms(c["side"], False)
         topo = dict(
@@ -134,7 +128,7 @@ def compare_joint(answers):
         )
         for path in SPEC["profiles"]["released"]["paths"]:
             check("topo", topo, path, TOL)
-    print(f"{len(MATCHED)} matched fits and {2*len(MATCHED)} TP calls passed")
+    print(f"{len(CASES)} matched fits and {2*len(CASES)} TP calls passed")
     return targets
 
 

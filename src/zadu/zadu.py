@@ -65,6 +65,7 @@ class ZADU:
         # Compatibility views backed by the typed resource cache.
         self.distance_matrices_flag = False
         self.ranking_k = -1
+        self.knn_orig_k = -1
         self.knn_both_k = -1
         self.knn_emb_k = -1
         self.orig_distance_matrix = None
@@ -873,6 +874,10 @@ class ZADU:
                 argument = binding.requirement.argument
                 if argument in {"knn_ranking_info", "rank_comparisons"}:
                     self.ranking_k = max(self.ranking_k, k)
+                elif argument == "knn_info" and binding.requirement.spaces == (
+                    Space.ORIGINAL,
+                ):
+                    self.knn_orig_k = max(self.knn_orig_k, k)
                 elif argument in {"knn_info", "neighbor_statistics"}:
                     self.knn_both_k = max(self.knn_both_k, k)
                 elif argument == "knn_emb_info":

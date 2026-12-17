@@ -143,11 +143,11 @@ def _reference_topographic_product(orig_dist, emb_dist, orig_knn, emb_knn, k):
     return total / (n * k)
 
 
-def _reference_procrustes(orig, emb, orig_knn, emb_knn):
+def _reference_procrustes(orig, emb, orig_knn):
     scores = []
     for row in range(orig.shape[0]):
         orig_neighbors = orig[orig_knn[row]]
-        emb_neighbors = emb[emb_knn[row]]
+        emb_neighbors = emb[orig_knn[row]]
         k = orig_neighbors.shape[0]
         centering = np.eye(k) - np.ones((k, k)) / k
         u, _, vh = np.linalg.svd(
@@ -282,7 +282,7 @@ def test_batched_procrustes_matches_loop_reference(dtype, k):
         seed=63, n=24, orig_dim=7, emb_dim=3, k=k, dtype=dtype
     )
     orig, emb, _, _, orig_knn, _, emb_knn, _ = resources
-    expected = _reference_procrustes(orig, emb, orig_knn, emb_knn)
+    expected = _reference_procrustes(orig, emb, orig_knn)
 
     actual = procrustes.measure(orig, emb, k, knn_info=(orig_knn, emb_knn))[
         "procrustes"
@@ -593,7 +593,7 @@ def test_procrustes_processes_more_than_one_internal_batch():
     )
     orig, emb, _, _, orig_knn, _, emb_knn, _ = resources
 
-    expected = _reference_procrustes(orig, emb, orig_knn, emb_knn)
+    expected = _reference_procrustes(orig, emb, orig_knn)
     actual = procrustes.measure(orig, emb, 2, knn_info=(orig_knn, emb_knn))[
         "procrustes"
     ]

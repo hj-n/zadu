@@ -33,8 +33,11 @@ class MetricWorkspace:
 def procrustes_workspace(n: int, d: int, e: int, k: int, itemsize: int = 8):
     """Include gathers, centered copies, SVD matrices and residual temporaries."""
     width = max(8, itemsize)
+    # The high-precision fallback handles one patch at a time. It keeps
+    # projected columns and the cross matrix, streaming original columns.
+    precise_bytes = 192 * (k * (e + 3) + d * (e + 2))
     return MetricWorkspace(
-        fixed_bytes=64 * 1024 + n * (width + d + e),
+        fixed_bytes=64 * 1024 + n * (width + d + e) + precise_bytes,
         bytes_per_row=width
         * (6 * k * (d + e) + 8 * d * e + 8 * min(d, e) ** 2 + 8 * (d + e)),
         rows=min(n, 256),

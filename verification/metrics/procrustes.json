@@ -11,7 +11,7 @@
   ],
   "interpretation": {
     "purpose": "Procrustes measures how closely a projected neighborhood can be aligned with the corresponding local configuration in the input space.",
-    "definition": "For each anchor in ZADU 0.5.4, collect the k closest original rows and the k closest projected rows in distance order. Pair the two lists by position. Subtract each list’s own centroid to obtain matrices A and B.\n\nWrite AᵀB = UΣVᵀ for the thin singular value decomposition and R = UVᵀ. The row residual is ‖A − BRᵀ‖²<sub>F</sub> / ‖A‖²<sub>F</sub>. Average these residuals across anchors. The fit has no free scale factor.",
+    "definition": "For each anchor, choose the k nearest original rows excluding the anchor, breaking ties by row index. Gather those same rows in the projection. Center each patch at its own centroid to obtain matrices A and B.\n\nWrite AᵀB = UΣVᵀ for the thin singular value decomposition and R = UVᵀ. The row residual is ‖A − BRᵀ‖²<sub>F</sub> / ‖A‖²<sub>F</sub>. Average these residuals across anchors. The fit has no free scale factor.",
     "interpretation": "procrustes is a nonnegative residual. Lower is better. Translation, rotation and reflection can be absorbed by the fit. Changing the scale of the projection can change the score. Every original neighborhood must have positive variance."
   },
   "outputs": {
@@ -30,7 +30,7 @@
       ],
       "ties": "index"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "Use the original neighbor IDs in both spaces, excluding the anchor. Allow reflections, with no free scale factor.",
       "ties": "index"
@@ -43,7 +43,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The independent calculation uses the sum of singular values to obtain the minimum residual without constructing the rotation. The tested input dimension is at least the projected dimension. Three planar grids also use exact centered coordinates for the matched and rank-paired calculations.",
+    "reference": "The independent calculation uses the sum of singular values without constructing a rotation. Three planar grids also use exact centered coordinates. Three line examples have analytical targets.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
@@ -59,7 +59,7 @@
     "project": "verification/lean/Proc",
     "evidence": "lean/Proc/evidence.json",
     "domain": "For every k ≥ 2, two aligned tie-free planar grids have (k+1)² points. The fit allows reflections, excludes the anchor and has no free scale.",
-    "scope": "With original IDs in both spaces, every local residual and the global mean vanish despite disjoint top-k sets. The same coordinates have zero Topographic Product at every cutoff. The released rank-paired calculation is checked separately on finite examples.",
+    "scope": "With original IDs in both spaces, every local residual and the global mean vanish despite disjoint top-k sets. The same coordinates have zero Topographic Product at every cutoff.",
     "theorems": {
       "P1": [
         "Proc.normSq_nn",

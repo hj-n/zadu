@@ -1,4 +1,4 @@
-"""Joint zero-score grids and the two neighborhood pairing policies."""
+"""Joint zero-score grids with disjoint original and projected neighbors."""
 
 import json
 from fractions import Fraction as F
@@ -29,12 +29,12 @@ def test_joint_witness(m):
     a, b = ids(x), ids(y)
     assert all(set(u).isdisjoint(v) for u, v in zip(a, b, strict=True))
     assert np.array_equal(x[a] - x[a[:, :1]], y[a] - y[a[:, :1]])
-    # Supplying one ID list twice isolates the fit in the existing direct API.
-    matched = procrustes.measure(x, y, k=k, knn_info=(a, a))["procrustes"]
+    # The second table in a legacy pair cannot change the fit.
+    matched = procrustes.measure(x, y, k=k, knn_info=(a, b))["procrustes"]
     assert 0 <= matched < 1e-12
     targets = recorded_targets()
-    assert targets[f"proc_grid_{m}_matched"][0]["procrustes"] == 0
     expected = targets[f"proc_grid_{m}"][0]["procrustes"]
+    assert expected == 0
     params = {} if k == 20 else {"k": k}
     specs = [{"id": name, "params": params} for name in ("proc", "topo")]
     results = ZADU(specs, x).measure(y)

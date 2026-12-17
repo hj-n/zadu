@@ -154,16 +154,19 @@ def ranks(
     raise KeyError(alias)
 
 
-def procrustes(x, y, k, matched=False):
+def procrustes(x, y, k, tie_method="index"):
     """Minimum squared residual via the nuclear norm for input dimension >= output."""
+
+    if tie_method != "index":
+        raise ValueError("Expected index ties")
 
     def centered(points, idx):
         z = np.array([points[j] for j in idx[:k]], dtype=float)
         return z - z.mean(axis=0)
 
     terms = []
-    for a, b in zip(orders(x), orders(y), strict=True):
-        u, v = centered(x, a), centered(y, a if matched else b)
+    for a in orders(x):
+        u, v = centered(x, a), centered(y, a)
         energy = np.sum(u * u)
         if not energy:
             raise ValueError("Zero neighborhood variance")

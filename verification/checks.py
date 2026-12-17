@@ -39,7 +39,9 @@ for case in read("fixtures/stress.json"):
     if "spike" in case:
         DATA[case["dataset"]] = spike(**case["spike"])
 for case in read("fixtures/proc.json"):
-    if "side" in case and "profile" not in case:
+    if "coordinates" in case:
+        DATA[case["dataset"]] = case["coordinates"]
+    elif "side" in case:
         DATA[case["dataset"]] = compressed_grid(case["side"])
 for case in read("fixtures/topo.json"):
     if "grid" in case:
@@ -233,7 +235,7 @@ def check(alias, case, path, tol, *, exact=None):
         record["normalization"] = case["params"]["normalization"]
     if alias == "nd":
         record["graph_mode"] = case["params"]["graph_mode"]
-    if alias in {"ca_tnc", "mrre", "lcmc", "nh", "nd"}:
+    if alias in {"ca_tnc", "mrre", "lcmc", "nh", "nd", "proc"}:
         record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)
