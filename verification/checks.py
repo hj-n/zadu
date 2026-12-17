@@ -151,6 +151,15 @@ def check(alias, case, path, tol, *, exact=None):
     )
     if alias != "snc":
         compare_values(expected, case["expected"], tol)
+    if alias == "snc":
+        # The independent replay must mark precisely the same unobserved rows.
+        for key, reference in rows.items():
+            mask = np.isnan(reference)
+            if not np.array_equal(mask, np.isnan(local[key])):
+                raise AssertionError(f"Unexpected SnC observation mask for {key}")
+            if mask.any():
+                local[key] = np.asarray(local[key])[~mask]
+                rows[key] = np.asarray(reference)[~mask]
     error = max(compare_values(scores, expected, tol), compare_values(local, rows, tol))
     if alias in {"stress", "sn_stress", "nm_stress"} and "spike" in case:
         from .lean_stress import KEYS, recorded_targets, score_error
@@ -259,6 +268,8 @@ def check(alias, case, path, tol, *, exact=None):
         record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)
+        record["mode"] = case["params"]["mode"]
+        record["compared_rows"] = {key: len(value) for key, value in rows.items()}
     return record
 
 

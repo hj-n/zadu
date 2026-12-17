@@ -201,6 +201,16 @@ def validate_snc_strategy(strategy: str) -> str:
             raise ValueError(
                 "Custom KMeans strategies must use a positive '<k>-means' prefix"
             )
-    elif strategy not in {"dbscan", "kmeans"}:
+    elif strategy not in {"hdbscan", "dbscan", "kmeans"}:
         raise ValueError(f"Unsupported clustering_strategy: {strategy}")
-    return strategy
+    return "hdbscan" if strategy == "dbscan" else strategy
+
+
+def validate_snc_options(k, mode, tie_method):
+    validate_index_tie_method(tie_method, "SnC")
+    if k < 2:
+        raise ValueError("SnC requires 2 <= k < n")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a string")
+    if mode not in ("theoretical", "paper", "legacy"):
+        raise ValueError("SnC mode must be theoretical, paper or legacy")

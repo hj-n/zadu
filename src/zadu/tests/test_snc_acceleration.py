@@ -26,22 +26,12 @@ def _knn_info(orig, emb, k):
 class _ScalarDistanceSNCCPU(SNCCPU):
     """Pre-fusion cluster-pair oracle using the same sparse similarities."""
 
-    def _cluster_distance_matrices(self, clusters):
-        cluster_count = len(clusters)
-        raw_distances = np.empty((cluster_count, cluster_count))
-        emb_distances = np.empty((cluster_count, cluster_count))
-        for row, cluster_a in enumerate(clusters):
-            for column, cluster_b in enumerate(clusters):
-                pair_count = cluster_a.size * cluster_b.size
-                raw_similarity = float(
-                    self.raw_snn[cluster_a][:, cluster_b].sum() / pair_count
-                )
-                emb_similarity = float(
-                    self.emb_snn[cluster_a][:, cluster_b].sum() / pair_count
-                )
-                raw_distances[row, column] = 1 / (raw_similarity + self.alpha)
-                emb_distances[row, column] = 1 / (emb_similarity + self.alpha)
-        return raw_distances, emb_distances
+    @staticmethod
+    def _cluster_sums(graph, ids, starts):
+        groups = np.split(ids, starts[1:])
+        return np.array(
+            [[graph[left][:, right].sum() for right in groups] for left in groups]
+        )
 
 
 def _run_snc(
@@ -82,7 +72,7 @@ def test_precomputed_knn_skips_euclidean_distances_and_keeps_snn_sparse(monkeypa
     assert np.isfinite(obj.cohesiveness())
 
 
-def test_batched_cluster_distances_match_scalar_pair_oracle():
+def test_batched_cluster_sums_match_scalar_pair_oracle():
     orig, emb = _sample(seed=2)
     info = _knn_info(orig, emb, 10)
 

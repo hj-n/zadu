@@ -11,8 +11,8 @@
   ],
   "interpretation": {
     "purpose": "Steadiness asks whether groups that look cohesive in a projection were already close in the original data. Cohesiveness asks whether groups that were close originally stay together.",
-    "definition": "Build a weighted nearest-neighbor list in each space. In 0.5.4 the neighbor at rank r receives weight k + 2 − r. Take the dot products between rows of weights, zero the diagonal, and divide by the largest positive entry in that space. Call the resulting similarity S.\n\nFor Steadiness, take a random walk in the projection and cluster the selected rows in the original space. For Cohesiveness, exchange the spaces. For two resulting groups A and B, compute distance as 1 / (mean Sᵢⱼ + α) across all i in A and j in B.\n\nThe Steadiness loss is the positive part of original distance minus projected distance. Reverse the subtraction for Cohesiveness. Divide each positive loss by the largest pointwise change in its direction, weight it by |A| × |B| and subtract the weighted mean over positive losses from 1. Pointwise scores summarize the recorded incident losses. Their average need not equal the global score.\n\n## Sampling controls\n\n| Parameter | Default | Meaning |\n| --- | --- | --- |\n| iteration | 150 | Walks per direction |\n| walk_num_ratio | 0.3 | Walk length relative to sample count |\n| k | automatic | Integer part of the square root of the row count |\n| alpha | 0.1 | Positive distance offset |\n| clustering_strategy | dbscan | HDBSCAN on precomputed distances, or use kmeans or a fixed count such as 3-means |\n| random_state | None | Set an integer seed to repeat the sampling |\n| n_jobs | 1 | Iteration workers |\n\nUse the same settings across projections. Repeat across seeds to assess sampling variability.",
-    "interpretation": "Higher scores indicate better preservation, with 1 the target. Low steadiness suggests merging. Low cohesiveness suggests fragmentation. Interpret the two values together. A direction with no contributing cluster pairs receives 1, so a perfect score alone gives no information about how many pairs were sampled."
+    "definition": "Use index order on ties. Theoretical and paper modes weight ranks from k down to 1. Legacy weights ranks from k+1 down to 2. Normalize each weighted shared-neighbor graph by its off-diagonal maximum. For Steadiness walk in the projection and cluster the selected points in the original space. Reverse the spaces for Cohesiveness. Compare each pair of groups using 1/(alpha + mean cross-group similarity). Weight the positive part of the resulting distance decrease by the number of cross-group pairs. Subtract the weighted mean loss divided by the scale from 1. Theoretical uses 1/(alpha*(1+alpha)). Paper uses the largest observed point loss. Legacy uses the observed scale and retains only positive losses. Repeat registrations of a point pair are averaged before summing incident strengths.",
+    "interpretation": "Higher scores indicate better preservation. In theoretical and paper modes, directions without comparisons and unobserved rows have NaN scores. Legacy mode preserves the historical display convention."
   },
   "outputs": {
     "global_keys": [
@@ -36,8 +36,12 @@
     },
     "reference_only": {
       "target": "2.0",
-      "scope": "Weight ranks from k through 1 and include all generated pairs. The default divides by the theoretical maximum 1/(alpha*(1+alpha)). The paper option uses the largest observed pointwise loss for each direction. Each fixture fixes the sampled groups.",
+      "scope": "Fixed groups for the two mathematical normalizers. Sampled API comparisons separately exercise all three modes.",
       "ties": "index"
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Theoretical default, paper and legacy modes, with index ties and explicit coverage."
     }
   },
   "fixtures": "fixtures/snc.json",
@@ -57,13 +61,13 @@
   },
   "review": {
     "source": "reviewed",
-    "formal_proof": "proved (P1–P2, reference only)"
+    "formal_proof": "proved (P1–P2, fixed groups)"
   },
   "formal_specification": {
     "project": "verification/lean/SNC",
     "evidence": "lean/SNC/evidence.json",
     "domain": "Positive alpha, similarities in [0, 1] and positive total pair weight. A block lists all cross-group similarities for one comparison. Each direction may have its own sampled blocks.",
-    "scope": "Global scores under the two reference normalizers. A five-row example uses one-based ranks, a zero diagonal and fixed groups. Sampling, clustering, local scores and the released scoring policy are outside the proof.",
+    "scope": "Theoretical bound and paper counterexample on fixed groups. Sampling, clustering, local scores and legacy aggregation are outside the proof.",
     "theorems": {
       "P1": [
         "SNC.scale_eq",

@@ -18,6 +18,7 @@ from ..measures.utils.validation import (
     validate_mrre_options,
     validate_nd_options,
     validate_positive_real,
+    validate_snc_options,
     validate_snc_strategy,
     validate_tnc_tie_method,
 )
@@ -78,7 +79,10 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     if "sigma" in params:
         params["sigma"] = validate_positive_real(params["sigma"], "sigma")
     if definition.alias == "snc":
-        validate_snc_strategy(params["clustering_strategy"])
+        validate_snc_options(params["k"], params["mode"], params["tie_method"])
+        params["clustering_strategy"] = validate_snc_strategy(
+            params["clustering_strategy"]
+        )
         for key in ("iteration", "n_jobs"):
             params[key] = positive_count(params[key], key)
         for key in ("walk_num_ratio", "alpha"):

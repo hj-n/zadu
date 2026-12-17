@@ -1,4 +1,4 @@
-"""Benchmark exact sparse/batched SNC against the pre-PR dense CPU path."""
+"""Benchmark exact sparse/batched SNC against dense rank products and scalar sums."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-import hdbscan
 import numpy as np
 
 from zadu import ZADU
+from zadu.measures.utils.knn import knn
 from zadu.measures.utils.snc_cpu import SNCCPU
 
 try:
@@ -24,83 +24,41 @@ except ImportError:  # pragma: no cover - only exercised on Windows
 
 
 class _DenseScalarSNCCPU(SNCCPU):
-    """Review baseline matching the dense, scalar cluster-pair implementation."""
+    """Compute dense rank products and scalar block sums for the same draws."""
 
     def fit(self, record_vis_info=False, knn_info=None):
         self.record = record_vis_info
-        raw_distances = self._euclidean_distances(self.raw)
-        emb_distances = self._euclidean_distances(self.emb)
-        self.raw_knn = self._knn_info(raw_distances, self.k)
-        self.emb_knn = self._knn_info(emb_distances, self.k)
-        self.raw_snn = self._dense_weighted_snn(self.raw_knn, self.k)
-        self.emb_snn = self._dense_weighted_snn(self.emb_knn, self.k)
-        raw_max = float(np.max(self.raw_snn))
-        emb_max = float(np.max(self.emb_snn))
-        if raw_max > 0:
-            self.raw_snn /= raw_max
-        if emb_max > 0:
-            self.emb_snn /= emb_max
-        self.raw_knn_similarity = np.take_along_axis(self.raw_snn, self.raw_knn, axis=1)
-        self.emb_knn_similarity = np.take_along_axis(self.emb_snn, self.emb_knn, axis=1)
-        raw_graph_distances = 1 / (self.raw_snn + self.alpha)
-        emb_graph_distances = 1 / (self.emb_snn + self.alpha)
-        difference = raw_graph_distances - emb_graph_distances
-        maximum = float(np.max(difference))
-        minimum = float(np.min(difference))
-        self.max_compress = maximum if maximum > 0 else 0.0
-        self.min_compress = minimum if minimum > 0 else 0.0
-        self.max_stretch = -minimum if minimum < 0 else 0.0
-        self.min_stretch = -maximum if maximum < 0 else 0.0
+        self.raw_knn, self.emb_knn = (knn(z, self.k) for z in (self.raw, self.emb))
+        self.raw_snn, self.emb_snn = (
+            self._dense_weighted_snn(ids) for ids in (self.raw_knn, self.emb_knn)
+        )
+        self.raw_peak, self.emb_peak = int(self.raw_snn.max()), int(self.emb_snn.max())
+        self.raw_knn_similarity = (
+            np.take_along_axis(self.raw_snn, self.raw_knn, axis=1) / self.raw_peak
+        )
+        self.emb_knn_similarity = (
+            np.take_along_axis(self.emb_snn, self.emb_knn, axis=1) / self.emb_peak
+        )
+        self.scales = (1.0, 1.0)
 
-    @staticmethod
-    def _euclidean_distances(points):
-        from zadu.measures.utils.pairwise_dist import pairwise_distance_matrix
-
-        return pairwise_distance_matrix(points)
-
-    @staticmethod
-    def _dense_weighted_snn(indices, k):
+    def _dense_weighted_snn(self, indices):
         from scipy.sparse import csr_matrix
 
-        n_samples = indices.shape[0]
-        rows = np.repeat(np.arange(n_samples), k)
-        values = np.tile(np.arange(k + 1, 1, -1, dtype=np.float64), n_samples)
-        graph = csr_matrix(
-            (values, (rows, indices.reshape(-1))),
-            shape=(n_samples, n_samples),
-        )
-        snn = (graph @ graph.T).toarray()
-        np.fill_diagonal(snn, 0)
-        return snn
+        rows = np.repeat(np.arange(self.n), self.k)
+        weights = np.tile(np.arange(self.k, 0, -1), self.n)
+        graph = csr_matrix((weights, (rows, indices.ravel())), shape=(self.n, self.n))
+        product = (graph @ graph.T).toarray()
+        np.fill_diagonal(product, 0)
+        return product
 
-    def _clustering(self, mode, indices, random_state=None):
-        if self.cluster_strategy != "dbscan":
-            return super()._clustering(mode, indices, random_state)
-        graph = self.raw_snn if mode == "steadiness" else self.emb_snn
-        distances = 1 / (graph[np.ix_(indices, indices)] + self.alpha)
-        np.fill_diagonal(distances, 0)
-        clusterer = hdbscan.HDBSCAN(
-            metric="precomputed",
-            allow_single_cluster=True,
-        )
-        return clusterer.fit_predict(distances)
+    @staticmethod
+    def _sample_similarity(graph, ids):
+        return graph[np.ix_(ids, ids)]
 
-    def _cluster_distance_matrices(self, clusters):
-        cluster_count = len(clusters)
-        raw_distances = np.empty((cluster_count, cluster_count))
-        emb_distances = np.empty((cluster_count, cluster_count))
-        for row, cluster_a in enumerate(clusters):
-            for column, cluster_b in enumerate(clusters):
-                pair_count = cluster_a.size * cluster_b.size
-                raw_similarity = float(
-                    np.sum(self.raw_snn[np.ix_(cluster_a, cluster_b)]) / pair_count
-                )
-                emb_similarity = float(
-                    np.sum(self.emb_snn[np.ix_(cluster_a, cluster_b)]) / pair_count
-                )
-                raw_distances[row, column] = 1 / (raw_similarity + self.alpha)
-                emb_distances[row, column] = 1 / (emb_similarity + self.alpha)
-        return raw_distances, emb_distances
+    @staticmethod
+    def _cluster_sums(graph, ids, starts):
+        groups = np.split(ids, starts[1:])
+        return np.array([[graph[np.ix_(a, b)].sum() for b in groups] for a in groups])
 
 
 def _parser():
@@ -180,7 +138,7 @@ def _worker(args):
 
     if args.worker == "dense":
         seconds, score = _median(lambda: _dense_scores(args, orig, emb), args.repeat)
-        cache_bytes = 4 * args.samples**2 * 8
+        cache_bytes = 2 * args.samples**2 * 8 + 4 * args.samples * args.neighbors * 8
         planned_peak_bytes = None
         effective_workers = 1
     else:
@@ -239,7 +197,7 @@ def _score_delta(left, right):
 
 def main():
     args = _parser().parse_args()
-    if args.samples < 3 or args.neighbors < 1 or args.neighbors >= args.samples:
+    if args.samples < 3 or args.neighbors < 2 or args.neighbors >= args.samples:
         raise ValueError("samples and neighbors are outside the supported range")
     if args.iterations < 1 or args.repeat < 1 or args.workers < 1:
         raise ValueError("iterations, repeat, and workers must be positive")

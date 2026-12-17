@@ -1,4 +1,4 @@
-"""Audit the two reference normalizers separately from the released API."""
+"""Audit the two reference normalizers separately from the sampled API."""
 
 import argparse
 import json
@@ -128,7 +128,7 @@ def main():
         raise ValueError("Run differs from recorded results")
     print(f"Verified {len(FORMAL['theorems'])} properties, {len(deps)} declarations")
     print(f"{len(targets)} fixed-partition comparisons against Lean passed")
-    print(f"{len(released)} separate released API checks against walk replay passed")
+    print(f"{len(released)} sampled API checks against walk replay passed")
 
 
 if __name__ == "__main__":

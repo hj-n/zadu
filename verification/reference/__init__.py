@@ -45,6 +45,7 @@ def calculate(alias, data, params, *, events=(), seed=0):
             events,
             params["k"],
             params.get("alpha", 0.1),
-            params.get("profile", "released"),
+            params.get("profile", params.get("mode", "theoretical")),
+            include_local="profile" not in params,
         )
     raise KeyError(alias)

@@ -21,10 +21,10 @@ def similarity(points, k, design):
     return {pair: F(v, peak) if peak else F(0) for pair, v in values.items()}
 
 
-def replay(x, y, events, k, alpha=0.1, profile="released"):
-    if profile not in {"released", "theoretical", "paper"}:
+def replay(x, y, events, k, alpha=0.1, profile="theoretical", *, include_local=False):
+    if profile not in {"legacy", "theoretical", "paper"}:
         raise ValueError(profile)
-    design = profile != "released"
+    design = profile != "legacy"
     a, b = (similarity(z, k, design) for z in (x, y))
 
     def distance(s):
@@ -57,9 +57,9 @@ def replay(x, y, events, k, alpha=0.1, profile="released"):
                     weight += size
                 if design and not scale and delta > 0:
                     raise ValueError("Positive loss with zero observed range")
-                if delta <= 0 or not scale:
+                if not design and delta <= 0:
                     continue
-                contribution = size * delta / scale
+                contribution = size * max(0, delta) / scale if scale else F(0)
                 numerator += contribution
                 for i in left:
                     for j in right:
@@ -68,13 +68,19 @@ def replay(x, y, events, k, alpha=0.1, profile="released"):
         if design and not weight:
             raise ValueError("A direction needs at least one pair")
         scores[name] = float(1 - numerator / weight) if weight else 1.0
-        vertices[name] = [sum(mean(series) for series in row.values()) for row in logs]
-    if design:
+        vertices[name] = [
+            sum(mean(series) for series in row.values()) if row or not design else None
+            for row in logs
+        ]
+    if design and not include_local:
         return scores, {}
     local = {}
     for name, other in (("steadiness", "cohesiveness"), ("cohesiveness", "steadiness")):
         values = vertices[name]
-        peak = max(values) or 1
-        factor = max(1.0, 2 * (1 - scores[other]))
-        local["local_" + name] = [1 - float(v / peak) * factor for v in values]
+        peak = max((v for v in values if v is not None), default=0) or 1
+        factor = 1.0 if design else max(1.0, 2 * (1 - scores[other]))
+        local["local_" + name] = [
+            1 - float(v / peak) * factor if v is not None else float("nan")
+            for v in values
+        ]
     return scores, local

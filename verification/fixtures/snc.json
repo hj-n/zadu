@@ -5,11 +5,41 @@
       "k": 5,
       "iteration": 8,
       "walk_num_ratio": 0.5,
+      "clustering_strategy": "hdbscan",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "theoretical",
+      "tie_method": "index"
+    },
+    "id": "walk_1_theoretical"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "hdbscan",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "paper",
+      "tie_method": "index"
+    },
+    "id": "walk_1_paper"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
       "clustering_strategy": "dbscan",
       "random_state": 123,
-      "n_jobs": 1
+      "n_jobs": 1,
+      "mode": "legacy",
+      "tie_method": "index"
     },
-    "id": "walk_1"
+    "id": "walk_1_legacy"
   },
   {
     "dataset": "walk",
@@ -19,9 +49,61 @@
       "walk_num_ratio": 0.5,
       "clustering_strategy": "3-means",
       "random_state": 123,
-      "n_jobs": 1
+      "n_jobs": 1,
+      "mode": "theoretical",
+      "tie_method": "index"
     },
-    "id": "walk_2"
+    "id": "walk_2_theoretical"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "paper",
+      "tie_method": "index"
+    },
+    "id": "walk_2_paper"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "legacy",
+      "tie_method": "index"
+    },
+    "id": "walk_2_legacy"
+  },
+  {
+    "id": "sampled_five_theoretical",
+    "dataset": "snc_five",
+    "params": {
+      "iteration": 1,
+      "clustering_strategy": "2-means",
+      "random_state": 3,
+      "k": 3,
+      "mode": "theoretical"
+    }
+  },
+  {
+    "id": "sampled_five_paper",
+    "dataset": "snc_five",
+    "params": {
+      "iteration": 1,
+      "clustering_strategy": "2-means",
+      "random_state": 3,
+      "k": 3,
+      "mode": "paper"
+    }
   },
   {
     "dataset": "walk",

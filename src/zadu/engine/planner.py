@@ -11,6 +11,7 @@ import numpy as np
 
 from zadu.kernels.nd import NEIGHBOR_PRODUCT_BYTES_PER_CELL
 from zadu.kernels.ranking import RANK_CELL_BYTES
+from zadu.kernels.snc import GRAPH_BYTES_PER_CELL, ITERATION_BYTES_PER_CELL
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES
 
 from .resources import (
@@ -45,8 +46,6 @@ SELECTED_RANK_WORK_BYTES_PER_CELL = 24
 RANK_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_GRAPH_BYTES_PER_EDGE = 16
-SNC_SPARSE_BYTES_PER_ENTRY = 16
-SNC_ITERATION_BYTES_PER_CELL = 24
 MLX_PAIRWISE_WORK_ARRAYS = 4
 MLX_NEIGHBOR_FLOAT_WORK_ARRAYS = 4
 MLX_KNN_INDEX_WORK_ARRAYS = 2
@@ -983,13 +982,13 @@ def build_execution_plan(
             usable_workers = min(workers, params["iteration"])
             graph_entries = n_samples * n_samples
             graph_bytes = (
-                2 * graph_entries * SNC_SPARSE_BYTES_PER_ENTRY
+                graph_entries * GRAPH_BYTES_PER_CELL
                 + 2 * n_samples * k * np.dtype(np.float64).itemsize
             )
             cluster_size = min(n_samples, walk_num + k + 1)
             iteration_bytes = max(
                 1,
-                SNC_ITERATION_BYTES_PER_CELL * cluster_size * cluster_size,
+                ITERATION_BYTES_PER_CELL * cluster_size * cluster_size,
             )
             if memory_budget is None:
                 planned_workers = usable_workers

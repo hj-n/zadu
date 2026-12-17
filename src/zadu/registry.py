@@ -203,6 +203,8 @@ METRICS = (
         "snc",
         params=(
             "iteration",
+            "mode",
+            "tie_method",
             "walk_num_ratio",
             "alpha",
             "k",

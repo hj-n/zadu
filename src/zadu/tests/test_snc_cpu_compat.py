@@ -49,6 +49,7 @@ def _local_score(raw: np.ndarray, emb: np.ndarray, return_local: bool = False):
         walk_num_ratio=0.25,
         alpha=0.1,
         clustering_strategy="dbscan",
+        mode="legacy",
         return_local=return_local,
     )
 
