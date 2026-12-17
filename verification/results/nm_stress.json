@@ -1,7 +1,7 @@
 {
   "metric_id": "non_metric_stress",
   "zadu": "0.5.4",
-  "revision": "fddc64b8edbfb6470b7fef6c10d25dbe81f48c97",
+  "revision": "1bad61abe296a712b84ee2c9c803b5ea614d72b9",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
