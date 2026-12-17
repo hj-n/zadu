@@ -1,6 +1,7 @@
 """Small labeled partitions, centroid scores and independent angular calculations."""
 
 from collections import Counter
+from fractions import Fraction
 from itertools import combinations, permutations
 from math import comb, dist, exp, fsum, log
 from statistics import mean, pstdev
@@ -51,11 +52,16 @@ def internal(points, labels, measure="silhouette", p=2, q=1):
             scores.append((b - a) / max(a, b) if a or b else 0.0)
         value = mean(scores)
     elif measure == "calinski_harabasz":
-        between = sum(
-            len(v) * dist(centers[c], center(points)) ** 2 for c, v in g.items()
-        )
-        within = sum(dist(row, centers[c]) ** 2 for c, v in g.items() for row in v)
-        value = between * (len(points) - len(g)) / (within * (len(g) - 1))
+        # Pairwise identity avoids computing rounded class centroids.
+        def scatter(rows):
+            return sum(
+                sum((Fraction(a) - Fraction(b)) ** 2 for a, b in zip(u, v, strict=True))
+                for u, v in combinations(rows, 2)
+            ) / Fraction(len(rows))
+
+        within = sum(map(scatter, g.values()))
+        between = scatter(points) - within
+        value = float(between * (len(points) - len(g)) / (within * (len(g) - 1)))
     elif measure == "davies_bouldin":
         radii = {
             c: mean(dist(row, centers[c]) ** q for row in v) ** (1 / q)

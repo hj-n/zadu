@@ -21,8 +21,8 @@
   ],
   "interpretation": {
     "purpose": "Evaluate a fixed labeling in the projection. Choose a statistic according to whether you care about individual neighborhoods, overall dispersion or the most similar rival of each group.",
-    "definition": "| measure | What it compares | Direction |\n| --- | --- | --- |\n| silhouette | Within-class and nearest other-class mean distances | −1 to 1, higher is better |\n| calinski_harabasz | Between-class and within-class scatter | Nonnegative, higher is better |\n| davies_bouldin | Class radii relative to centroid separation | Nonnegative, lower is better |\n\n### Silhouette\n\nFor each point let a be the mean Euclidean distance to the other members of its own class and b the smallest mean distance to any other class. Average (b − a) / max(a, b) across rows. A singleton or a zero denominator contributes zero.\n\n### Caliński–Harabasz\n\nFor g classes and n rows, sum squared distances from points to their class centroids to get W. Sum squared distances from each class centroid to the grand mean, weighted by class size, to get B. The variance ratio is (B / (g − 1)) / (W / (n − g)). Interpret this ratio on inputs with positive within-class scatter.\n\n### Davies–Bouldin\n\nLet Sᵢ be the mean distance to centroid i within class i. For each class choose the largest (Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖₂ over other classes j, then average these maxima across classes. Use distinct centroids for a well-defined ratio. Each class gets equal weight.",
-    "interpretation": "The measure argument selects one output with the same name. The default is silhouette. Use at least two classes and fewer classes than observations."
+    "definition": "| measure | What it compares | Direction |\n| --- | --- | --- |\n| silhouette | Within-class and nearest other-class mean distances | −1 to 1, higher is better |\n| calinski_harabasz | Between-class and within-class scatter | Nonnegative, higher is better |\n| davies_bouldin | Class radii relative to centroid separation | Nonnegative, lower is better |\n\n### Silhouette\n\nFor each point let a be the mean Euclidean distance to the other members of its own class and b the smallest mean distance to any other class. Average (b − a) / max(a, b) across rows. A singleton or a zero denominator contributes zero.\n\n### Caliński–Harabasz\n\nFor g classes and n rows, sum squared distances from points to their class centroids to get W. Sum squared distances from each class centroid to the grand mean, weighted by class size, to get B. The variance ratio is (B / (g − 1)) / (W / (n − g)). Interpret this ratio on inputs with positive within-class scatter.\n\n### Davies–Bouldin\n\nLet Sᵢ be the power mean of order q of the Euclidean distances to class centroid i. For each class choose the largest (Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖ₚ over other classes j, then average these maxima across classes. Require distinct centroids and finite p ≥ 1 and q > 0. Defaults are p = 2 and q = 1.",
+    "interpretation": "Use every row, including label −1. Require 2 ≤ classes < observations. Return only the selected score, defaulting to silhouette."
   },
   "outputs": {
     "global_keys": [
@@ -41,7 +41,7 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "DB defaults to p=2 for center distances and q=1 for the within-class power mean. Reject coincident centers for DB and zero within scatter for CH."
     }
@@ -53,7 +53,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference computes all three statistics on two labeled layouts. Twelve additional Silhouette cases compare exact rational row scores and both attainable endpoints with Lean.",
+    "reference": "Check class means and distances, rational pairwise CH scatter, Table II, translations, DB exponents and close centers. Twelve additional Silhouette cases compare exact rational row scores and both attainable endpoints with Lean.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

@@ -87,11 +87,9 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         params["n_triplets"] = resolve_triplets(n_samples, params["n_triplets"])
     # Use each public Literal as the source for supported option values.
     choices = {}
-    if definition.alias == "ivm":
-        choices["measure"] = module.IVMMeasure
-    elif definition.alias == "c_evm":
+    if definition.alias == "c_evm":
         choices.update(measure=module.EVMMeasure, clustering=module.ClusteringMethod)
-    elif definition.alias == "l_tnc":
+    elif definition.alias in {"ivm", "l_tnc"}:
         params = module.resolve_options(**params)
     for key, literal in choices.items():
         if not isinstance(params[key], str):

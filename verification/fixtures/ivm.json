@@ -66,7 +66,6 @@
       "p": 1,
       "q": 2
     },
-    "profile": "reference_only",
     "id": "cloud_7",
     "expected": {
       "davies_bouldin": 2.7676966146168858
@@ -203,5 +202,458 @@
       "silhouette": 0.2
     },
     "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_translation",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_translation",
+    "expected": {
+      "silhouette": -0.3333333333333333
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          10000000000
+        ],
+        [
+          10000000008
+        ],
+        [
+          10000000002
+        ]
+      ],
+      "labels": [
+        -1,
+        -1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_ch_table_ii",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "ivm_ch_table_ii",
+    "expected": {
+      "calinski_harabasz": 3.7058823529411766
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_ch_translation",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "ivm_ch_translation",
+    "expected": {
+      "calinski_harabasz": 2
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          4503599627370496
+        ],
+        [
+          4503599627370497
+        ],
+        [
+          4503599627370497
+        ],
+        [
+          4503599627370498
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_db_close",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "ivm_db_close",
+    "expected": {
+      "davies_bouldin": 9007199254740992
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          -1
+        ],
+        [
+          1
+        ],
+        [
+          -0.9999999999999998
+        ],
+        [
+          1.0000000000000002
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_radius_1",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 2,
+      "q": 1
+    },
+    "id": "ivm_radius_1",
+    "expected": {
+      "davies_bouldin": 0.2222222222222222
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_radius_2",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 2,
+      "q": 2
+    },
+    "id": "ivm_radius_2",
+    "expected": {
+      "davies_bouldin": 0.2721655269759087
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    }
   }
 ]

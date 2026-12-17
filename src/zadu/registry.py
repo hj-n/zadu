@@ -180,7 +180,7 @@ METRICS = (
     _metric(
         "internal_validation_measure",
         "ivm",
-        params=("measure",),
+        params=("measure", "p", "q"),
         inputs=("emb",),
         label=True,
     ),

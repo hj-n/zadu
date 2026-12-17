@@ -1,7 +1,7 @@
 {
   "metric_id": "internal_validation_measure",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "8f91f4ec01a43ad1fcdd7815d61badafe90fc2d9c9cb80f2d070b526748537f9",
+  "source_sha256": "68a35175922967ee5f52a490e371f5baccb2a0ad1e064ee92c11327223458527",
   "theorems": {
     "P1": [
       "IVM.Data.mp",
