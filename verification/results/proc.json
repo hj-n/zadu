@@ -1,7 +1,7 @@
 {
   "metric_id": "procrustes",
   "zadu": "0.5.4",
-  "revision": "a21ff587b6a6710ac4211657fdbeee3961eaa346",
+  "revision": "a5e7462e2f3ba9a57fe6b71b0db34d7d7b3ab99e",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
