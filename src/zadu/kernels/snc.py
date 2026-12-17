@@ -122,10 +122,17 @@ class Registrations:
             for i in range(1, self.n):
                 row = slice(i * (i - 1) // 2, i * (i + 1) // 2)
                 self.rows[i] = self.packed[0][row], self.packed[1][row]
-        for i, (sums, counts) in self.rows.items():
+        correction = np.zeros(self.n)
+        for i in sorted(self.rows):
+            sums, counts = self.rows[i]
             np.divide(sums, counts, out=sums, where=counts != 0)
-            strength[i] += sums.sum()
-            strength[:i] += sums
+            strength[i] = sums.sum()
+            # Each lower-index partner receives one update per row. Compensate
+            # this long sum so small contributions survive large earlier ones.
+            increment = sums - correction[:i]
+            updated = strength[:i] + increment
+            correction[:i] = (updated - strength[:i]) - increment
+            strength[:i] = updated
             observations[i] += counts.sum()
             observations[:i] += counts
         return strength, observations

@@ -196,3 +196,19 @@ def test_invalid_options(options, exc):
         snc.measure(X, Y, **options)
     with pytest.raises(exc):
         ZADU([make_spec("snc", **options)], X)
+
+
+@pytest.mark.parametrize("n", [4, 4097])
+def test_local_sum_preserves_small_contributions(n):
+    log = Registrations(n)
+    for i in [3, 1, 2]:
+        amount = 1.0 if i == 1 else 2.0**-53
+        log.add(
+            np.array([0, i]),
+            np.array([0, 1]),
+            np.array([[0, 0], [amount, 0]]),
+            np.array([[False, False], [True, False]]),
+        )
+    strengths, counts = log.finish()
+    assert counts[0] == 3
+    assert strengths[0] == np.nextafter(1.0, 2.0)
