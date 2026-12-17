@@ -65,8 +65,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         params["k"] = resolve_neighbor_k(n_samples, params["k"], definition.k_rule)
     if definition.alias in {"tnc", "ca_tnc"}:
         validate_tnc_tie_method(params["tie_method"])
-    if definition.alias == "lcmc":
-        validate_index_tie_method(params["tie_method"], "LCMC")
+    if definition.alias in {"lcmc", "nh"}:
+        validate_index_tie_method(params["tie_method"], definition.alias.upper())
     if definition.alias == "mrre":
         validate_mrre_options(params["tie_method"], params["normalization"])
     if "sigma" in params:

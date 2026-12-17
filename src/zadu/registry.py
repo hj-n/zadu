@@ -122,7 +122,7 @@ METRICS = (
     _metric(
         "neighborhood_hit",
         "nh",
-        params=("k",),
+        params=("k", "tie_method"),
         inputs=("emb",),
         label=True,
         resources=(KNN_EMB_INFO,),

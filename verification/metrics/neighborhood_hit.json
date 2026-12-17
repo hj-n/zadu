@@ -37,9 +37,9 @@
       ],
       "ties": "index"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index.",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index. Count label matches in the first k projected neighbors, including when a wider table is supplied. Compute the global fraction from the total number of matches.",
       "ties": "index"
     }
   },
