@@ -42,8 +42,9 @@ def test_nd_changed_pairs(mode):
 
 
 @pytest.mark.parametrize("path", ["direct", "runner"])
-def test_nd_released_zero(path):
-    case = next(c for c in CASES if c["id"] == "pairs_undirected")
+@pytest.mark.parametrize("mode", ["directed", "undirected"])
+def test_nd_zero(path, mode):
+    case = next(c for c in CASES if c["id"] == "pairs_" + mode)
     scores, _, _ = execute("nd", case, path)
     assert scores == {"neighbor_dissimilarity": 0.0}
 
@@ -66,16 +67,17 @@ def test_nd_zero_is_exact():
         score_error(0.0, F(1, 10**32), 1e-14)
     with pytest.raises(AssertionError, match="square root"):
         score_error(2.0, F(6), 1e-14)
+    with pytest.raises(AssertionError, match="square root"):
+        score_error(1.0 + 3 * np.spacing(1.0), F(1), 1e-14)
 
 
 def check_layout(x, y, k, mode, target):
     case = dict(original=x, projection=y, k=k, graph_mode=mode)
     assert exact_case(case)[2] == target <= upper_squared(len(x), k, mode)
-    if mode == "undirected":
-        score = neighbor_dissimilarity.measure(
-            np.asarray(x, dtype=float), np.asarray(y, dtype=float), k=k
-        )
-        score_error(score["neighbor_dissimilarity"], target, 1e-14)
+    score = neighbor_dissimilarity.measure(
+        np.asarray(x, dtype=float), np.asarray(y, dtype=float), k=k, graph_mode=mode
+    )
+    score_error(score["neighbor_dissimilarity"], target, 1e-14)
 
 
 @pytest.mark.parametrize("mode", ["directed", "undirected"])

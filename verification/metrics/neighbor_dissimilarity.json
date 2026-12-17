@@ -11,7 +11,7 @@
   ],
   "interpretation": {
     "purpose": "Neighbor Dissimilarity compares how many neighbors each pair of rows has in common. A pair can share many neighbors even when the two rows are outside each other’s nearest-neighbor lists.",
-    "definition": "In each space, connect i and j if either row selects the other among its k nearest neighbors. Give every edge weight 1. For the resulting undirected graph, let Sᵢⱼ count the neighbors shared by i and j. Set the diagonal to zero.\n\nCompute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.",
+    "definition": "In each space, connect each row to its k nearest neighbors with directed edges of weight 1. For the undirected option, include an edge both ways whenever either row selects the other. Let Sᵢⱼ count the outgoing neighbors shared by i and j. Set the diagonal to zero.\n\nCompute D = (S<sub>X</sub> − S<sub>Y</sub>)/k. Keep the positive entries in one matrix and the magnitudes of the negative entries in another, setting all other entries to zero. The score is the larger of their Frobenius norms. Each norm includes both halves of the matrix.",
     "interpretation": "Zero means equality of the shared-neighbor count matrices after clearing the diagonal. The maximum for k = 1 with symmetric distances and index ties is √((n − 1)(n − 2)). The score is zero at k = n − 1. Replicating both graphs m times without cross-copy edges multiplies ND by √m."
   },
   "outputs": {
@@ -31,11 +31,12 @@
       "ties": "index",
       "graph_mode": "undirected (fixed)"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
       "scope": "Directed binary adjacency by default and undirected union for compatibility.",
       "ties": "index",
-      "default_graph_mode": "directed"
+      "default_graph_mode": "directed",
+      "graph_modes": ["directed", "undirected"]
     }
   },
   "fixtures": "fixtures/nd.json",
@@ -43,8 +44,9 @@
     "backend": "numpy",
     "dtype": "float64",
     "absolute_tolerance": 1e-14,
+    "max_ulps": 2,
     "relative_tolerance": 0,
-    "rationale": "Integer coordinates give exact reference ranks. Check zero exactly and compare nonzero scores with the square root of the rational target using an absolute tolerance.",
+    "rationale": "Integer coordinates give exact reference ranks. Check zero exactly. For nonzero scores enforce both the small-example absolute tolerance and a two-ULP regression limit relative to the nearest binary64 target.",
     "reference": "Lean and an independent Python calculation check the squared score, squared upper bound, equality of shared counts and the neighbor sets that changed. Cases include maximizers, disjoint copies and changes of every nearest neighbor at zero score.",
     "out_of_scope": [
       "optional accelerators",

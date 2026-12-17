@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from zadu.kernels.nd import NEIGHBOR_PRODUCT_BYTES_PER_CELL
 from zadu.kernels.ranking import RANK_CELL_BYTES
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES
 
@@ -44,7 +45,6 @@ SELECTED_RANK_WORK_BYTES_PER_CELL = 24
 RANK_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_GRAPH_BYTES_PER_EDGE = 16
-NEIGHBOR_PRODUCT_BYTES_PER_CELL = 48
 SNC_SPARSE_BYTES_PER_ENTRY = 16
 SNC_ITERATION_BYTES_PER_CELL = 24
 MLX_PAIRWISE_WORK_ARRAYS = 4
@@ -124,7 +124,7 @@ class NeighborStatisticsExecutionPlan:
     embedded_knn_key: ResourceKey
     k: int
     lcmc_ks: tuple[int, ...]
-    nd_ks: tuple[int, ...]
+    nd_requests: tuple[tuple[int, str], ...]
     block_rows: int
     work_budget_bytes: int
     working_bytes: int
@@ -285,7 +285,15 @@ def build_execution_plan(
         else None
     )
     lcmc_ks = widths("lcmc")
-    nd_ks = widths("nd")
+    nd_requests = tuple(
+        sorted(
+            {
+                (metric.params["k"], metric.params["graph_mode"])
+                for metric in metrics
+                if metric.definition.alias == "nd"
+            }
+        )
+    )
     non_pair_cache_bytes = _estimate_non_pair_cache_bytes(
         all_requests,
         maxima,
@@ -293,7 +301,7 @@ def build_execution_plan(
         n_samples=n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     pair_strategy = None
     if has_pair_resources:
@@ -590,14 +598,14 @@ def build_execution_plan(
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     original_cache_bytes = _estimate_cache_bytes(
         [key for key in resources if key.space is Space.ORIGINAL],
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     pair_plan = None
     peak_working_bytes = 0
@@ -925,9 +933,9 @@ def build_execution_plan(
             min(n_samples, available_work_bytes // lcmc_bytes_per_row),
         )
         lcmc_working_bytes = lcmc_block_rows * lcmc_bytes_per_row
-        graph_bytes = (
-            4 * n_samples * max(nd_ks, default=0) * NEIGHBOR_GRAPH_BYTES_PER_EDGE
-        )
+        # Full neighborhoods have identical counts in both spaces.
+        nd_width = max((k for k, _ in nd_requests if k < n_samples - 1), default=0)
+        graph_bytes = 4 * n_samples * nd_width * NEIGHBOR_GRAPH_BYTES_PER_EDGE
         product_bytes_per_row = n_samples * NEIGHBOR_PRODUCT_BYTES_PER_CELL
         product_budget = max(0, available_work_bytes - graph_bytes)
         product_block_rows = max(
@@ -935,7 +943,7 @@ def build_execution_plan(
             min(n_samples, product_budget // product_bytes_per_row),
         )
         nd_working_bytes = (
-            graph_bytes + product_block_rows * product_bytes_per_row if nd_ks else 0
+            graph_bytes + product_block_rows * product_bytes_per_row if nd_width else 0
         )
         working_bytes = max(lcmc_working_bytes, nd_working_bytes)
         peak_working_bytes = max(peak_working_bytes, working_bytes)
@@ -945,7 +953,7 @@ def build_execution_plan(
             embedded_knn_key=neighbor_embedded_key,
             k=neighbor_statistics_k,
             lcmc_ks=lcmc_ks,
-            nd_ks=nd_ks,
+            nd_requests=nd_requests,
             block_rows=product_block_rows,
             work_budget_bytes=available_work_bytes,
             working_bytes=working_bytes,
@@ -1038,7 +1046,7 @@ def _estimate_non_pair_cache_bytes(
     n_samples: int,
     rank_membership_ks: tuple[int, ...],
     lcmc_ks: tuple[int, ...],
-    nd_ks: tuple[int, ...],
+    nd_requests: tuple[tuple[int, str], ...],
 ) -> int:
     """Estimate resources that coexist with either exact pair strategy."""
 
@@ -1123,7 +1131,7 @@ def _estimate_non_pair_cache_bytes(
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
 
 
@@ -1133,7 +1141,7 @@ def _estimate_cache_bytes(
     *,
     rank_membership_ks: tuple[int, ...] = (),
     lcmc_ks: tuple[int, ...] = (),
-    nd_ks: tuple[int, ...] = (),
+    nd_requests: tuple[tuple[int, str], ...] = (),
     excluded_keys: set[ResourceKey] | None = None,
 ) -> int:
     index_bytes = compact_index_dtype(n_samples).itemsize
@@ -1174,5 +1182,5 @@ def _estimate_cache_bytes(
             total += 2 * n_samples * sum(rank_membership_ks)
         elif key.kind is ResourceKind.NEIGHBOR_STATISTICS:
             total += (n_samples + 1) * len(lcmc_ks) * np.dtype(np.float64).itemsize
-            total += len(nd_ks) * np.dtype(np.float64).itemsize
+            total += len(nd_requests) * np.dtype(np.float64).itemsize
     return int(total)

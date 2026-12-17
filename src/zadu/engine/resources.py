@@ -245,7 +245,7 @@ class NeighborStatistics:
     """Exact neighbor-derived results shared by LCMC and ND metrics."""
 
     local_lcmc: dict[int, npt.NDArray]
-    neighbor_dissimilarity: dict[int, float]
+    neighbor_dissimilarity: dict[tuple[int, str] | int, float]
     global_lcmc: dict[int, float] = field(default_factory=dict)
 
 

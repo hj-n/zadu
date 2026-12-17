@@ -3,10 +3,11 @@ import numpy.typing as npt
 from scipy.sparse import csr_matrix
 
 from zadu.engine.resources import _PlannedPrefix
+from zadu.kernels.nd import adjacency
 from zadu.kernels.ranking import neighbors
 
 from .pairwise_dist import pairwise_distance_matrix
-from .validation import as_finite_2d, validate_neighbor_k
+from .validation import as_finite_2d, validate_index_tie_method, validate_neighbor_k
 
 
 def _validate_k(points: npt.NDArray, k: int) -> None:
@@ -113,41 +114,35 @@ def snn(
     k: int,
     distance_function: str = "euclidean",
     directed: bool = True,
-    knn_indices: tuple | None = None,
-) -> npt.NDArray:
+    knn_indices: npt.NDArray | None = None,
+    *,
+    weighting: str = "binary",
+    tie_method: str = "index",
+) -> csr_matrix:
+    """Return A @ A.T with a zero diagonal, using the first k neighbors.
+
+    Binary edges have weight 1. Set weighting="rank" to assign k, ..., 1
+    in nearest-first order. An undirected union keeps the larger of the two
+    reciprocal weights. The 0.5.4 directed helper used rank weights.
     """
-    Compute the shared nearest neighbors (SNN) graph of the points
-    INPUT:
-        ndarray: points: list of points
-        int: k: number of nearest neighbors to consider
-        str or callable: distance_function: distance function to use
-        bool: directed: whether the k-nearest neighbors graph using is directed or not
-        tuple: knn_indices: precomputed k-nearest neighbors and rankings of the points (Optional)
-    OUTPUT:
-        ndarray: snn_graph: shared nearest neighbors (SNN) graph of the points
-    """
+    if not isinstance(directed, (bool, np.bool_)):
+        raise TypeError("directed must be a boolean")
+    if not isinstance(weighting, str):
+        raise TypeError("weighting must be a string")
+    if weighting not in ("binary", "rank"):
+        raise ValueError('weighting must be "binary" or "rank"')
+    validate_index_tie_method(tie_method, "SNN")
+    points = as_finite_2d(points, "points")
+    k = validate_neighbor_k(len(points), k)
     if knn_indices is None:
-        _validate_k(points, k)
-        knn_indices = knn(points, k, distance_function)
-
+        ids = knn(points, k, distance_function)
     else:
-        knn_indices = checked_prefix(knn_indices, len(points), k)
-
-    n = knn_indices.shape[0]
-    rows = np.repeat(np.arange(n), k)
-    cols = knn_indices.flatten()
-    vals = np.tile(np.arange(k, 0, -1), n)
-
-    knn_graph = csr_matrix((vals, (rows, cols)), shape=(n, n))
-
-    if directed:
-        snn_graph = knn_graph @ knn_graph.T
-    else:
-        sym_graph = ((knn_graph + knn_graph.T) > 0).astype(int)
-        snn_graph = sym_graph @ sym_graph
-
-    snn_graph.setdiag(0)
-    return snn_graph
+        ids = checked_prefix(knn_indices, len(points), k)
+    graph = adjacency(ids, directed=directed, weighting=weighting)
+    shared = graph @ graph.T
+    shared.setdiag(0)
+    shared.eliminate_zeros()
+    return shared
 
 
 def checked_prefix(

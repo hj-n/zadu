@@ -119,6 +119,14 @@ def validate_index_tie_method(tie_method: str, metric: str) -> None:
         raise ValueError(f'{metric} requires tie_method="index"')
 
 
+def validate_nd_options(graph_mode: str, tie_method: str) -> None:
+    validate_index_tie_method(tie_method, "ND")
+    if not isinstance(graph_mode, str):
+        raise TypeError("graph_mode must be a string")
+    if graph_mode not in ("directed", "undirected"):
+        raise ValueError('graph_mode must be "directed" or "undirected"')
+
+
 def validate_mrre_options(tie_method: str, normalization: str) -> None:
     validate_index_tie_method(tie_method, "MRRE")
     if not isinstance(normalization, str):

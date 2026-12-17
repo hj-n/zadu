@@ -231,7 +231,9 @@ def check(alias, case, path, tol, *, exact=None):
     }
     if alias == "mrre":
         record["normalization"] = case["params"]["normalization"]
-    if alias in {"ca_tnc", "mrre", "lcmc", "nh"}:
+    if alias == "nd":
+        record["graph_mode"] = case["params"]["graph_mode"]
+    if alias in {"ca_tnc", "mrre", "lcmc", "nh", "nd"}:
         record["tie_method"] = case["params"]["tie_method"]
     if events:
         record["partitions"] = len(events)

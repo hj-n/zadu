@@ -152,7 +152,7 @@ METRICS = (
     _metric(
         "neighbor_dissimilarity",
         "nd",
-        params=("k",),
+        params=("k", "graph_mode", "tie_method"),
         resources=(NEIGHBOR_STATISTICS,),
         k_rule="neighbor",
     ),

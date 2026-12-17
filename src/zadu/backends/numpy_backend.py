@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import numpy.typing as npt
-from scipy.sparse import csr_matrix
 from scipy.spatial.distance import cdist
 from scipy.spatial.distance import pdist as scipy_pdist
 from scipy.stats import rankdata
@@ -28,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator
+from zadu.kernels import PairAccumulator, nd
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -814,34 +813,13 @@ class NumpyResourceProvider:
 
         neighbor_dissimilarity = {}
         nd_block_count = 0
-        for k in plan.nd_ks:
-            orig_graph = self._symmetric_neighbor_graph(original[:, :k])
-            emb_graph = self._symmetric_neighbor_graph(embedded[:, :k])
-            orig_transpose = orig_graph.T.tocsr()
-            emb_transpose = emb_graph.T.tocsr()
-            positive_squared = 0.0
-            negative_squared = 0.0
-            for start in range(0, n_samples, plan.block_rows):
-                stop = min(start + plan.block_rows, n_samples)
-                difference = (
-                    orig_graph[start:stop] @ orig_transpose
-                    - emb_graph[start:stop] @ emb_transpose
-                ).tocsr()
-                row_indices = np.repeat(
-                    np.arange(stop - start),
-                    np.diff(difference.indptr),
-                )
-                off_diagonal = difference.indices != start + row_indices
-                values = difference.data[off_diagonal].astype(np.float64) / k
-                positive_values = values[values > 0]
-                negative_values = values[values < 0]
-                positive_squared += float(np.vdot(positive_values, positive_values))
-                negative_squared += float(np.vdot(negative_values, negative_values))
-                nd_block_count += 1
-            neighbor_dissimilarity[k] = max(
-                math.sqrt(positive_squared),
-                math.sqrt(negative_squared),
+        for k, mode in plan.nd_requests:
+            sums = nd.energies(
+                original[:, :k], embedded[:, :k], mode, block_rows=plan.block_rows
             )
+            neighbor_dissimilarity[k, mode] = nd.score(sums, k)
+            if k < n_samples - 1:
+                nd_block_count += math.ceil(n_samples / plan.block_rows)
 
         value = NeighborStatistics(
             local_lcmc=local_lcmc,
@@ -855,26 +833,16 @@ class NumpyResourceProvider:
                 "algorithm": "fused_neighbor_statistics",
                 "k": plan.k,
                 "lcmc_ks": list(plan.lcmc_ks),
-                "neighbor_dissimilarity_ks": list(plan.nd_ks),
+                "neighbor_dissimilarity_ks": sorted({k for k, _ in plan.nd_requests}),
+                "nd_requests": [
+                    {"k": k, "graph_mode": mode} for k, mode in plan.nd_requests
+                ],
                 "block_count": nd_block_count,
                 "block_rows": plan.block_rows,
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.metric_ids),
             },
         )
-
-    @staticmethod
-    def _symmetric_neighbor_graph(indices: npt.NDArray) -> csr_matrix:
-        n_samples, k = indices.shape
-        rows = np.repeat(np.arange(n_samples), k)
-        directed = csr_matrix(
-            (
-                np.ones(rows.size, dtype=np.int32),
-                (rows, indices.reshape(-1)),
-            ),
-            shape=(n_samples, n_samples),
-        )
-        return ((directed + directed.T) > 0).astype(np.int32).tocsr()
 
     @classmethod
     def stable_knn(

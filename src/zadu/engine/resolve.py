@@ -15,6 +15,7 @@ from ..measures.utils.validation import (
     resolve_triplets,
     validate_index_tie_method,
     validate_mrre_options,
+    validate_nd_options,
     validate_positive_real,
     validate_snc_strategy,
     validate_tnc_tie_method,
@@ -67,6 +68,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         validate_tnc_tie_method(params["tie_method"])
     if definition.alias in {"lcmc", "nh"}:
         validate_index_tie_method(params["tie_method"], definition.alias.upper())
+    if definition.alias == "nd":
+        validate_nd_options(params["graph_mode"], params["tie_method"])
     if definition.alias == "mrre":
         validate_mrre_options(params["tie_method"], params["normalization"])
     if "sigma" in params:

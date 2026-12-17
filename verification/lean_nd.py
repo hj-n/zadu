@@ -1,7 +1,8 @@
-"""Audit the ND bounds, replication and zero condition and compare exact squared scores with the released paths."""
+"""Audit the ND bounds, replication and zero condition and compare exact squared scores with both NumPy paths."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction as F
+from math import ulp
 
 from .checks import DATA, ROOT, read
 from .lean_common import (
@@ -16,7 +17,6 @@ SPEC = read("metrics/neighbor_dissimilarity.json")
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
 CASES = read(SPEC["fixtures"])
-RELEASED = [c for c in CASES if c.get("profile") != "reference_only"]
 
 
 def inputs():
@@ -24,7 +24,7 @@ def inputs():
         dict(
             id=c["id"],
             k=c["params"]["k"],
-            graph_mode=c["params"].get("graph_mode", "undirected"),
+            graph_mode=c["params"]["graph_mode"],
             **{key: DATA[c["dataset"]][key] for key in ("original", "projection")},
         )
         for c in CASES
@@ -103,13 +103,15 @@ def score_error(value, squared, tol):
     actual, eps = F.from_float(float(value)), F(str(tol))
     if actual < 0 or (actual == 0) != (squared == 0):
         raise AssertionError("ND zero condition or sign violated")
+    with localcontext() as ctx:
+        ctx.prec = 80
+        target = (Decimal(squared.numerator) / squared.denominator).sqrt()
+        error = float(abs(Decimal.from_float(float(value)) - target))
+    step = F(ulp(float(target)))
+    eps = min(eps, SPEC["comparison"]["max_ulps"] * step)
     if not max(0, actual - eps) ** 2 <= squared <= (actual + eps) ** 2:
         raise AssertionError("ND differs from the exact square root")
-    # Decimal rounding affects only the reported error, never the checks above.
-    with localcontext() as ctx:
-        ctx.prec = 60
-        target = (Decimal(squared.numerator) / squared.denominator).sqrt()
-        return float(abs(Decimal.from_float(float(value)) - target))
+    return error
 
 
 def recorded_targets():
@@ -118,5 +120,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "nd", "ND.Proofs", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "nd", "ND.Proofs", SPEC, CASES, source_hash, inputs, exact_targets
     )

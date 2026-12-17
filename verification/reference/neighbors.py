@@ -31,7 +31,7 @@ def ranks(
     labels,
     k,
     tie_method="index",
-    graph_mode="undirected",
+    graph_mode="directed",
     normalization="theoretical",
 ):
     n = len(x)
