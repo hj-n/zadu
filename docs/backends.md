@@ -188,11 +188,23 @@ reports its method in `details["ordering"]`.
 
 All four methods use the actual distances to identify ties. The order of
 pairs within an exact tie can affect the final rounding of Non-Metric Stress.
-For bounded integer coordinates, the in-memory provider can build the
-original Euclidean distances from exact dot products in triangular
-blocks when it needs a temporary pair vector. An existing distance
-resource still takes precedence. External ordering follows its own
-disk-based merge procedure.
+
+When Pearson correlation or Stress needs all Euclidean pair distances,
+NumPy can build the shared `condensed_pairs` vector using the same exact
+integer dot products as the temporary vector for pair ordering. The
+vector contains only pairs with i < j, in SciPy's `pdist` order. The
+runner writes the square roots directly into that order. Other measures
+can reuse the vector, including Spearman and Non-Metric Stress.
+
+Check `details["distance_method"]` on each `condensed_pairs` resource.
+The `integer_grid` path needs at least 1,024 points and 16 dimensions
+with contiguous binary64 integer coordinates in the exact range.
+The provider uses the scratch space already reserved for pair reductions.
+It fits one squared norm per point and a block of 32 to 128 rows into
+that space. The resource reports `block_rows` and `working_bytes`.
+If the input or budget does not qualify, NumPy uses SciPy's `pdist`
+for Euclidean pairs. Streaming and external ordering keep their own
+block and disk budgets.
 
 For large vectors, compiled loops can gather projected distances and
 accumulate the three Spearman products from doubled, centered midranks.

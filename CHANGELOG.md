@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **NumPy accelerates shared pair distances for correlation and Stress.**
+  Large bounded integer inputs can use exact dot products within the
+  existing pair working memory budget. The resulting Euclidean lengths
+  preserve SciPy's pair order and are available to other measures.
+
 - **NumPy accelerates DTM and density-based KL divergence.**
   Profiles can reuse unscaled Euclidean distances already computed for
   other measures. Large bounded integer grids can also use exact dot

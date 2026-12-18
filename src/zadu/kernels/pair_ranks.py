@@ -11,20 +11,29 @@ from .ranking import can_use_grid_tiles, grid_squared_tiles
 
 def condensed(points):
     """Build the transient distance vector in SciPy's i < j order."""
+    grid = grid_condensed(points)
+    return pdist(points) if grid is None else grid[0]
+
+
+def grid_condensed(points, working_bytes=None):
+    """Return exact pdist lengths and tile height, or defer to SciPy."""
     n = len(points)
-    if not can_use_grid_tiles(points):
-        return pdist(points)
+    rows = 128
+    if working_bytes is not None:
+        # One length-n vector of norms stays live alongside the tile.
+        rows = min(rows, working_bytes // (8 * n) - 1)
+    if rows < 32 or not can_use_grid_tiles(points):
+        return None
     distances = np.empty(n * (n - 1) // 2, dtype=np.float64)
     offset = 0
-    for _, tile in grid_squared_tiles(points, 128, triangular=True):
+    for _, tile in grid_squared_tiles(points, rows, triangular=True):
         for j in range(len(tile)):
             tail = tile[j, j + 1 :]
-            distances[offset : offset + len(tail)] = tail
+            np.sqrt(tail, out=distances[offset : offset + len(tail)])
             offset += len(tail)
             del tail
         del tile
-    np.sqrt(distances, out=distances)
-    return distances
+    return distances, rows
 
 
 @njit(cache=True, nogil=True)

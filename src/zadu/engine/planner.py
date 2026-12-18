@@ -732,6 +732,12 @@ def build_execution_plan(
         )
 
     resource_working_bytes = {}
+    if backend == "numpy" and pair_strategy is PairStrategy.CONDENSED:
+        # Distance construction finishes before pair reductions. Lend it
+        # their scratch budget without increasing the planned peak.
+        for key in resources:
+            if key.kind is ResourceKind.CONDENSED_PAIRS:
+                resource_working_bytes[key] = pair_plan.working_bytes
     if expected_key is not None:
         bytes_per_row = n_samples * EXPECTED_CELL_BYTES
         rows = max(1, min(n_samples, available_work_bytes // bytes_per_row))

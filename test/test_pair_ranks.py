@@ -217,3 +217,54 @@ def test_float32_rounded_above_key_range_uses_general_order():
     assert method != "verified_uint16"
     np.testing.assert_array_equal(values, a[ids])
     np.testing.assert_array_equal(values, a)
+
+
+def test_shared_condensed_grid_preserves_pair_scores_and_cache(monkeypatch):
+    rng = np.random.default_rng(42)
+    x = rng.integers(-16, 17, (1031, 32)).astype(float)
+    x[:8] = x[8]
+    y = rng.normal(size=(len(x), 2))
+    specs = [
+        make_spec(name) for name in ("pr", "stress", "sn_stress", "srho", "nm_stress")
+    ]
+    with monkeypatch.context() as patch:
+        patch.setattr(pair_ranks, "can_use_grid_tiles", lambda points: False)
+        expected = ZADU(specs, x).measure(y)
+
+    runner = ZADU(specs, x)
+    assert runner.measure(y) == expected
+    assert runner.measure(y) == expected
+    records = runner.last_run_info["resources"]
+    original, embedded = [r for r in records if r["kind"] == "condensed_pairs"]
+    assert original["reused"] and original["consumer_count"] == 5
+    assert original["provider"] == "numpy"
+    assert original["details"]["distance_method"] == "integer_grid"
+    assert original["details"]["block_rows"] == 128
+    assert embedded["details"]["distance_method"] == "pdist"
+
+
+@pytest.mark.parametrize("rows", [31, 32, 63])
+def test_condensed_grid_respects_pair_scratch_budget(rows):
+    from zadu import ExecutionConfig
+
+    n = 1032
+    rng = np.random.default_rng(42)
+    x = rng.integers(-16, 17, (n, 16)).astype(float)
+    y = rng.normal(size=(n, 2))
+    scratch = 8 * n * (rows + 1)
+    budget = 8 * n * (n - 1) + scratch
+    runner = ZADU([make_spec("pr")], x, execution=ExecutionConfig(memory_budget=budget))
+    runner.measure(y)
+    info = runner.last_run_info
+    assert info["planned_peak_bytes"] <= budget
+    assert info["pair_strategy"] == "condensed"
+    details = next(r["details"] for r in info["resources"] if r["space"] == "orig")
+    if rows < 32:
+        assert details["distance_method"] == "pdist"
+    else:
+        assert details["distance_method"] == "integer_grid"
+        assert details["block_rows"] == rows
+        assert details["working_bytes"] == scratch
+        values, height = pair_ranks.grid_condensed(x, scratch)
+        assert height == rows
+        np.testing.assert_array_equal(values, pdist(x))

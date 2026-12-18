@@ -151,8 +151,25 @@ class NumpyResourceProvider:
                 geodesic=geodesic,
             )[0]
         if key.kind is ResourceKind.CONDENSED_PAIRS:
+            if not geodesic and working_memory_bytes is not None:
+                grid = pair_ranks.grid_condensed(points, working_memory_bytes)
+                if grid is not None:
+                    value, rows = grid
+                    return BuiltResource(
+                        value,
+                        "numpy",
+                        dict(
+                            distance_method="integer_grid",
+                            block_rows=rows,
+                            working_bytes=8 * len(points) * (rows + 1),
+                        ),
+                    )
             value = self.condensed_distances(points, geodesic=geodesic)
-            return BuiltResource(value, "scipy")
+            return BuiltResource(
+                value,
+                "scipy",
+                dict(distance_method="geodesic" if geodesic else "pdist"),
+            )
         if key.kind is ResourceKind.PAIR_ORDER:
             if distance_matrix is not None or condensed_pairs is not None:
                 distances = self._pair_distances(distance_matrix, condensed_pairs)
