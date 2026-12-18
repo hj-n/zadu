@@ -107,3 +107,22 @@ def test_one_sided_sample_is_only_a_bound():
     d = np.stack([((a - row) ** 2).sum(axis=1) for row in a])
     np.fill_diagonal(d, np.iinfo(d.dtype).max)
     np.testing.assert_array_equal(ids, np.argsort(d, axis=1, kind="stable")[:, :4])
+
+
+@pytest.mark.parametrize("kind", ["normal", "lattice", "uncertain"])
+def test_batched_small_rows_match_full_order(kind):
+    x = np.random.default_rng(42).normal(size=(179, 9))
+    if kind == "lattice":
+        x = np.rint(x)
+    if kind == "uncertain":
+        x[:12] = 0
+        x[12:15] = 1
+        x[12, 0] = np.nextafter(1.0, 0.0)
+    stats = ranking.RankStats()
+    ids, _ = ranking.neighbors(x, 8, block_rows=39, stats=stats)
+    np.testing.assert_array_equal(ids, reference(x, 8))
+    assert stats.batch_rows + stats.batch_fallback_rows == len(x)
+    if kind == "normal":
+        assert stats.batch_rows == len(x)
+    else:
+        assert stats.batch_fallback_rows > 0

@@ -72,6 +72,10 @@ a table, the cutoff is the largest requested width.
 
 The NumPy provider can accelerate exact Euclidean prefixes in several ways.
 
+- For small inputs, a block partition selects one extra candidate per
+  row to check the cutoff. The provider rechecks any possible split tie
+  or uncertain order using the full row. See `batch_rows` and
+  `batch_fallback_rows` for the two counts.
 - In one or two dimensions, a tree finds candidates in the maximum
   coordinate distance. The Euclidean distance to every omitted point
   is at least the radius of that search. The provider accepts a prefix

@@ -36,6 +36,8 @@ class RankStats:
     grid_gram: bool = False
     symmetric_tiles: bool = False
     sampled_rows: int = 0
+    batch_rows: int = 0
+    batch_fallback_rows: int = 0
     tree_rows: int = 0
     tree_fallback_rows: int = 0
     dyadic_cache: bool = False
@@ -474,25 +476,34 @@ def rank_queries(points, k, block_rows, stats, *, prefix=True):
         del distances
 
 
-def _tree_neighbors(points, indices, block_rows, guard, stats):
-    """Certify a Euclidean prefix using an exact Chebyshev range bound."""
+def _batched_neighbors(points, indices, block_rows, guard, stats, tree):
+    """Check many prefixes together, with one extra distance at the cutoff."""
     n, k = indices.shape
     width = 2 * k + 8
-    tree = cKDTree(points)
     stats.integer_grid = guard == 1
-    cache = _DyadicCache(points, stats) if guard > 1 and block_rows >= 32 else None
+    cache = None
+    if guard > 1 and min(block_rows, n) >= 16 * (points.shape[1] + 1):
+        cache = _DyadicCache(points, stats)
     for start in range(0, n, block_rows):
         stop = min(n, start + block_rows)
         x = points[start:stop]
-        radii, ids = tree.query(x, width, p=np.inf, eps=0)
-        delta = points[ids] - x[:, None, :]
-        values = np.einsum("ijk,ijk->ij", delta, delta)
-        values[ids == np.arange(start, stop)[:, None]] = np.inf
+        if tree is None:
+            tile = cdist(x, points, "sqeuclidean")
+            np.fill_diagonal(tile[:, start:stop], np.inf)
+            ids = np.argpartition(tile, k, axis=1)[:, : k + 1].copy()
+            values = np.take_along_axis(tile, ids, axis=1)
+        else:
+            radii, ids = tree.query(x, width, p=np.inf, eps=0)
+            delta = points[ids] - x[:, None, :]
+            values = np.einsum("ijk,ijk->ij", delta, delta)
+            values[ids == np.arange(start, stop)[:, None]] = np.inf
         order = np.lexsort((ids, values), axis=1)
         sorted_values = np.take_along_axis(values, order[:, : k + 1], axis=1)
-        # Every omitted point is at least this far in max norm, hence
-        # also in Euclidean norm. Strict separation includes boundary ties.
-        uncertain = sorted_values[:, k - 1] * guard >= radii[:, -1] ** 2
+        # Partition can split a tie arbitrarily. For a tree, omitted points
+        # are at least the search radius away in max norm, hence also in
+        # Euclidean norm. Require strict separation from the respective bound.
+        bound = sorted_values[:, k] if tree is None else radii[:, -1] ** 2
+        uncertain = sorted_values[:, k - 1] * guard >= bound
         if guard > 1:
             left = sorted_values[:, :-1]
             uncertain |= ((left > 0) & (left * guard >= sorted_values[:, 1:])).any(
@@ -500,14 +511,23 @@ def _tree_neighbors(points, indices, block_rows, guard, stats):
             )
         indices[start:stop] = np.take_along_axis(ids, order[:, :k], axis=1)
         ok = ~uncertain
-        stats.tree_rows += int(ok.sum())
-        stats.tree_fallback_rows += int(uncertain.sum())
+        if tree is None:
+            stats.batch_rows += int(ok.sum())
+            stats.batch_fallback_rows += int(uncertain.sum())
+        else:
+            stats.tree_rows += int(ok.sum())
+            stats.tree_fallback_rows += int(uncertain.sum())
         stats.boundary_tie_rows += int(
             np.count_nonzero(ok & (sorted_values[:, k - 1] == sorted_values[:, k]))
         )
         for i in start + np.flatnonzero(uncertain):
-            row = squared_block(points, i, i + 1)[0]
+            row = (
+                tile[i - start] if tree is None else squared_block(points, i, i + 1)[0]
+            )
             indices[i] = _order(points, i, row, k, guard, stats, cache).indices[:k]
+            del row
+        if tree is None:
+            del tile
 
 
 def neighbors(
@@ -526,22 +546,22 @@ def neighbors(
     indices = np.empty((n, k), dtype=compact_index_dtype(n))
     if stats is None:
         stats = RankStats()
-    # At most n/4 candidates per row. The minimum block leaves 1024
-    # bytes/point for the tree, query scratch and exact fallback. A cache
-    # for the latter is enabled only with at least twice that budget.
+    # Bound query and sort scratch by limiting candidates per row.
+    # Wider queries use the streaming row path instead.
+    use_tree = n >= 512 and 1 <= points.shape[1] <= 2 and (2 * k + 8) * 4 <= n
+    use_batch = 128 <= n < 512 and (k + 1) * 8 <= n
     if (
         not with_ranking
-        and n >= 512
-        and 1 <= points.shape[1] <= 2
+        and (use_tree or use_batch)
         and block_rows >= 16
         and k <= 64
-        and (2 * k + 8) * 4 <= n
         and points.dtype == np.float64
         and points.flags.c_contiguous
     ):
         guard = _guard(points)
         if guard is not None:
-            _tree_neighbors(points, indices, block_rows, guard, stats)
+            tree = cKDTree(points) if use_tree else None
+            _batched_neighbors(points, indices, block_rows, guard, stats, tree)
             return indices, None
     ranking = np.empty((n, n), dtype=indices.dtype) if with_ranking else None
     for i, row in enumerate(
