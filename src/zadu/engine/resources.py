@@ -25,6 +25,8 @@ class ResourceKind(str, Enum):
     DISTANCE_MATRIX = "distance_matrix"
     DENSITY = "density"
     CHAZAL = "chazal_profile"
+    CONDITIONAL = "conditional_probabilities"
+    KL_OUTPUT = "kl_output"
     CONDENSED_PAIRS = "condensed_pairs"
     PAIR_ORDER = "pair_order"
     KNN = "knn"
@@ -78,6 +80,13 @@ DENSITIES = ResourceRequirement(
     (Space.ORIGINAL, Space.EMBEDDED),
     parameter_name="sigma",
 )
+CONDITIONAL_PROBABILITIES = ResourceRequirement(
+    "conditional_probabilities",
+    ResourceKind.CONDITIONAL,
+    (Space.ORIGINAL,),
+    parameter_name="perplexity",
+)
+KL_OUTPUT = ResourceRequirement("kl_output", ResourceKind.KL_OUTPUT, (Space.EMBEDDED,))
 CHAZAL_PROFILES = ResourceRequirement(
     "chazal_profiles",
     ResourceKind.CHAZAL,
@@ -182,6 +191,15 @@ class ResourceKey:
 class NeighborRanking:
     indices: npt.NDArray
     ranking: npt.NDArray
+
+
+@dataclass(frozen=True, slots=True)
+class KLGeometry:
+    """Output distances or their squares after scaling by 2**(-exponent)."""
+
+    distances: npt.NDArray
+    exponent: int
+    squared: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,7 +321,7 @@ class ResourceRecord:
 
 
 def resource_nbytes(value: Any) -> int:
-    if isinstance(value, ChazalProfile):
+    if isinstance(value, (ChazalProfile, KLGeometry)):
         return int(value.distances.nbytes)
     if isinstance(value, NeighborRanking):
         return int(value.indices.nbytes + value.ranking.nbytes)
@@ -344,7 +362,9 @@ def resource_dtype(value: Any) -> str | dict[str, str] | None:
         }
     if isinstance(value, np.ndarray):
         return value.dtype.name
-    if isinstance(value, (PairStatistics, OrderedPairStatistics, ChazalProfile)):
+    if isinstance(
+        value, (PairStatistics, OrderedPairStatistics, ChazalProfile, KLGeometry)
+    ):
         return "float64"
     if isinstance(value, TopographicProductStatistics):
         return value.scores.dtype.name
@@ -364,6 +384,8 @@ def _freeze_resource(value: Any) -> None:
 
     if isinstance(value, np.ndarray):
         value.flags.writeable = False
+    elif isinstance(value, (KLGeometry, ChazalProfile)):
+        _freeze_resource(value.distances)
     elif isinstance(value, NeighborRanking):
         _freeze_resource(value.indices)
         _freeze_resource(value.ranking)
@@ -715,6 +737,8 @@ class ResourceCache:
             ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS,
             ResourceKind.DENSITY,
             ResourceKind.CHAZAL,
+            ResourceKind.CONDITIONAL,
+            ResourceKind.KL_OUTPUT,
             ResourceKind.RANK_COMPARISONS,
             ResourceKind.NEIGHBOR_STATISTICS,
         }:

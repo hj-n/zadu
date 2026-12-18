@@ -35,7 +35,12 @@ CONDENSED_WORK_BYTES_PER_PAIR = 48
 ORDERED_WORK_BYTES_PER_PAIR = 64
 EXTERNAL_ORDER_WORK_BYTES_PER_PAIR = 64
 DENSITY_WORK_BYTES_PER_CELL = 16
-PROFILE_KINDS = (ResourceKind.DENSITY, ResourceKind.CHAZAL)
+PROFILE_KINDS = (
+    ResourceKind.DENSITY,
+    ResourceKind.CHAZAL,
+    ResourceKind.CONDITIONAL,
+    ResourceKind.KL_OUTPUT,
+)
 # Binary merges stay inside the compiled NumPy/Numba kernel. Wider fan-in falls
 # back to a Python heap operation for every pair record and is substantially
 # slower even though it needs fewer passes over the temporary files.
@@ -715,7 +720,20 @@ def build_execution_plan(
         if key.kind not in PROFILE_KINDS:
             continue
         distance_key = canonical_by_pair.get((ResourceKind.DISTANCE_MATRIX, key.space))
-        if distance_key is not None and key.kind is ResourceKind.DENSITY:
+        if key.kind is ResourceKind.CONDITIONAL:
+            # One fit per input perplexity. Squared distances plus row scratch.
+            # A standalone geodesic fit must first produce the input matrix.
+            matrices = 2 if geodesic and distance_key is None else 1
+            working_bytes = matrices * 8 * n_samples**2 + 128 * n_samples
+        elif key.kind is ResourceKind.KL_OUTPUT:
+            # Allow for upper-triangle indices, masses, log distances and the
+            # temporary arrays used to evaluate a Student scale candidate.
+            # SNE alone processes output rows individually.
+            joint = any(
+                metrics[i].params["method"] == "tsne" for i in consumer_sets[key]
+            )
+            working_bytes = 80 * n_samples**2 if joint else 160 * n_samples
+        elif distance_key is not None and key.kind is ResourceKind.DENSITY:
             working_bytes = n_samples * n_samples * np.dtype(np.float64).itemsize
         else:
             bytes_per_row = n_samples * DENSITY_WORK_BYTES_PER_CELL
@@ -1134,6 +1152,8 @@ def _estimate_cache_bytes(
             continue
         if key.kind is ResourceKind.DISTANCE_MATRIX:
             total += n_samples * n_samples * np.dtype(np.float64).itemsize
+        elif key.kind in {ResourceKind.KL_OUTPUT, ResourceKind.CONDITIONAL}:
+            total += n_samples**2 * np.dtype(np.float64).itemsize
         elif key.kind in PROFILE_KINDS:
             total += n_samples * np.dtype(np.float64).itemsize
         elif key.kind is ResourceKind.CONDENSED_PAIRS:

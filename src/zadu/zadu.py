@@ -752,11 +752,13 @@ class ZADU:
                     **exec_params, cache=partitions
                 )
                 metric_info[index] = {"partition": info}
-            elif definition.alias == "dtm" and metric.params["method"] == "chazal":
+            elif definition.alias == "kl_div" or (
+                definition.alias == "dtm" and metric.params["method"] == "chazal"
+            ):
                 result, info = definition.load().measure(
                     **exec_params, return_info=True
                 )
-                metric_info[index] = {"dtm": info}
+                metric_info[index] = {definition.alias: info}
             elif definition.alias == "snc":
                 result, info = definition.load().measure(
                     **exec_params, return_info=True

@@ -156,6 +156,10 @@ def exact_targets(answers):
             targets[c["id"]] = kl
         elif not max(ties) <= params["perplexity"] <= len(x) - 1:
             raise ValueError("Infeasible perplexity")
+        else:
+            # Only geometry and feasibility are exact here. The numerical
+            # score oracle in reference/pairs.py is independent of the fit.
+            targets[c["id"]] = None
     return targets
 
 

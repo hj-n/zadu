@@ -10,9 +10,11 @@ from typing import Any
 
 from .engine.resources import (
     CHAZAL_PROFILES,
+    CONDITIONAL_PROBABILITIES,
     DENSITIES,
     EXPECTED_CA_TNC,
     EXPECTED_TNC,
+    KL_OUTPUT,
     KNN_EMB_INFO,
     KNN_ORIG_INFO,
     NEIGHBOR_STATISTICS,
@@ -169,8 +171,13 @@ METRICS = (
     _metric(
         "kl_divergence",
         "kl_div",
-        params=("sigma",),
-        resources=(DENSITIES,),
+        params=("sigma", "method", "perplexity", "scale"),
+        resources=(DENSITIES, CONDITIONAL_PROBABILITIES, KL_OUTPUT),
+        select_resources=lambda params: (
+            (DENSITIES,)
+            if params["method"] == "density"
+            else (CONDITIONAL_PROBABILITIES, KL_OUTPUT)
+        ),
     ),
     _metric(
         "distance_consistency",

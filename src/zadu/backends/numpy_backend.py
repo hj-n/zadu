@@ -27,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, dtm, nd
+from zadu.kernels import PairAccumulator, dtm, kl, nd
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -114,6 +114,18 @@ class NumpyResourceProvider:
                 else pdist.pairwise_distance_matrix(points)
             )
             return BuiltResource(value, "numpy")
+        if key.kind is ResourceKind.CONDITIONAL:
+            matrix = distance_matrix
+            if geodesic and matrix is None:
+                matrix = self.pairwise_geodesic_distance_matrix(points)
+            value = kl.conditional(points, key.parameter, matrix)
+            return BuiltResource(
+                value,
+                "numpy",
+                dict(perplexity=key.parameter, algorithm="gaussian_entropy_fit"),
+            )
+        if key.kind is ResourceKind.KL_OUTPUT:
+            return BuiltResource(kl.geometry(points, distance_matrix), "numpy")
         if key.kind in {ResourceKind.DENSITY, ResourceKind.CHAZAL}:
             build = (
                 self.build_densities

@@ -133,7 +133,44 @@ def conditional(points, perplexity=None):
     }
 
 
-def distributions(alias, x, y, sigma=0.1, mass=None, method=None, perplexity=30):
+def student_infimum(p, y):
+    """Small fixtures only. Bracket stationary points on a dyadic mesh.
+
+    Use the ordered-pair derivative and compare both limiting distributions.
+    This mesh is independent of the library's interval search and is only
+    intended for the separated extrema in these particular fixtures.
+    """
+    from scipy.optimize import brentq
+
+    d = {e: dist(y[e[0]], y[e[1]]) ** 2 for e in p}
+
+    def evaluate(t):
+        w = {e: 1 / (1 + t * r) for e, r in d.items()}
+        z = fsum(w.values())
+        q = {e: v / z for e, v in w.items()}
+        return (
+            fsum(v * log(v / q[e]) for e, v in p.items() if v),
+            fsum((v - q[e]) * (1 - w[e]) for e, v in p.items()),
+        )
+
+    candidates = [evaluate(0)[0]]
+    zeros = sum(r == 0 for r in d.values())
+    if not zeros:
+        z = fsum(1 / r for r in d.values())
+        candidates.append(fsum(v * log(v * d[e] * z) for e, v in p.items() if v))
+    elif all(not v or not d[e] for e, v in p.items()):
+        candidates.append(fsum(v * log(v * zeros) for v in p.values() if v))
+    for j in range(-40, 40):
+        a, b = 2.0**j, 2.0 ** (j + 1)
+        if evaluate(a)[1] <= 0 <= evaluate(b)[1]:
+            root = brentq(lambda t: evaluate(t)[1], a, b, xtol=1e-16)
+            candidates.append(evaluate(root)[0])
+    return max(0.0, min(candidates))
+
+
+def distributions(
+    alias, x, y, sigma=0.1, mass=None, method=None, perplexity=30, scale="none"
+):
     if alias == "dtm":
         method = method or "topoae"
         if method not in {"topoae", "chazal"} or (method == "chazal") != (
@@ -148,6 +185,8 @@ def distributions(alias, x, y, sigma=0.1, mass=None, method=None, perplexity=30)
             q = conditional(y)
         else:
             p = {(i, j): (v + p[j, i]) / (2 * len(x)) for (i, j), v in p.items()}
+            if scale == "optimal":
+                return {"kl_divergence": student_infimum(p, y)}, {}
             weights = {(i, j): 1 / (1 + dist(y[i], y[j]) ** 2) for i, j in p}
             q = {key: v / fsum(weights.values()) for key, v in weights.items()}
         return {

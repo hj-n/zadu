@@ -45,6 +45,7 @@ for case in (
     + read("fixtures/l_tnc.json")
     + read("fixtures/c_evm.json")
     + read("fixtures/dtm.json")
+    + read("fixtures/kl_div.json")
 ):
     if "coordinates" in case:
         DATA[case["dataset"]] = case["coordinates"]
@@ -183,12 +184,17 @@ def check(alias, case, path, tol, *, exact=None):
         if exact is None:
             exact = recorded_targets()[case["id"]]
         error = score_error(scores["pearson_r"], exact, tol)
-    elif alias == "kl_div":
+    elif alias == "kl_div" and case["params"].get("method", "density") == "density":
         from .lean_kl_div import recorded_targets, score_error
 
         if exact is None:
             exact = recorded_targets()[case["id"]]
         error = score_error(scores["kl_divergence"], exact, tol)
+        # Report the same rational enclosure used for the error. A scalar
+        # float reference can lose the sign of a very small divergence.
+        expected = {"kl_divergence": float(sum(exact) / 2)}
+        if exact[0] > 0 and scores["kl_divergence"] <= 0:
+            raise AssertionError("A positive density KL vanished")
     elif alias == "dtm":
         from .lean_dtm import recorded_targets, score_error
 
@@ -250,6 +256,12 @@ def check(alias, case, path, tol, *, exact=None):
         "local_keys": sorted(local),
         "max_abs_error": error,
     }
+    if alias == "kl_div":
+        record.update(case["params"])
+        if record.setdefault("method", "density") == "density":
+            record.setdefault("sigma", 0.1)
+        elif record["method"] == "tsne":
+            record.setdefault("scale", "none")
     if alias == "dtm":
         record.update(case["params"])
         if record.setdefault("method", "topoae") == "topoae":

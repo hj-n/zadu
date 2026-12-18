@@ -121,3 +121,45 @@ def compare(a, b):
 
 def density_l1(p, q):
     return float(np.abs(p - q).sum())
+
+
+def pair(values, name):
+    if (
+        not isinstance(values, (list, tuple, np.ndarray))
+        or (isinstance(values, np.ndarray) and values.ndim == 0)
+        or len(values) != 2
+    ):
+        raise ValueError(f"{name} must contain original and embedded values")
+    return values
+
+
+def distance_pair(distance_matrices, n):
+    matrices = (None, None)
+    if distance_matrices is not None:
+        matrices = tuple(
+            validate_distances(a, n)
+            for a in pair(distance_matrices, "distance_matrices")
+        )
+    return matrices
+
+
+def density_pair(orig, emb, sigma, distance_matrices, densities):
+    """Use the same Gaussian rows and cache contract for DTM and KL."""
+    from zadu.measures.utils.pairwise_dist import distance_matrix_to_density
+
+    n = len(orig)
+    if distance_matrices is not None and densities is not None:
+        raise ValueError("Supply only one pair of density or distance caches")
+    if densities is None:
+
+        def build(points, matrix):
+            if matrix is None:
+                scaled, _, distance = euclidean(points)
+                matrix = distance(scaled, scaled)
+            return distance_matrix_to_density(matrix, sigma)
+
+        matrices = distance_pair(distance_matrices, n)
+        densities = tuple(
+            build(p, m) for p, m in zip((orig, emb), matrices, strict=True)
+        )
+    return tuple(validate_density(v, n) for v in pair(densities, "densities"))

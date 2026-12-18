@@ -4,7 +4,6 @@ import numpy as np
 import numpy.typing as npt
 
 from ..kernels import dtm
-from .utils import pairwise_dist as pdist
 from .utils.validation import validate_pair, validate_positive_real
 
 
@@ -37,16 +36,6 @@ def resolve_options(n, method="topoae", sigma=_DEFAULT, mass=_DEFAULT):
     return dict(method=method, mass=mass)
 
 
-def _pair(values, name):
-    if (
-        not isinstance(values, (list, tuple, np.ndarray))
-        or (isinstance(values, np.ndarray) and values.ndim == 0)
-        or len(values) != 2
-    ):
-        raise ValueError(f"{name} must contain original and embedded values")
-    return values
-
-
 def measure(
     orig: npt.NDArray,
     emb: npt.NDArray,
@@ -77,28 +66,13 @@ def measure(
         raise ValueError("Supply only one pair of DTM caches")
     if any(not np.any(points != points[0]) for points in (orig, emb)):
         raise ValueError("DTM is undefined when all pairwise distances are zero")
-    matrices = (None, None)
-    if distance_matrices is not None:
-        matrices = tuple(
-            dtm.validate_distances(a, n)
-            for a in _pair(distance_matrices, "distance_matrices")
-        )
     info = params.copy()
     if method == "topoae":
         if chazal_profiles is not None:
             raise ValueError("Chazal profiles cannot supply TopoAE densities")
-        if densities is None:
-
-            def density(points, matrix):
-                if matrix is None:
-                    scaled, _, distance = dtm.euclidean(points)
-                    matrix = distance(scaled, scaled)
-                return pdist.distance_matrix_to_density(matrix, params["sigma"])
-
-            densities = tuple(
-                density(p, m) for p, m in zip((orig, emb), matrices, strict=True)
-            )
-        a, b = (dtm.validate_density(v, n) for v in _pair(densities, "densities"))
+        a, b = dtm.density_pair(
+            orig, emb, params["sigma"], distance_matrices, densities
+        )
         value = dtm.density_l1(a, b)
         if return_info:
             info.update(
@@ -107,13 +81,14 @@ def measure(
     else:
         if densities is not None:
             raise ValueError("Chazal DTM cannot be recovered from densities")
+        matrices = dtm.distance_pair(distance_matrices, n)
         m = params["mass"]
         if chazal_profiles is None:
             chazal_profiles = tuple(
                 dtm.profiles(p, [m], matrix=matrix)[m]
                 for p, matrix in zip((orig, emb), matrices, strict=True)
             )
-        a, b = _pair(chazal_profiles, "chazal_profiles")
+        a, b = dtm.pair(chazal_profiles, "chazal_profiles")
         for profile in (a, b):
             if (
                 not isinstance(profile, dtm.ChazalProfile)

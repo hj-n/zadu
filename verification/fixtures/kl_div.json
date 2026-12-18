@@ -41,7 +41,6 @@
       "method": "sne",
       "perplexity": 2
     },
-    "profile": "reference_only",
     "id": "permuted_5",
     "expected": {
       "kl_divergence": 202.8703257756508
@@ -53,7 +52,6 @@
       "method": "tsne",
       "perplexity": 2
     },
-    "profile": "reference_only",
     "id": "permuted_6",
     "expected": {
       "kl_divergence": 1.359452209071554
@@ -95,7 +93,6 @@
       "method": "sne",
       "perplexity": 2
     },
-    "profile": "reference_only",
     "id": "kl_square_sne",
     "expected": {
       "kl_divergence": 2.6753904939932243
@@ -107,7 +104,6 @@
       "method": "tsne",
       "perplexity": 3
     },
-    "profile": "reference_only",
     "id": "kl_square_tsne",
     "expected": {
       "kl_divergence": 0.017372000379671335
@@ -119,10 +115,301 @@
       "method": "tsne",
       "perplexity": 1.241527707383013
     },
-    "profile": "reference_only",
     "id": "kl_scale_tsne",
     "expected": {
       "kl_divergence": 1.4176485511784296
+    }
+  },
+  {
+    "dataset": "kl_five_optimal",
+    "params": {
+      "method": "tsne",
+      "perplexity": 1.5,
+      "scale": "optimal"
+    },
+    "id": "kl_five_optimal",
+    "expected": {
+      "kl_divergence": 0.8307969678323135
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ]
+      ],
+      "projection": [
+        [
+          21
+        ],
+        [
+          20
+        ],
+        [
+          24
+        ],
+        [
+          25
+        ],
+        [
+          0
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "kl_scale",
+    "params": {
+      "method": "tsne",
+      "perplexity": 1.241527707383013,
+      "scale": "optimal"
+    },
+    "id": "kl_six_optimal",
+    "expected": {
+      "kl_divergence": 1.335219101429486
+    }
+  },
+  {
+    "dataset": "kl_square_optimal",
+    "params": {
+      "method": "tsne",
+      "perplexity": 2.9511517858675242,
+      "scale": "optimal"
+    },
+    "id": "kl_square_optimal",
+    "expected": {
+      "kl_divergence": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "kl_square",
+    "params": {
+      "method": "tsne",
+      "perplexity": 3,
+      "scale": "optimal"
+    },
+    "id": "kl_zero_limit",
+    "expected": {
+      "kl_divergence": 0.0
+    }
+  },
+  {
+    "dataset": "kl_infinite_limit",
+    "params": {
+      "method": "tsne",
+      "perplexity": 2,
+      "scale": "optimal"
+    },
+    "id": "kl_infinite_limit",
+    "expected": {
+      "kl_divergence": 0.22314355131420976
+    },
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "kl_duplicate_limit",
+    "params": {
+      "method": "tsne",
+      "perplexity": 1,
+      "scale": "optimal"
+    },
+    "id": "kl_duplicate_limit",
+    "expected": {
+      "kl_divergence": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "kl_collapsed",
+    "params": {
+      "method": "tsne",
+      "perplexity": 2,
+      "scale": "optimal"
+    },
+    "id": "kl_collapsed",
+    "expected": {
+      "kl_divergence": 0.4054651081081644
+    },
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "kl_cancellation",
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          100000000
+        ],
+        [
+          200000000
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          100000000
+        ],
+        [
+          200000001
+        ]
+      ]
+    },
+    "id": "kl_cancellation",
+    "params": {},
+    "expected": {
+      "kl_divergence": 1.1691991068420004e-18
     }
   }
 ]
