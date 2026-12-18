@@ -1,5 +1,6 @@
 """Explicit pair lists, exhaustive isotonic fits and sample mass comparisons."""
 
+from decimal import Decimal, localcontext
 from itertools import combinations
 from math import dist, exp, fsum, log, sqrt
 from statistics import mean
@@ -50,9 +51,26 @@ def isotonic_error(x, y, primary):
 
 
 def pairs(alias, x, y, ties="secondary"):
-    a, b = ([dist(i, j) for i, j in combinations(space, 2)] for space in (x, y))
     if alias == "pr":
-        return {"pearson_r": corr(a, b)}, {}
+        # Compute the small integer fixtures independently of binary64 pdist.
+        def centered(space):
+            lengths = [
+                sum(
+                    (Decimal(float(u)) - Decimal(float(v))) ** 2
+                    for u, v in zip(i, j, strict=True)
+                ).sqrt()
+                for i, j in combinations(space, 2)
+            ]
+            center = mean(lengths)
+            return [d - center for d in lengths]
+
+        with localcontext() as ctx:
+            ctx.prec = 96
+            a, b = centered(x), centered(y)
+            numerator = sum(u * v for u, v in zip(a, b, strict=True))
+            norm = (sum(u * u for u in a) * sum(v * v for v in b)).sqrt()
+            return {"pearson_r": float(numerator / norm)}, {}
+    a, b = ([dist(i, j) for i, j in combinations(space, 2)] for space in (x, y))
     if alias == "srho":
         return {"spearman_rho": corr(midranks(a), midranks(b))}, {}
     if alias == "nm_stress":

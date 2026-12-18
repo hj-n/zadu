@@ -1,11 +1,12 @@
-import numpy as np
+"""Signed Pearson correlation of corresponding unordered pair lengths."""
+
 import numpy.typing as npt
-from scipy.stats import pearsonr
+from scipy.spatial.distance import pdist
 
-from zadu.engine.resources import PairStatistics
-from zadu.kernels import pearson_from_statistics
+from zadu.engine.resources import PairStatistics, PairStrategy
+from zadu.kernels import PairAccumulator, pearson, pearson_from_statistics
+from zadu.kernels.dtm import pair, validate_distances
 
-from .utils import pairwise_dist as pdist
 from .utils.validation import validate_pair
 
 
@@ -14,32 +15,40 @@ def measure(
     emb: npt.NDArray,
     distance_matrices: tuple | None = None,
     pair_statistics: PairStatistics | None = None,
-):
-    """
-    Compute Pearson's correlation coefficient of the embedding
-    INPUT:
-            ndarray: orig: original data
-            ndarray: emb: embedded data
-            tuple: distance_matrices: precomputed distance matrices of the original and embedded data (Optional)
-    OUTPUT:
-            dict: Pearson's correlation coefficient (r)
-    """
+) -> dict:
+    """Compare distances for i < j, retaining zeros between duplicate rows.
 
-    orig, emb = validate_pair(orig, emb)
+    Pearson (1896), section 4(b). Geng et al. (2005), equation (3).
+    Heiser and Lau (2020), Distance Metric Calculations. Requires at
+    least three aligned rows and nonconstant distances in both spaces.
+    """
+    orig, emb = validate_pair(orig, emb, min_samples=3)
+    n = len(orig)
     if pair_statistics is not None:
-        return {"pearson_r": float(pearson_from_statistics(pair_statistics))}
-    if distance_matrices is None:
-        orig_distance_matrix = pdist.pairwise_distance_matrix(orig)
-        emb_distance_matrix = pdist.pairwise_distance_matrix(emb)
-    else:
-        orig_distance_matrix, emb_distance_matrix = distance_matrices
+        if distance_matrices is not None:
+            raise ValueError("Supply only one Pearson cache")
+        if (
+            not isinstance(pair_statistics, PairStatistics)
+            or pair_statistics.count != n * (n - 1) // 2
+        ):
+            raise ValueError("Pearson statistics must cover all unordered pairs")
+        return {"pearson_r": pearson_from_statistics(pair_statistics)}
 
-    upper = np.triu_indices(orig.shape[0], k=1)
-    orig_distances = orig_distance_matrix[upper]
-    emb_distances = emb_distance_matrix[upper]
-    if np.ptp(orig_distances) == 0 or np.ptp(emb_distances) == 0:
-        raise ValueError("Pearson correlation is undefined for constant distances")
-    r = pearsonr(orig_distances, emb_distances).statistic
-    return {
-        "pearson_r": float(r),
-    }
+    acc = PairAccumulator(needs_stress=False, needs_scale=False)
+    matrices = (None, None)
+    if distance_matrices is not None:
+        matrices = tuple(
+            validate_distances(a, n)
+            for a in pair(distance_matrices, "distance_matrices")
+        )
+        for i in range(n - 1):
+            acc.update(matrices[0][i, i + 1 :], matrices[1][i, i + 1 :])
+        strategy = PairStrategy.DENSE
+    else:
+        u, v = (pdist(pearson.scaled_points(a)) for a in (orig, emb))
+        for start in range(0, len(u), 1 << 18):
+            acc.update(u[start : start + (1 << 18)], v[start : start + (1 << 18)])
+        strategy = PairStrategy.CONDENSED
+    statistics = acc.finalize(strategy=strategy, block_rows=None, chunk_pairs=None)
+    statistics = pearson.refine(statistics, orig, emb, matrices)
+    return {"pearson_r": pearson_from_statistics(statistics)}

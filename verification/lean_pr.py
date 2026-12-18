@@ -1,12 +1,11 @@
-"""Audit the six-point Pearson theorem and enclose the released scores."""
+"""Audit the six-point Pearson theorem and enclose the fixture scores."""
 
 from fractions import Fraction as F
 from itertools import combinations
-from math import inf, nextafter
+from math import inf, isqrt, nextafter
 
 from .checks import DATA, ROOT, read
 from .lean_common import PROJECT, recorded_cases, source_digest, verify_rank_metric
-from .lean_dtm import sqrt_bounds
 
 SPEC = read("metrics/pearson_r.json")
 FORMAL = SPEC["formal_specification"]
@@ -50,6 +49,14 @@ def geometry(points):
         squared=[ds[i][j] for i, j in combinations(range(len(points)), 2)],
         nearest=nearest,
     )
+
+
+def sqrt_bounds(x):
+    """Use a fine grid for nearly equal lengths at magnitude 2**52."""
+    scale = 10**90
+    a = isqrt(x.numerator * scale**2 // x.denominator)
+    lo = F(a, scale)
+    return lo, lo if lo * lo == x else F(a + 1, scale)
 
 
 def enclosure(x, y):

@@ -235,7 +235,11 @@ class ChazalProfile:
 
 @dataclass(frozen=True, slots=True)
 class PairStatistics:
-    """Stable sufficient statistics over every unique off-diagonal pair."""
+    """Statistics over unique pairs.
+
+    Pearson means and centered moments use units of each running maximum.
+    Stress sums and distance extrema keep the pair source's units.
+    """
 
     count: int
     mean_orig: float
@@ -256,6 +260,7 @@ class PairStatistics:
     block_rows: int | None
     chunk_pairs: int | None
     scale_residual_squared: float | None = None
+    refined_pearson: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -472,7 +477,7 @@ class ResourceCache:
             started = perf_counter()
             built_batch = self.provider.build_batch(
                 key,
-                points_batch,
+                [self._points_for(key, points) for points in points_batch],
                 distance_matrices=[
                     cache.distance_matrix(Space.EMBEDDED) for cache in caches
                 ],
@@ -624,6 +629,22 @@ class ResourceCache:
                 self._values.pop(key, None)
                 self._records.pop(key)
 
+    def _points_for(self, key, points):
+        # Shared distances must retain their physical units (e.g. Stress).
+        if (
+            key.kind in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            and not (self.geodesic and key.space is Space.ORIGINAL)
+            and self.plan.consumers[key]
+            and all(
+                self.plan.metric_plans[i].metric_id == "pearson_r"
+                for i in self.plan.consumers[key]
+            )
+        ):
+            from zadu.kernels.pearson import scaled_points
+
+            return scaled_points(points)
+        return points
+
     def _prepare(self, space: Space, points: npt.NDArray) -> None:
         grouped = {ResourceKind.DENSITY: [], ResourceKind.CHAZAL: []}
         for key in self.plan.resources_for(space):
@@ -636,7 +657,7 @@ class ResourceCache:
             start = perf_counter()
             built = self.provider.build(
                 key,
-                points,
+                self._points_for(key, points),
                 distance_matrix=distance_matrix,
                 condensed_pairs=self.condensed_pairs(space),
                 working_memory_bytes=self.plan.resource_working_bytes.get(key),

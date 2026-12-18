@@ -12,6 +12,11 @@
       "work": "Xin Geng, De-Chuan Zhan, Zhi-Hua Zhou (2005). Supervised Nonlinear Dimensionality Reduction for Visualization and Classification",
       "url": "https://doi.org/10.1109/TSMCB.2005.850151",
       "location": "Section IV.A.1, equation (3), distance vectors"
+    },
+    {
+      "work": "Cody N. Heiser, Ken S. Lau (2020). A Quantitative Framework for Evaluating Single-Cell Data Structure Preservation by Dimensionality Reduction Techniques",
+      "url": "https://doi.org/10.1016/j.celrep.2020.107576",
+      "location": "Figure 1B and Distance Metric Calculations, upper triangle of pair distances"
     }
   ],
   "interpretation": {
@@ -29,6 +34,14 @@
     "released": {
       "version": "0.5.4",
       "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Signed correlation of unordered distances, including duplicate rows and nearly constant distances.",
       "paths": [
         "direct",
         "runner"

@@ -27,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, dtm, kl, nd
+from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -387,6 +387,14 @@ class NumpyResourceProvider:
             needs_pearson="pearson_r" in plan.metric_ids,
         )
 
+        stream_orig, stream_emb = orig, emb
+        if plan.strategy in {PairStrategy.STREAMING, PairStrategy.EXTERNAL} and set(
+            plan.metric_ids
+        ) == {"pearson_r"}:
+            if not geodesic:
+                stream_orig = pearson.scaled_points(orig)
+            stream_emb = pearson.scaled_points(emb)
+
         def pair_blocks():
             if plan.strategy is PairStrategy.DENSE:
                 if orig_distance_matrix is None or emb_distance_matrix is None:
@@ -413,8 +421,8 @@ class NumpyResourceProvider:
             else:
                 assert plan.block_rows is not None
                 blocks = self._stream_pair_blocks(
-                    orig,
-                    emb,
+                    stream_orig,
+                    stream_emb,
                     plan.block_rows,
                     geodesic=geodesic,
                 )
@@ -428,6 +436,13 @@ class NumpyResourceProvider:
             block_rows=plan.block_rows,
             chunk_pairs=plan.chunk_pairs,
         )
+        if accumulator.needs_pearson:
+            statistics = pearson.refine(
+                statistics,
+                orig,
+                emb,
+                geodesic_block=self.geodesic_distance_block if geodesic else None,
+            )
         refined_scale = False
         if accumulator.needs_scale and statistics.sum_emb_squared > 0:
             alpha = statistics.sum_product / statistics.sum_emb_squared
@@ -468,7 +483,10 @@ class NumpyResourceProvider:
                 "chunk_pairs": plan.chunk_pairs,
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.metric_ids),
-                "reduction_passes": 2 if refined_scale else 1,
+                "pearson_refined": statistics.refined_pearson is not None,
+                "reduction_passes": 1
+                + int(refined_scale)
+                + int(statistics.refined_pearson is not None),
             },
         )
 

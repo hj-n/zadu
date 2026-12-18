@@ -66,6 +66,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     }
     if definition.k_rule:
         params["k"] = resolve_neighbor_k(n_samples, params["k"], definition.k_rule)
+    if definition.alias == "pr" and n_samples < 3:
+        raise ValueError("Pearson correlation requires at least 3 samples")
     if definition.alias in {"tnc", "ca_tnc"}:
         validate_tnc_tie_method(params["tie_method"])
     if definition.alias in {"lcmc", "nh", "proc"}:

@@ -73,11 +73,28 @@ class PairAccumulator:
             self._add_sum("difference", float(np.vdot(difference, difference)))
 
         new_count = self.count + batch_count
+        self.min_orig = min(self.min_orig, float(np.min(orig)))
+        self.min_emb = min(self.min_emb, float(np.min(emb)))
+        max_orig = max(self.max_orig, float(np.max(orig)))
+        max_emb = max(self.max_emb, float(np.max(emb)))
         if self.needs_pearson:
+            # Change units before taking products. Each new maximum rescales
+            # all earlier moments, including the cross term, in constant space.
+            if self.count:
+                rx = self.max_orig / max_orig if max_orig else 1.0
+                ry = self.max_emb / max_emb if max_emb else 1.0
+                self.mean_orig *= rx
+                self.mean_emb *= ry
+                self.m2_orig *= rx * rx
+                self.m2_emb *= ry * ry
+                self.co_moment *= rx * ry
+            orig = orig / (max_orig or 1.0)
+            emb = emb / (max_emb or 1.0)
             batch_mean_orig = float(np.mean(orig, dtype=np.float64))
             batch_mean_emb = float(np.mean(emb, dtype=np.float64))
-            centered_orig = orig - batch_mean_orig
-            centered_emb = emb - batch_mean_emb
+            centered_orig, centered_emb = orig, emb
+            centered_orig -= batch_mean_orig
+            centered_emb -= batch_mean_emb
             batch_m2_orig = float(np.vdot(centered_orig, centered_orig))
             batch_m2_emb = float(np.vdot(centered_emb, centered_emb))
             batch_co_moment = float(np.vdot(centered_orig, centered_emb))
@@ -100,10 +117,8 @@ class PairAccumulator:
                 self.mean_emb += delta_emb * batch_count / new_count
 
         self.count = new_count
-        self.min_orig = min(self.min_orig, float(np.min(orig)))
-        self.max_orig = max(self.max_orig, float(np.max(orig)))
-        self.min_emb = min(self.min_emb, float(np.min(emb)))
-        self.max_emb = max(self.max_emb, float(np.max(emb)))
+        self.max_orig = max_orig
+        self.max_emb = max_emb
         self.block_count += 1
 
     def _add_sum(self, name: str, value: float) -> None:
@@ -180,15 +195,28 @@ def scale_normalized_stress_from_statistics(statistics: PairStatistics) -> float
 
 
 def pearson_from_statistics(statistics: PairStatistics) -> float:
-    if (
-        statistics.min_orig == statistics.max_orig
-        or statistics.min_emb == statistics.max_emb
-    ):
-        raise ValueError("Pearson correlation is undefined for constant distances")
-    if statistics.count < 2:
-        raise ValueError("`x` and `y` must have length at least 2.")
-    norm_orig = math.sqrt(statistics.m2_orig)
-    norm_emb = math.sqrt(statistics.m2_emb)
-    if norm_orig == 0 or norm_emb == 0:
-        raise ValueError("Pearson correlation is undefined for constant distances")
-    return float(np.clip((statistics.co_moment / norm_orig) / norm_emb, -1.0, 1.0))
+    if statistics.count < 3:
+        raise ValueError("Pearson correlation requires at least 3 samples")
+    if statistics.refined_pearson is not None:
+        value = statistics.refined_pearson
+    else:
+        if (
+            statistics.min_orig == statistics.max_orig
+            or statistics.min_emb == statistics.max_emb
+            or statistics.m2_orig <= 0
+            or statistics.m2_emb <= 0
+        ):
+            raise ValueError("Pearson correlation is undefined for constant distances")
+        if not all(
+            map(
+                math.isfinite,
+                (statistics.m2_orig, statistics.m2_emb, statistics.co_moment),
+            )
+        ):
+            raise ValueError("Pearson moments must be finite")
+        norm_orig = math.sqrt(statistics.m2_orig)
+        norm_emb = math.sqrt(statistics.m2_emb)
+        value = (statistics.co_moment / norm_orig) / norm_emb
+    if not math.isfinite(value) or abs(value) > 1 + 1e-12:
+        raise ValueError("Invalid Pearson correlation outside [-1, 1]")
+    return float(np.clip(value, -1.0, 1.0))

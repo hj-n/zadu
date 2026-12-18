@@ -46,6 +46,7 @@ for case in (
     + read("fixtures/c_evm.json")
     + read("fixtures/dtm.json")
     + read("fixtures/kl_div.json")
+    + read("fixtures/pr.json")
 ):
     if "coordinates" in case:
         DATA[case["dataset"]] = case["coordinates"]
