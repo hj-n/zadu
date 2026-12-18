@@ -33,6 +33,7 @@ from zadu.kernels import (
     nd,
     pair_ranks,
     pearson,
+    ranking,
     spearman,
     stress,
     topographic,
@@ -233,17 +234,26 @@ class NumpyResourceProvider:
         raise RuntimeError(f"Unsupported NumPy resource kind: {key.kind.value}")
 
     @staticmethod
-    def build_triangular_profiles(keys, points, working_bytes):
+    def build_triangular_profiles(keys, points, working_bytes, *, condensed_pairs=None):
         sigmas = tuple(k.parameter for k in keys if k.kind is ResourceKind.DENSITY)
         masses = tuple(k.parameter for k in keys if k.kind is ResourceKind.CHAZAL)
-        result = dtm.triangular_profiles(points, sigmas, masses, working_bytes, cdist)
+        result = dtm.triangular_profiles(
+            points,
+            sigmas,
+            masses,
+            working_bytes,
+            cdist,
+            condensed_pairs=condensed_pairs,
+        )
         if result is None:
             return None
         densities, profiles, details = result
         return [
             (
                 BuiltResource(
-                    densities[k.parameter], "scipy", dict(details, sigma=k.parameter)
+                    densities[k.parameter],
+                    "scipy" if details["distance_method"] == "cdist" else "numpy",
+                    dict(details, sigma=k.parameter),
                 )
                 if k.kind is ResourceKind.DENSITY
                 else BuiltResource(
@@ -328,7 +338,7 @@ class NumpyResourceProvider:
         return [
             BuiltResource(
                 values[sigma],
-                "scipy",
+                "numpy" if details["distance_method"] == "integer_grid" else "scipy",
                 {**details, "sigma": sigma},
             )
             for sigma in sigmas
@@ -355,19 +365,41 @@ class NumpyResourceProvider:
         )
 
         exponent = 0
+        method = "geodesic"
+        workspace = block_rows * bytes_per_row
         if not geodesic:
             points, exponent, distance = dtm.euclidean(points, cdist)
+            method = "cdist" if distance is cdist else "hypot"
+            if (
+                distance is cdist
+                and block_rows >= 32
+                and ranking.can_use_grid_tiles(points)
+            ):
+                # Reserve the norms while the distance and kernel blocks coexist.
+                method = "integer_grid"
+                block_rows -= 1
+                workspace = block_rows * bytes_per_row + 8 * n_samples
+
+        def blocks(triangular):
+            if method == "integer_grid":
+                yield from dtm.grid_distances(points, block_rows, triangular=triangular)
+                return
+            for start in range(0, n_samples, block_rows):
+                left = points[start : start + block_rows]
+                if geodesic:
+                    block = cls.geodesic_distance_block(left, points)
+                    np.fill_diagonal(block[:, start:], 0)
+                    yield start, block
+                    del block
+                else:
+                    yield start, distance(
+                        left, points[start:] if triangular else points
+                    )
+
         maximum = 0.0
         block_count = 0
         retained = None
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            # The maximum of a symmetric matrix lies in its upper triangle.
-            if geodesic:
-                distances = cls.geodesic_distance_block(points[start:stop], points)
-                np.fill_diagonal(distances[:, start:], 0)
-            else:
-                distances = distance(points[start:stop], points[start:])
+        for _, distances in blocks(triangular=True):
             peak = float(np.max(distances))
             if not np.isfinite(peak):
                 raise ValueError("Density-based measures require finite distances")
@@ -383,15 +415,9 @@ class NumpyResourceProvider:
             )
 
         values = {sigma: np.empty(n_samples, dtype=np.float64) for sigma in sigmas}
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            if retained is not None:
-                relative = retained
-            elif geodesic:
-                relative = cls.geodesic_distance_block(points[start:stop], points)
-                np.fill_diagonal(relative[:, start:], 0)
-            else:
-                relative = distance(points[start:stop], points)
+        rows = [(0, retained)] if retained is not None else blocks(triangular=False)
+        for start, relative in rows:
+            stop = start + len(relative)
             relative /= maximum
             kernel = relative if len(sigmas) == 1 else np.empty_like(relative)
             for sigma in sigmas:
@@ -411,7 +437,8 @@ class NumpyResourceProvider:
             "distance_passes": 1 if retained is not None else 2,
             "block_rows": block_rows,
             "block_count": block_count,
-            "working_bytes": block_rows * bytes_per_row,
+            "working_bytes": workspace,
+            "distance_method": method,
             "maximum_distance": maximum,
             "distance_exponent": exponent,
             "fused_sigmas": list(sigmas),

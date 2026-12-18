@@ -321,6 +321,17 @@ def rank_rows(
         del distances  # Release the row view before allocating the next tile.
 
 
+def can_use_grid_tiles(points):
+    """Use matrix products only on sufficiently large, exact integer grids."""
+    return (
+        len(points) >= 1024
+        and points.shape[1] >= 16
+        and points.dtype == np.float64
+        and points.flags.c_contiguous
+        and _guard(points) == 1
+    )
+
+
 def grid_squared_tiles(points, block_rows, *, triangular=False):
     """Exact squared distances for inputs certified by _guard == 1.
 

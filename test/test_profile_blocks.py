@@ -148,3 +148,78 @@ def test_symmetric_squared_distance_tiles_match_full_cdist():
     points = rng.normal(size=(1031, 17))
     actual = kl._squared_rows(points)
     np.testing.assert_array_equal(actual, cdist(points, points, "sqeuclidean"))
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_profiles_reuse_unscaled_pairs_without_changing_scores(monkeypatch, mixed):
+    rng = np.random.default_rng(42)
+    x, y = rng.normal(size=(525, 16)), rng.normal(size=(525, 2))
+    x[:8] = x[8]
+    specs = [make_spec("dtm"), make_spec("kl_div")]
+    if mixed:
+        specs += [
+            make_spec("dtm", sigma=1e-310),
+            make_spec("dtm", method="chazal", mass=0.075),
+        ]
+    pairs = [make_spec("pr"), make_spec("stress")]
+    ref = ZADU(specs, x).measure(y) + ZADU(pairs, x).measure(y)
+
+    def fail(*args):
+        pytest.fail("profile recalculated a cached distance")
+
+    monkeypatch.setattr(numpy_backend, "cdist", fail)
+    runner = ZADU(specs + pairs, x)
+    assert runner.measure(y) == ref
+    records = runner.last_run_info["resources"]
+    profiles = [r for r in records if r["kind"] in {"density", "chazal_profile"}]
+    assert len(profiles) == 2 * (len(specs) - 1)
+    assert all(r["details"]["source"] == "condensed_pairs" for r in profiles)
+    assert all(r["details"]["distance_cells"] == 0 for r in profiles)
+    assert all(r["consumer_count"] == 2 for r in profiles if r["parameter"] == 0.1)
+    assert runner.measure(y) == ref
+
+
+def test_profiles_ignore_pairs_in_other_units():
+    rng = np.random.default_rng(2)
+    x = rng.normal(size=(257, 3))
+    # Stress scales only varying columns. Density sees the constant too.
+    x[:, 0] = 1.0
+    x[:, 1:] *= 2.0**-410
+    y = rng.normal(size=(257, 2))
+    specs = [make_spec("dtm"), make_spec("kl_div")]
+    runner = ZADU([*specs, make_spec("stress")], x)
+    assert runner.measure(y)[:2] == ZADU(specs, x).measure(y)
+    records = runner.last_run_info["resources"]
+    orig = next(r for r in records if r["kind"] == "density" and r["space"] == "orig")
+    assert orig["details"]["source"] == "points"
+    assert orig["details"]["maximum_distance"] == cdist(x, x).max()
+
+
+def test_integer_grid_profiles_match_dense_at_both_budgets():
+    from zadu.kernels import dtm
+    from zadu.measures.utils.pairwise_dist import distance_matrix_to_density
+
+    x = np.random.default_rng(3).integers(-9, 10, (1031, 17)).astype(float)
+    x[:10] = x[10]
+    sigmas = (0.1, 1e-310)
+    matrix = cdist(x, x)
+    masses = (0.075,)
+    expected = dtm.profiles(x, masses, matrix=matrix)
+    full, profiles, info = dtm.triangular_profiles(x, sigmas, masses, 8 << 20)
+    assert info["distance_method"] == "integer_grid"
+    assert info["working_bytes"] <= 8 << 20
+    np.testing.assert_array_equal(profiles[0.075].distances, expected[0.075].distances)
+    small, info = numpy_backend.NumpyResourceProvider.blockwise_densities(
+        x, sigmas, working_memory_bytes=1 << 20, geodesic=False
+    )
+    assert info["distance_method"] == "integer_grid"
+    assert info["working_bytes"] <= 1 << 20
+    for sigma in sigmas:
+        ref = distance_matrix_to_density(matrix, sigma)
+        np.testing.assert_array_equal(full[sigma], ref)
+        np.testing.assert_array_equal(small[sigma], ref)
+
+    x[0, 0] += 0.5
+    assert (
+        dtm.triangular_profiles(x, sigmas, (), 8 << 20)[2]["distance_method"] == "cdist"
+    )

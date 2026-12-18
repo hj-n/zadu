@@ -7,6 +7,7 @@ import numpy as np
 from scipy.spatial.distance import cdist
 
 from zadu.engine.resources import ChazalProfile
+from zadu.kernels import ranking
 
 
 def _hypot_block(left, right):
@@ -91,7 +92,32 @@ def _fill_profiles(rows, cuts, values, start):
         values[mass][start : start + len(rows)] = _rms(rows, *cut)
 
 
-def triangular_profiles(points, sigmas, masses, working_bytes, distance=cdist):
+def _packed_panels(pairs, n, width):
+    """Copy the strict upper triangle in pdist order. Never write to the cache."""
+    offset = 0
+    for start in range(0, n, width):
+        panel = np.empty((min(width, n - start), n - start))
+        for j, row in enumerate(panel):
+            row[:j] = panel[:j, j]
+            row[j] = 0.0
+            end = offset + len(row) - j - 1
+            row[j + 1 :] = pairs[offset:end]
+            offset = end
+        yield start, panel
+
+
+def grid_distances(points, width, *, triangular):
+    for start, panel in ranking.grid_squared_tiles(
+        points, width, triangular=triangular
+    ):
+        np.sqrt(panel, out=panel)
+        yield start, panel
+        del panel
+
+
+def triangular_profiles(
+    points, sigmas, masses, working_bytes, distance=cdist, *, condensed_pairs=None
+):
     """Share symmetric Euclidean tiles if the temporary memory plan allows.
 
     Each panel covers a row block and the columns from its start onward.
@@ -107,10 +133,22 @@ def triangular_profiles(points, sigmas, masses, working_bytes, distance=cdist):
     scaled, exponent, kernel = euclidean(points, distance)
     if kernel is not distance:
         return None
+    workspace = 4 * n * n + 24 * n * width
+    if condensed_pairs is not None and not exponent:
+        method = "condensed_pairs"
+        tiles = _packed_panels(condensed_pairs, n, width)
+    elif workspace + 8 * n <= working_bytes and ranking.can_use_grid_tiles(scaled):
+        method = "integer_grid"
+        workspace += 8 * n  # one squared norm per point
+        tiles = grid_distances(scaled, width, triangular=True)
+    else:
+        method = "cdist"
+        tiles = (
+            (i, kernel(scaled[i : i + width], scaled[i:])) for i in range(0, n, width)
+        )
     panels = []
     diameter = 0.0
-    for start in range(0, n, width):
-        panel = kernel(scaled[start : start + width], scaled[start:])
+    for start, panel in tiles:
         peak = float(panel.max())
         if not np.isfinite(peak):
             raise ValueError("Profiles require finite distances")
@@ -156,14 +194,17 @@ def triangular_profiles(points, sigmas, masses, working_bytes, distance=cdist):
     profiles = {m: ChazalProfile(v, diameter, exponent, m) for m, v in values.items()}
     details = dict(
         algorithm="triangular_profiles",
-        source="points",
+        source="condensed_pairs" if method == "condensed_pairs" else "points",
+        distance_method=method,
         block_rows=width,
         block_count=len(panels),
-        distance_passes=1,
-        distance_cells=sum(a.size for _, a in panels),
+        distance_passes=int(method != "condensed_pairs"),
+        distance_cells=(
+            0 if method == "condensed_pairs" else sum(a.size for _, a in panels)
+        ),
         maximum_distance=diameter,
         distance_exponent=exponent,
-        working_bytes=4 * n * n + 24 * n * width,
+        working_bytes=workspace,
         fused_sigmas=list(sigmas),
         fused_masses=list(masses),
     )

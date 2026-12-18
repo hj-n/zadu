@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **NumPy accelerates DTM and density-based KL divergence.**
+  Profiles can reuse unscaled Euclidean distances already computed for
+  other measures. Large bounded integer grids can also use exact dot
+  products, including under smaller memory budgets for Gaussian density.
+
 - **Spearman correlation and Non-Metric Stress speed up pair processing.**
   Large inputs can use a shared counting sort for bounded squared-distance
   keys, a compiled gather and integer rank products. Non-Metric Stress

@@ -148,6 +148,25 @@ either space, membership is fixed. Each selected point contributes the
 positive part of its mean rank minus k. A tie across the cutoff still
 uses the shared-priority expectation, including all boundary candidates.
 
+NumPy shares Euclidean distance blocks across DTM and density-based KL
+requests, including multiple bandwidths and Chazal masses. Check the
+profile resource's `details["distance_method"]` to see which distances
+were used.
+
+- `condensed_pairs` copies an existing pair vector into triangular
+  blocks when the units match and the blocks fit in working memory.
+  This adds zero distance evaluations. A profile request alone does
+  not allocate the pair vector.
+- `integer_grid` computes squared distances with exact dot products on
+  sufficiently large, bounded integer inputs, then takes square roots.
+  This also works for Gaussian densities in smaller row blocks when
+  there is room for a vector of squared norms.
+- `cdist` evaluates ordinary Euclidean distances. The blockwise paths
+  retain `hypot` for extreme ranges and `geodesic` for geographic data.
+
+Triangular blocks restore the original column order before summing
+each row. The profile does not modify distances used by other measures.
+
 For in-memory Spearman correlation and Non-Metric Stress, the runner
 orders the original pair distances once. It assigns each exact tie the
 average of its first and last ranks. Both measures can then use the same

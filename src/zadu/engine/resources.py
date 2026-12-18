@@ -752,6 +752,7 @@ class ResourceCache:
         return points
 
     def _prepare(self, space: Space, points: npt.NDArray) -> None:
+        unscaled_pairs = None
         grouped = {ResourceKind.DENSITY: [], ResourceKind.CHAZAL: []}
         for key in self.plan.resources_for(space):
             if key in self._values:
@@ -781,6 +782,9 @@ class ResourceCache:
                 **options,
             )
             self._check_short_lengths(key, built, prepared)
+            # Stress and correlation may use different distance units.
+            if key.kind is ResourceKind.CONDENSED_PAIRS and prepared is points:
+                unscaled_pairs = built.value
             self._store(key, built, perf_counter() - start)
         shared = getattr(self.provider, "build_triangular_profiles", None)
         if (
@@ -794,7 +798,10 @@ class ResourceCache:
             if keys:
                 start = perf_counter()
                 results = shared(
-                    keys, points, min(self.plan.resource_working_bytes[k] for k in keys)
+                    keys,
+                    points,
+                    min(self.plan.resource_working_bytes[k] for k in keys),
+                    condensed_pairs=unscaled_pairs,
                 )
                 if results is not None:
                     share = (perf_counter() - start) / len(keys)

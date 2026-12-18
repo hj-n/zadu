@@ -6,19 +6,13 @@ import numpy as np
 from numba import config, njit
 from scipy.spatial.distance import pdist
 
-from .ranking import _guard, grid_squared_tiles
+from .ranking import can_use_grid_tiles, grid_squared_tiles
 
 
 def condensed(points):
     """Build the transient distance vector in SciPy's i < j order."""
     n = len(points)
-    if not (
-        n >= 1024
-        and points.shape[1] >= 16
-        and points.dtype == np.float64
-        and points.flags.c_contiguous
-        and _guard(points) == 1
-    ):
+    if not can_use_grid_tiles(points):
         return pdist(points)
     distances = np.empty(n * (n - 1) // 2, dtype=np.float64)
     offset = 0
