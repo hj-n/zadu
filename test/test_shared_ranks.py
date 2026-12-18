@@ -89,3 +89,29 @@ def test_dyadic_cache_matches_one_row_scratch_at_extreme_scales():
         np.testing.assert_array_equal(a.tied, b.tied)
     assert fast.refined_candidates == slow.refined_candidates > 0
     assert fast.dyadic_cache and not slow.dyadic_cache
+
+
+@pytest.mark.parametrize("queries", [False, True])
+def test_next_tile_does_not_keep_previous_distance_block(monkeypatch, queries):
+    import weakref
+
+    from zadu.kernels import ranking
+
+    original = ranking.cdist
+    previous = None
+
+    def track(*args, **kwargs):
+        nonlocal previous
+        assert previous is None or previous() is None
+        tile = original(*args, **kwargs)
+        previous = weakref.ref(tile)
+        return tile
+
+    monkeypatch.setattr(ranking, "cdist", track)
+    x = np.arange(1024, dtype=float)[:, None]
+    stream = ranking.rank_queries if queries else ranking.rank_rows
+    for i, item in enumerate(stream(x, 5, 64, ranking.RankStats())):
+        row = item.row if queries else item
+        assert len(row.indices) >= 5
+        if i == 130:
+            break

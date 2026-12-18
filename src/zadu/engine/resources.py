@@ -535,18 +535,20 @@ class ResourceCache:
             if key.kind is not ResourceKind.EXPECTED_TNC:
                 continue
             rank = self.plan.rank_comparison_plan
+            share = getattr(self.provider, "build_shared_ranks", None)
             # Both outputs are budgeted in the cache. Build at the earlier
             # consumer and release each independently at its own last use.
             if (
                 rank is not None
                 and self.provider.name == "numpy"
+                and share is not None
                 and not self.geodesic
                 and key not in self._records
                 and rank.statistics_key not in self._records
                 and (needed(key) or needed(rank.statistics_key))
             ):
                 start = perf_counter()
-                penalties, comparisons = self.provider.build_shared_ranks(
+                penalties, comparisons = share(
                     orig,
                     emb,
                     key,

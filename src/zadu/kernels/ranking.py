@@ -57,10 +57,12 @@ class RankRow:
 
     def intervals(self) -> tuple[np.ndarray, np.ndarray]:
         """Inclusive 1-based rank intervals, aligned to indices (including boundary ties)."""
-        starts = np.flatnonzero(np.r_[True, ~self.tied])
-        ends = np.r_[starts[1:], len(self.indices)]
-        sizes = ends - starts
-        return np.repeat(starts + 1, sizes), np.repeat(ends, sizes)
+        gaps = np.flatnonzero(~self.tied)
+        edges = np.empty(len(gaps) + 2, dtype=np.int64)
+        edges[0], edges[-1] = 0, len(self.indices)
+        edges[1:-1] = gaps + 1
+        sizes = np.diff(edges)
+        return np.repeat(edges[:-1] + 1, sizes), np.repeat(edges[1:], sizes)
 
 
 def _guard(points: np.ndarray) -> float | None:
@@ -241,6 +243,7 @@ def rank_rows(
         stats = RankStats()
     for i, distances, guard, cache in _distances(points, block_rows, stats):
         yield _order(points, i, distances, k, guard, stats, cache)
+        del distances  # Release the row view before allocating the next tile.
 
 
 def _distances(points, block_rows, stats):
@@ -322,6 +325,7 @@ class RankQuery:
             return ranks, None, None
         pos = inverse[ids]
         if not row.tied.any():
+            pos = pos.astype(np.int64, copy=False)
             return ranks, pos, pos
         low, high = row.intervals()
         return ranks, low[pos - 1], high[pos - 1]
@@ -377,7 +381,12 @@ def rank_queries(points, k, block_rows, stats, *, prefix=True):
             row = (
                 _order(points, i, distances, k, guard, stats, cache) if prefix else None
             )
+            # A caller's loop variable can outlive the last row of the tile.
+            # Keep only that row across the next allocation.
+            if (i + 1) % block_rows == 0 or i == n - 1:
+                distances = distances.copy()
             yield RankQuery(row, n, distances, guard, points, i, stats, cache)
+        del distances
 
 
 def neighbors(

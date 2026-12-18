@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **NumPy shares rank calculations across T&C, class-aware T&C and MRRE.**
+  For narrow neighborhoods, the runner can compute just the requested ranks.
+  Exact ties at the cutoff remain intact. Resource details record sharing,
+  counting and fallback to full ordering.
+
 - **Spearman and Non-Metric Stress use consistent distance precision**
   for in-memory MLX and PyTorch runs. Both spaces use the chosen
   provider even when no other measure needs the original pair distances.

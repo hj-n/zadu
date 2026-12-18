@@ -70,6 +70,20 @@ For NumPy neighbor resources, `details` records how many rows needed refinement
 and how many had a tie across the stored cutoff. When different requests share
 a table, the cutoff is the largest requested width.
 
+For Euclidean data, NumPy can reuse one traversal for expected T&C or
+CA-T&C and the index ranks needed by MRRE or an index-based T&C request.
+The two resources identify each other in `details["shared_with"]`. The
+`expected_tnc` build time includes the shared work. The separate
+`rank_comparisons` record then has zero build time.
+
+For narrow neighborhoods, the runner can count ranks for selected points.
+It includes the entire tie group at the cutoff. The `orig_refinement`
+and `emb_refinement` entries report rows evaluated by direct counting
+(`selected_rows`), integer histograms (`histogram_rows`), or a return to
+full ordering (`fallback_rows`). Wide neighborhoods can use full ordering
+from the start. The `dyadic_cache` flag records reuse of integer coordinates
+for exact comparisons when the working memory allows it.
+
 MLX and PyTorch use their native distance arithmetic and stable index ordering
 for equal distances. `float32` can round
 distinct distances to the same value, so it can change neighbor membership as
