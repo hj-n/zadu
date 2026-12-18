@@ -238,7 +238,8 @@ class PairStatistics:
     """Statistics over unique pairs.
 
     Pearson means and centered moments use units of each running maximum.
-    Stress sums and distance extrema keep the pair source's units.
+    For Stress, multiply the ratio of square roots by 2**stress_shift
+    to restore the physical units of the two norms.
     """
 
     count: int
@@ -261,6 +262,7 @@ class PairStatistics:
     chunk_pairs: int | None
     scale_residual_squared: float | None = None
     refined_pearson: float | None = None
+    stress_shift: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -475,9 +477,10 @@ class ResourceCache:
         batch_size = len(caches)
         for key in self.plan.resources_for(Space.EMBEDDED):
             started = perf_counter()
+            prepared = [self._points_for(key, points) for points in points_batch]
             built_batch = self.provider.build_batch(
                 key,
-                [self._points_for(key, points) for points in points_batch],
+                prepared,
                 distance_matrices=[
                     cache.distance_matrix(Space.EMBEDDED) for cache in caches
                 ],
@@ -493,7 +496,8 @@ class ResourceCache:
                     f"({len(built_batch)} != {batch_size})"
                 )
             elapsed_share = (perf_counter() - started) / batch_size
-            for cache, built in zip(caches, built_batch, strict=True):
+            for cache, built, points in zip(caches, built_batch, prepared, strict=True):
+                cache._check_short_lengths(key, built, points)
                 cache._store(key, built, elapsed_share)
 
         for key in self.plan.release_after_prepare.get(Space.EMBEDDED, ()):
@@ -550,6 +554,10 @@ class ResourceCache:
                     orig_condensed=orig_condensed,
                     emb_condensed=emb_condensed,
                     geodesic=self.geodesic,
+                    distance_exponents=(
+                        self._stress_exponent(pair_plan.original_source_key, orig),
+                        self._stress_exponent(pair_plan.embedded_source_key, emb),
+                    ),
                 )
                 self._store(pair_plan.statistics_key, built, perf_counter() - start)
             if needed(pair_plan.ordered_statistics_key):
@@ -629,8 +637,50 @@ class ResourceCache:
                 self._values.pop(key, None)
                 self._records.pop(key)
 
+    def _check_short_lengths(self, key, built, points):
+        if (
+            key.kind not in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            or (self.geodesic and key.space is Space.ORIGINAL)
+            or self.provider.name != "numpy"
+            or not any(
+                self.plan.metric_plans[i].metric_id == "stress"
+                for i in self.plan.consumers[key]
+            )
+        ):
+            return
+        from zadu.kernels.stress import repair_short_lengths
+
+        right = points if key.kind is ResourceKind.DISTANCE_MATRIX else None
+        repair_short_lengths(built.value, points, right)
+
+    def _stress_exponent(self, key, points):
+        if (
+            key is None
+            or key.kind
+            not in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            or (self.geodesic and key.space is Space.ORIGINAL)
+        ):
+            return 0
+        consumers = {
+            self.plan.metric_plans[i].metric_id for i in self.plan.consumers[key]
+        }
+        if "stress" in consumers and consumers <= {
+            "stress",
+            "scale_normalized_stress",
+            "pearson_r",
+            "spearman_rho",
+        }:
+            from zadu.kernels.stress import point_exponent
+
+            return point_exponent(points)
+        return 0
+
     def _points_for(self, key, points):
-        # Shared distances must retain their physical units (e.g. Stress).
+        exponent = self._stress_exponent(key, points)
+        if exponent:
+            from zadu.kernels.stress import scale_points
+
+            return scale_points(points, exponent)
         if (
             key.kind
             in {
@@ -660,14 +710,16 @@ class ResourceCache:
                 continue
             distance_matrix = self.distance_matrix(space)
             start = perf_counter()
+            prepared = self._points_for(key, points)
             built = self.provider.build(
                 key,
-                self._points_for(key, points),
+                prepared,
                 distance_matrix=distance_matrix,
                 condensed_pairs=self.condensed_pairs(space),
                 working_memory_bytes=self.plan.resource_working_bytes.get(key),
                 geodesic=self.geodesic and space is Space.ORIGINAL,
             )
+            self._check_short_lengths(key, built, prepared)
             self._store(key, built, perf_counter() - start)
         for kind, keys in grouped.items():
             if not keys:

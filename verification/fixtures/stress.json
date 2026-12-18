@@ -155,5 +155,159 @@
     "expected": {
       "stress": 1000.0
     }
+  },
+  {
+    "dataset": "stress_relative",
+    "params": {},
+    "id": "stress_relative",
+    "expected": {
+      "stress": 0.5773502691896257
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "stress_tiny_units",
+    "params": {},
+    "id": "stress_tiny_units",
+    "expected": {
+      "stress": 0.5773502691896257
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e-200
+        ],
+        [
+          2e-200
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e-200
+        ],
+        [
+          3e-200
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "stress_large_units",
+    "params": {},
+    "id": "stress_large_units",
+    "expected": {
+      "stress": 0.5773502691896257
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e+200
+        ],
+        [
+          2e+200
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e+200
+        ],
+        [
+          3e+200
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "stress_halved",
+    "params": {},
+    "id": "stress_halved",
+    "expected": {
+      "stress": 0.5
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e+154
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          5e+153
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "stress_duplicate",
+    "params": {},
+    "id": "stress_duplicate",
+    "expected": {
+      "stress": 1.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ]
+    }
   }
 ]

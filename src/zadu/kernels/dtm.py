@@ -39,7 +39,7 @@ def euclidean(points, distance=cdist):
     return points, shift, distance
 
 
-def validate_distances(matrix, n):
+def validate_distances(matrix, n, *, allow_zero=False):
     matrix = np.asarray(matrix, dtype=np.float64)
     if matrix.shape != (n, n):
         raise ValueError(f"distance_matrix must have shape ({n}, {n})")
@@ -47,7 +47,7 @@ def validate_distances(matrix, n):
         raise ValueError("distance_matrix must contain finite non-negative distances")
     if np.any(matrix.diagonal()) or not np.array_equal(matrix, matrix.T):
         raise ValueError("distance_matrix must be symmetric with zero diagonal")
-    if not matrix.max():
+    if not allow_zero and not matrix.max():
         raise ValueError("distance_matrix must have positive diameter")
     return matrix
 

@@ -27,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson, spearman
+from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson, spearman, stress
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -382,20 +382,26 @@ class NumpyResourceProvider:
         orig_condensed: npt.NDArray | None,
         emb_condensed: npt.NDArray | None,
         geodesic: bool,
+        distance_exponents: tuple[int, int] = (0, 0),
     ) -> BuiltResource:
+        stream_orig, stream_emb = orig, emb
+        if plan.strategy in {PairStrategy.STREAMING, PairStrategy.EXTERNAL}:
+            if "stress" in plan.metric_ids:
+                dx = 0 if geodesic else stress.point_exponent(orig)
+                dy = stress.point_exponent(emb)
+                distance_exponents = dx, dy
+                stream_orig = stress.scale_points(orig, dx)
+                stream_emb = stress.scale_points(emb, dy)
+            elif set(plan.metric_ids) == {"pearson_r"}:
+                if not geodesic:
+                    stream_orig = pearson.scaled_points(orig)
+                stream_emb = pearson.scaled_points(emb)
         accumulator = PairAccumulator(
+            distance_exponents=distance_exponents,
             needs_stress="stress" in plan.metric_ids,
             needs_scale="scale_normalized_stress" in plan.metric_ids,
             needs_pearson="pearson_r" in plan.metric_ids,
         )
-
-        stream_orig, stream_emb = orig, emb
-        if plan.strategy in {PairStrategy.STREAMING, PairStrategy.EXTERNAL} and set(
-            plan.metric_ids
-        ) == {"pearson_r"}:
-            if not geodesic:
-                stream_orig = pearson.scaled_points(orig)
-            stream_emb = pearson.scaled_points(emb)
 
         def pair_blocks():
             if plan.strategy is PairStrategy.DENSE:
@@ -427,6 +433,7 @@ class NumpyResourceProvider:
                     stream_emb,
                     plan.block_rows,
                     geodesic=geodesic,
+                    check_short=accumulator.needs_stress,
                 )
 
             return blocks
@@ -485,6 +492,7 @@ class NumpyResourceProvider:
                 "chunk_pairs": plan.chunk_pairs,
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.metric_ids),
+                "distance_exponents": list(distance_exponents),
                 "pearson_refined": statistics.refined_pearson is not None,
                 "reduction_passes": 1
                 + int(refined_scale)
@@ -1043,6 +1051,7 @@ class NumpyResourceProvider:
         block_rows: int,
         *,
         geodesic: bool,
+        check_short: bool = False,
     ) -> Iterator[tuple[npt.NDArray, npt.NDArray]]:
         n_samples = orig.shape[0]
         for left_start in range(0, n_samples, block_rows):
@@ -1056,6 +1065,10 @@ class NumpyResourceProvider:
                         orig_left, geodesic=geodesic
                     )
                     emb_distances = scipy_pdist(emb_left)
+                    if check_short:
+                        if not geodesic:
+                            stress.repair_short_lengths(orig_distances, orig_left)
+                        stress.repair_short_lengths(emb_distances, emb_left)
                 else:
                     orig_right = orig[right_start:right_stop]
                     emb_right = emb[right_start:right_stop]
@@ -1065,6 +1078,12 @@ class NumpyResourceProvider:
                         else cdist(orig_left, orig_right)
                     )
                     emb_distances = cdist(emb_left, emb_right)
+                    if check_short:
+                        if not geodesic:
+                            stress.repair_short_lengths(
+                                orig_distances, orig_left, orig_right
+                            )
+                        stress.repair_short_lengths(emb_distances, emb_left, emb_right)
                 yield orig_distances, emb_distances
 
     @classmethod

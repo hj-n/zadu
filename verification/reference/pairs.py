@@ -2,7 +2,7 @@
 
 from decimal import Decimal, localcontext
 from itertools import combinations
-from math import dist, exp, fsum, log, sqrt
+from math import dist, exp, fsum, hypot, log, sqrt
 from statistics import mean
 
 
@@ -79,8 +79,11 @@ def pairs(alias, x, y, ties="secondary"):
                 isotonic_error(a, b, ties == "primary") / dot(b, b)
             )
         }, {}
-    factor = 1 if alias == "stress" else dot(a, b) / dot(b, b)
-    key = "stress" if alias == "stress" else "scale_normalized_stress"
+    if alias == "stress":
+        # Independent library norms avoid squaring extreme distances.
+        return {"stress": dist(a, b) / hypot(*a)}, {}
+    factor = dot(a, b) / dot(b, b)
+    key = "scale_normalized_stress"
     return {
         key: sqrt(
             fsum((u - factor * v) ** 2 for u, v in zip(a, b, strict=True)) / dot(a, a)

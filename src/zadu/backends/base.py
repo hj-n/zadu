@@ -91,6 +91,7 @@ class ExactResourceProvider(Protocol):
         orig_condensed: npt.NDArray | None,
         emb_condensed: npt.NDArray | None,
         geodesic: bool,
+        distance_exponents: tuple[int, int] = (0, 0),
     ) -> BuiltResource: ...
 
     def build_ordered_pair_statistics(
