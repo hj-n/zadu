@@ -76,7 +76,9 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
 `k <= n - 2` (22 samples for the default).
 Local Procrustes requires `2 <= k < n`. It uses `tie_method="index"` and
 selects rows once in the original space for both patches.
-For Topographic Product, explicitly passing `k=None` selects all `n-1` neighbors.
+For Topographic Product, the default requires at least 21 rows.
+Passing `k=None` selects all `n-1` neighbors. The sign can change
+with the cutoff. Equal positive distances use `ties="index"`.
 For Steadiness and Cohesiveness, omission and `k=None` both select
 `floor(sqrt(n))`. Require `2 <= k < n`.
 
@@ -94,8 +96,8 @@ NH uses `tie_method="index"` and counts matching labels among the first
 
 LCMC uses `tie_method="index"` and has upper bound `1 - k / (n - 1)`.
 Negative values mean fewer shared neighbors than expected by chance.
-At `k=n-1` every LCMC score is zero. Topographic Product is
-signed; closeness to zero, rather than a larger raw value, indicates its target.
+At `k=n-1` every LCMC score is zero. Topographic Product is signed.
+[Zero can hide complete neighbor loss](topographic-product.md#can-zero-hide-complete-neighbor-loss).
 
 ### Density bandwidth
 

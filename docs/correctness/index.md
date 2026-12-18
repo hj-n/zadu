@@ -3,8 +3,8 @@
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
 LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson,
-Spearman and all three Stress rows cover the development implementation.
-Other rows cover
+Spearman, all three Stress scores and Topographic Product cover the
+development implementation. The Gap Index row covers
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
@@ -35,7 +35,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 50 | 1.11e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 46 | 1.11e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, fixed groups)` | 16 | 2.22e-16 | 1e-12 |
-| [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
+| [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 46 | 5.68e-14 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 20 | 8.88e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 38 | 2.4e-16 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 36 | 1.61e-16 | 1e-12 |
@@ -274,7 +274,8 @@ cluster fitting and pointwise scores.
 Lean proves that [zero can coexist with disjoint neighborhoods](../measures/topographic-product.md#can-zero-hide-complete-neighbor-loss)
 for every positive k. Run `python -m verification.lean_topo` to check the
 proof and compare six grids through both entry points. The table also
-includes the original four examples checked against the harmonic formula.
+includes 17 other examples checked with exact squared-distance order,
+rational products and harmonic weights. Each example uses both APIs.
 
 ## Procrustes
 

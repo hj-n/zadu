@@ -14,16 +14,33 @@ parameter and the height of each observation.
 ```python
 import numpy as np
 from sklearn.datasets import make_swiss_roll
-from zadu import ZADU
+from zadu import ZADU, make_spec
 
 original, t = make_swiss_roll(n_samples=150, random_state=42)
 projection = np.column_stack((t, original[:, 1]))
 
-specs = [{"id": "topo", "params": {"k": 10}}]
-scores = ZADU(specs, original).measure(projection)[0]
+specs = [make_spec("topo"), make_spec("topo", k=None, ties="index")]
+runner = ZADU(specs, original)
+scores, full = runner.measure(projection)
 ```
 
-Use an integer `1 <= k < n` or `None`. The default is `k=20`. Each row excludes itself. Equal distances are ordered by row index.
+## Choosing the cutoff
+
+The first specification averages over neighborhood sizes 1 through 20.
+This default requires at least 21 rows. An integer cutoff must satisfy
+`1 <= k < n`. The second specification uses the paper's full range from
+1 through `n-1`. In this example the two cutoffs are 20 and 149.
+
+In the development version both specifications share one pair of neighbor
+tables. The full range requires quadratic storage for the neighbor IDs.
+The `topographic_product_statistics` resource in `runner.last_run_info`
+records `n`, the largest effective `k`, all `requested_ks` and `ties`.
+
+Each row excludes itself. The only supported tie policy, `ties="index"`,
+puts the lower row index first at equal positive distances. Reordering
+tied observations can change the score. For example, at `k=1` the positions
+(0, 1, 2) and (0, 1, 3) give zero. Reversing both row orders gives
+−ln(2)/6. Duplicate locations in either space make the product undefined.
 
 ## Definition
 
@@ -38,9 +55,40 @@ The two ratios compare the same pair of neighbors in different geometries.
 Independent uniform changes of scale cancel. Use distinct locations in each space
 to keep every selected length positive.
 
+The implementation subtracts logs of distances separately in each
+space. This keeps the score finite even when forming an individual ratio
+would overflow. Euclidean order uses squared distances of the stored
+coordinates, with integer comparisons for ambiguous ranks. When you
+supply distance matrices to the standalone function, their entries
+determine the lengths. Rounding them can introduce additional ties.
+Optional neighbor tables supply the order for those matrices.
+
+## Interpreting the sign
+
+Bauer and Pawelzik used the sign to assess the output dimension of
+trained self-organizing maps. They associated negative scores with too
+few dimensions and positive scores with too many. On an arbitrary
+projection the sign can change with the cutoff alone. Original positions
+(0, 1, 3, 4) and projected positions (0, 3, 8, 1) illustrate this.
+
+| Cutoff | Topographic Product |
+| --- | ---: |
+| 1 | +0.097236 |
+| 2 | −0.040826 |
+| 3 (full) | −0.027217 |
+
+At the last rank both lists contain all other observations. The final
+prefix contributes zero and still counts in the average. Report both
+the sample count and the cutoff when comparing scores.
+
 ## Can zero hide complete neighbor loss?
 
-Yes. Take a 21 × 21 grid with slightly uneven spacing. Stretch the vertical
+Yes. Take original positions (0, 1, 3, 4) and projected positions
+(0, 4, 3, 1). The nearest-neighbor IDs change from (1, 0, 3, 2) to
+(3, 2, 1, 0) using zero-based indices. The signed average is zero
+for all three cutoffs.
+
+The same effect occurs on a 21 × 21 grid with slightly uneven spacing. Stretch the vertical
 axis in the original and the horizontal axis in the projection. Each point's
 20 nearest neighbors now lie along a different axis. At the default `k=20`,
 **none of the 8,820 directed neighbor relationships survive**, yet the exact
@@ -60,16 +108,17 @@ The signed score is zero at every valid cutoff.
 
 ## Verification
 
-The reference evaluates the equivalent harmonic weighting of each log ratio. The
-fixtures cover a single rank, an intermediate cutoff and all other rows.
-Six additional grids check the neighbor sets and reciprocal ratios with
-integer squared distances before comparing both API scores with zero.
+The independent reference orders exact squared distances and combines
+squared ratios across anchors as fractions. It then weights each rank's
+logarithm by the sum of reciprocal prefix lengths that include the rank.
+The 23 examples include six grids with exact cancellation checked by
+Lean, as well as positive ties, extreme scales and the full range.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/topo.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/topographic_product.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/12f081023e96fdcb2b54fcf1520eb1cc93cfed94/src/zadu/measures/topographic_product.py)
 
 ## References
 

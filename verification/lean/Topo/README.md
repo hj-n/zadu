@@ -54,7 +54,7 @@ rank by rank, so it survives all prefix averages and every cutoff.
 
 Run `python -m verification.lean_topo` from the repository root.
 The command rebuilds the proof, [audits its dependencies](Audit.lean)
-and checks both released NumPy paths. [Check.lean](Check.lean) uses
+and checks both development NumPy paths. [Check.lean](Check.lean) uses
 integer squared distances to check the coordinates, all ties, top-k
 overlap and reciprocal products. Python independently checks Q² with
 fractions. The [evidence](evidence.json) records how many of the first

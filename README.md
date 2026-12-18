@@ -141,6 +141,11 @@ well projected lengths follow the original distance order. Equal original
 distances share one fitted length by default. In the development version,
 use `make_spec("nm_stress", ties="primary")` to let those lengths differ.
 
+[Topographic Product](docs/measures/topographic-product.md) averages
+signed log products through `k=20` by default. Use `make_spec("topo", k=None)`
+for all `n-1` ranks. The cutoff can change the sign, and even a zero score
+can hide complete loss of the nearest neighbors.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

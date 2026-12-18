@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **Topographic Product uses log differences and compensated sums.**
+  The default `k=20` requires at least 21 rows. `k=None` selects all
+  `n-1` ranks. The NumPy runner shares work across cutoffs and records
+  sample count, effective cutoffs and `ties="index"`. The score remains
+  signed and the return key is `topographic_product`.
 - **Non-Metric Stress supports both of Kruskal's tie policies.**
   The default `ties="secondary"` assigns equal fitted lengths to equal
   original distances. Use `ties="primary"` to allow different fitted

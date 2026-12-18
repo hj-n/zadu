@@ -171,7 +171,10 @@ with disjoint top-k sets and an exact zero at every cutoff. Run
 `python -m verification.lean_topo` to audit the [evidence](lean/Topo/evidence.json)
 and compare six grids through both entry points. Run
 `python -m pytest -q verification/test_topo.py` to exercise the default
-cutoff and all cutoffs on the 16-point grid.
+cutoff and all cutoffs on the 16-point grid. Run
+`python -m verification --metric topo` for 46 numerical comparisons.
+`python -m pytest -q src/zadu/tests/test_topo.py` also exercises
+`k=None`, extreme lengths, cache validation and shared cutoff results.
 
 ## Procrustes proof
 
