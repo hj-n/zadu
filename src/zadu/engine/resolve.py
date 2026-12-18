@@ -17,6 +17,7 @@ from ..measures.utils.validation import (
     validate_index_tie_method,
     validate_mrre_options,
     validate_nd_options,
+    validate_nm_ties,
     validate_positive_real,
     validate_snc_options,
     validate_snc_strategy,
@@ -76,6 +77,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         validate_index_tie_method(params["tie_method"], definition.alias.upper())
     if definition.alias == "dsc":
         validate_dsc_tie_method(params["tie_method"])
+    if definition.alias == "nm_stress":
+        validate_nm_ties(params["ties"])
     if definition.alias == "nd":
         validate_nd_options(params["graph_mode"], params["tie_method"])
     if definition.alias == "mrre":

@@ -20,7 +20,7 @@ from zadu.engine.resources import (
     PairStrategy,
     compact_index_dtype,
 )
-from zadu.kernels import spearman
+from zadu.kernels import isotonic, spearman, stress
 
 if TYPE_CHECKING:
     from zadu.engine.planner import PairExecutionPlan
@@ -105,7 +105,6 @@ def build_external_ordered_pair_statistics(
     initial_embedded_runs = 0
     merge_passes = 0
     tie_group_count = 0
-    pava_block_count = 0
     result = None
     try:
         started = perf_counter()
@@ -134,13 +133,11 @@ def build_external_ordered_pair_statistics(
         merge_passes += passes
 
         started = perf_counter()
-        non_metric_stress, rank_path, tie_group_count, pava_block_count = (
-            _scan_original_order(
-                plan,
-                original_run,
-                record_dtype,
-                workspace,
-            )
+        fitted, rank_path, tie_group_count, blocks = _scan_original_order(
+            plan,
+            original_run,
+            record_dtype,
+            workspace,
         )
         scan_seconds = perf_counter() - started
         timings["rank_seconds"] += scan_seconds
@@ -187,7 +184,8 @@ def build_external_ordered_pair_statistics(
 
         result = OrderedPairStatistics(
             spearman_rho=spearman_rho,
-            non_metric_stress=non_metric_stress,
+            non_metric_stress=fitted.get("secondary"),
+            primary_stress=fitted.get("primary"),
             strategy=PairStrategy.EXTERNAL,
             pair_count=plan.pair_count,
         )
@@ -210,7 +208,9 @@ def build_external_ordered_pair_statistics(
         ),
         "merge_passes": merge_passes,
         "tie_group_count": tie_group_count,
-        "pava_block_count": pava_block_count,
+        "pava_block_count": blocks.get("secondary", blocks.get("primary", 0)),
+        "ties": list(plan.stress_ties),
+        "pava_blocks": blocks,
         "temporary_budget_bytes": plan.temporary_budget_bytes,
         "planned_temporary_bytes": plan.planned_temporary_bytes,
         "temporary_bytes_peak": peak_bytes,
@@ -252,12 +252,12 @@ def _generate_runs(
         nonlocal filled
         if filled == 0:
             return
-        order = np.lexsort(
-            (
-                records["pair_index"][:filled],
-                records[sort_field][:filled],
-            )
-        )
+        # Within each original tie primary Stress requires ascending v.
+        # The same key order must survive every merge pass.
+        keys = (records["pair_index"][:filled], records["embedded"][:filled])
+        if sort_field == "original":
+            keys += (records["original"][:filled],)
+        order = np.lexsort(keys)
         path = workspace.new_path(f"{sort_field}-run")
         workspace.reserve(filled * record_dtype.itemsize)
         output = np.memmap(path, dtype=record_dtype, mode="w+", shape=(filled,))
@@ -284,6 +284,18 @@ def _generate_runs(
                 emb[left : left + 1],
                 emb[right_start:right_stop],
             ).reshape(-1)
+            if plan.stress_ties:
+                if not geodesic:
+                    stress.repair_short_lengths(
+                        orig_distances.reshape(1, -1),
+                        orig[left : left + 1],
+                        orig[right_start:right_stop],
+                    )
+                stress.repair_short_lengths(
+                    emb_distances.reshape(1, -1),
+                    emb[left : left + 1],
+                    emb[right_start:right_stop],
+                )
             target = slice(filled, filled + take)
             records["original"][target] = orig_distances
             records["embedded"][target] = emb_distances
@@ -452,13 +464,14 @@ def _merge_group(
                     heap,
                     (
                         float(values[sort_field][0]),
+                        float(values["embedded"][0]),
                         int(values["pair_index"][0]),
                         run_index,
                     ),
                 )
         output_index = 0
         while heap:
-            _, _, run_index = heapq.heappop(heap)
+            _, _, _, run_index = heapq.heappop(heap)
             position = positions[run_index]
             output[output_index] = inputs[run_index][position]
             output_index += 1
@@ -470,6 +483,7 @@ def _merge_group(
                     heap,
                     (
                         float(values[sort_field][position]),
+                        float(values["embedded"][position]),
                         int(values["pair_index"][position]),
                         run_index,
                     ),
@@ -488,7 +502,7 @@ def _scan_original_order(
     run: _Run,
     record_dtype: np.dtype,
     workspace: _Workspace,
-) -> tuple[float | None, Path | None, int, int]:
+) -> tuple[dict, Path | None, int, dict]:
     records = np.memmap(run.path, dtype=record_dtype, mode="r", shape=(run.count,))
     needs_spearman = "spearman_rho" in plan.ordered_metric_ids
     needs_stress = "non_metric_stress" in plan.ordered_metric_ids
@@ -505,62 +519,30 @@ def _scan_original_order(
         )
         workspace.account()
 
-    pava_path = None
-    pava = None
-    pava_dtype = np.dtype(
-        [("weight", np.int64), ("sum", np.float64), ("sum_squared", np.float64)]
-    )
-    if needs_stress:
-        pava_path = workspace.new_path("pava")
-        workspace.reserve(plan.pair_count * pava_dtype.itemsize)
-        pava = np.memmap(
-            pava_path,
-            dtype=pava_dtype,
-            mode="w+",
-            shape=(plan.pair_count,),
-        )
-        workspace.account()
-
-    rank_values = ranks if ranks is not None else np.empty(0, dtype=np.float64)
-    pava_weights = pava["weight"] if pava is not None else np.empty(0, dtype=np.int64)
-    pava_sums = pava["sum"] if pava is not None else np.empty(0, dtype=np.float64)
-    pava_squares = (
-        pava["sum_squared"] if pava is not None else np.empty(0, dtype=np.float64)
-    )
-    group_count, total_emb_squared = _scan_groups_numba(
+    group_count = _scan_groups_numba(
         records["original"],
-        records["embedded"],
         records["pair_index"],
-        rank_values,
-        ranks is not None,
-        pava_weights,
-        pava_sums,
-        pava_squares,
-        pava is not None,
+        ranks if ranks is not None else np.empty(0, dtype=np.float64),
     )
-    top = (
-        _pava_numba(pava_weights, pava_sums, pava_squares, group_count)
-        if pava is not None
-        else 0
-    )
-
     if ranks is not None:
         ranks.flush()
         del ranks
-    non_metric_stress = None
-    if pava is not None:
-        raw_stress = _pava_stress_numba(
-            pava_weights,
-            pava_sums,
-            pava_squares,
-            top,
+
+    fitted, blocks = {}, {}
+    if needs_stress:
+        pava_path = workspace.new_path("pava")
+        workspace.reserve(plan.pair_count * isotonic.STACK.itemsize)
+        stack = np.memmap(
+            pava_path, dtype=isotonic.STACK, mode="w+", shape=(plan.pair_count,)
         )
-        non_metric_stress = math.sqrt(max(0.0, raw_stress) / total_emb_squared)
-        del pava
-        assert pava_path is not None
+        workspace.account()
+        fitted, blocks = isotonic.scores(
+            records["original"], records["embedded"], plan.stress_ties, stack
+        )
+        del stack
         workspace.remove(pava_path)
     del records
-    return non_metric_stress, rank_path, group_count, top
+    return fitted, rank_path, group_count, blocks
 
 
 def _spearman_from_run(
@@ -616,7 +598,13 @@ def _merge_two_numba(
     while left < left_keys.size and right < right_keys.size:
         take_left = left_keys[left] < right_keys[right] or (
             left_keys[left] == right_keys[right]
-            and left_indices[left] <= right_indices[right]
+            and (
+                left_embedded[left] < right_embedded[right]
+                or (
+                    left_embedded[left] == right_embedded[right]
+                    and left_indices[left] <= right_indices[right]
+                )
+            )
         )
         if take_left:
             output_original[output] = left_original[left]
@@ -644,20 +632,8 @@ def _merge_two_numba(
 
 
 @njit
-def _scan_groups_numba(
-    original_distances,
-    embedded_distances,
-    pair_indices,
-    ranks,
-    write_ranks,
-    pava_weights,
-    pava_sums,
-    pava_squares,
-    write_pava,
-):
-    start = 0
-    group = 0
-    total_embedded_squared = 0.0
+def _scan_groups_numba(original_distances, pair_indices, ranks):
+    start = group = 0
     while start < original_distances.size:
         stop = start + 1
         while (
@@ -665,51 +641,13 @@ def _scan_groups_numba(
             and original_distances[stop] == original_distances[start]
         ):
             stop += 1
-        average_rank = (start + 1 + stop) / 2.0
-        embedded_sum = 0.0
-        embedded_squared = 0.0
-        for index in range(start, stop):
-            value = embedded_distances[index]
-            embedded_sum += value
-            embedded_squared += value * value
-            if write_ranks:
+        if ranks.size:
+            average_rank = (start + 1 + stop) / 2.0
+            for index in range(start, stop):
                 ranks[pair_indices[index]] = average_rank
-        total_embedded_squared += embedded_squared
-        if write_pava:
-            pava_weights[group] = stop - start
-            pava_sums[group] = embedded_sum
-            pava_squares[group] = embedded_squared
         group += 1
         start = stop
-    return group, total_embedded_squared
-
-
-@njit
-def _pava_numba(weights, sums, squares, group_count):
-    top = 0
-    for group in range(group_count):
-        weights[top] = weights[group]
-        sums[top] = sums[group]
-        squares[top] = squares[group]
-        top += 1
-        while top > 1:
-            left_mean = sums[top - 2] / weights[top - 2]
-            right_mean = sums[top - 1] / weights[top - 1]
-            if left_mean <= right_mean:
-                break
-            weights[top - 2] += weights[top - 1]
-            sums[top - 2] += sums[top - 1]
-            squares[top - 2] += squares[top - 1]
-            top -= 1
-    return top
-
-
-@njit
-def _pava_stress_numba(weights, sums, squares, block_count):
-    result = 0.0
-    for block in range(block_count):
-        result += squares[block] - sums[block] * sums[block] / weights[block]
-    return result
+    return group
 
 
 @njit

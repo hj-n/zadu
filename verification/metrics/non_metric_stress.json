@@ -16,7 +16,7 @@
   ],
   "interpretation": {
     "purpose": "Measure whether larger original dissimilarities tend to correspond to larger projected distances. A monotone transformation can absorb nonlinear changes in spacing.",
-    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nSort by u and fit a nondecreasing function f that minimizes ∑ᵢ (vᵢ − f(uᵢ))². Equal original dissimilarities receive a common fitted value. A tied group contributes once per observed pair to the objective.\n\nReturn ‖v − f(u)‖₂ / ‖v‖₂. Both spaces must contain a positive distance. Uniformly resizing the projection changes the fitted values and the denominator by the same factor.",
+    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nMinimize the sum of squared residuals between v and fitted lengths h. When uᵢ < uⱼ, require hᵢ ≤ hⱼ. For secondary ties (default), also require hᵢ = hⱼ when uᵢ = uⱼ. Primary ties omit this equality. Each pair has unit weight.\n\nReturn ‖v − h‖₂ / ‖v‖₂. Both spaces must contain a positive distance. Compare computed distances by exact equality.",
     "interpretation": "non_metric_stress has minimum 0 and maximum √(1 − 2/n) for n observations with a common fit for tied distances. Lower is better. A zero score allows unequal distances to become equal. Use [Spearman correlation](spearman-rho.md) to compare the ranks directly."
   },
   "outputs": {
@@ -34,9 +34,13 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "Secondary ties use a common fitted level. Primary ties allow a monotone ordering within each tied group."
+      "scope": "Secondary ties (default) share one fitted length. Primary ties allow different fitted lengths for equal input distances.",
+      "paths": [
+        "direct",
+        "runner"
+      ]
     }
   },
   "fixtures": "fixtures/nm_stress.json",
@@ -46,7 +50,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference groups ties and enumerates every contiguous partition of up to ten ordered tie groups. It retains the smallest residual among partitions with nondecreasing block means. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
+    "reference": "The reference enumerates contiguous partitions of up to ten ordered units. Each distinct input distance defines a unit for secondary ties. Primary ties use each pair in ascending (u, v) order. The reference minimizes the residual over nondecreasing block means. Nine shared secondary cases also use exact rational squared scores.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

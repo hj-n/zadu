@@ -251,6 +251,7 @@ METRICS = (
     _metric(
         "non_metric_stress",
         "nm_stress",
+        params=("ties",),
         resources=(ORDERED_PAIR_STATISTICS,),
     ),
     _metric(

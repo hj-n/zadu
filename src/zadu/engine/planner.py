@@ -91,6 +91,7 @@ class PairExecutionPlan:
     temporary_budget_bytes: int | None = None
     planned_temporary_bytes: int = 0
     merge_fan_in: int = EXTERNAL_MERGE_FAN_IN
+    stress_ties: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -708,6 +709,13 @@ def build_execution_plan(
             temporary_directory=temporary_directory,
             temporary_budget_bytes=temporary_budget,
             planned_temporary_bytes=planned_temporary_bytes,
+            stress_ties=tuple(
+                dict.fromkeys(
+                    metrics[i].params["ties"]
+                    for i in sorted(ordered_pair_consumers)
+                    if metric_plans[i].metric_id == "non_metric_stress"
+                )
+            ),
         )
 
     resource_working_bytes = {}

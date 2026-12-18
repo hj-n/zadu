@@ -12,7 +12,6 @@ import numpy.typing as npt
 from scipy.spatial.distance import cdist
 from scipy.spatial.distance import pdist as scipy_pdist
 from scipy.stats import rankdata
-from sklearn.isotonic import IsotonicRegression
 
 from zadu.engine.resources import (
     NeighborRanking,
@@ -27,7 +26,16 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson, spearman, stress
+from zadu.kernels import (
+    PairAccumulator,
+    dtm,
+    isotonic,
+    kl,
+    nd,
+    pearson,
+    spearman,
+    stress,
+)
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -106,6 +114,7 @@ class NumpyResourceProvider:
         condensed_pairs: npt.NDArray | None,
         working_memory_bytes: int | None,
         geodesic: bool,
+        check_short: bool = False,
     ) -> BuiltResource:
         if key.kind is ResourceKind.DISTANCE_MATRIX:
             value = (
@@ -148,6 +157,13 @@ class NumpyResourceProvider:
                 if distance_matrix is None and condensed_pairs is None
                 else self._pair_distances(distance_matrix, condensed_pairs)
             )
+            if (
+                check_short
+                and distance_matrix is None
+                and condensed_pairs is None
+                and not geodesic
+            ):
+                stress.repair_short_lengths(distances, points)
             if not np.isfinite(distances).all():
                 raise ValueError("Ordered pair distances must be finite")
             index_dtype = compact_index_dtype(distances.size)
@@ -496,7 +512,11 @@ class NumpyResourceProvider:
                 build_external_ordered_pair_statistics,
             )
 
-            if set(plan.ordered_metric_ids) == {"spearman_rho"}:
+            if plan.stress_ties:
+                if not geodesic:
+                    orig = stress.scale_points(orig, stress.point_exponent(orig))
+                emb = stress.scale_points(emb, stress.point_exponent(emb))
+            elif set(plan.ordered_metric_ids) == {"spearman_rho"}:
                 if not geodesic:
                     orig = pearson.scaled_points(orig)
                 emb = pearson.scaled_points(emb)
@@ -534,27 +554,22 @@ class NumpyResourceProvider:
                 pair_order.sorted_ranks, embedded_ranks[pair_order.indices]
             )
 
-        non_metric_stress = None
-        if "non_metric_stress" in plan.ordered_metric_ids:
-            if pair_order.max_distance <= 0 or float(np.max(emb_distances)) <= 0:
+        fitted, blocks = {}, {}
+        if plan.stress_ties:
+            if pair_order.max_distance <= 0:
                 raise ValueError(
-                    "Non-metric stress is undefined when all pairwise distances "
-                    "are zero"
+                    "Non-metric stress is undefined when all pairwise distances are zero"
                 )
-            emb_sorted = emb_distances[pair_order.indices]
-            isotonic = IsotonicRegression().fit(
+            fitted, blocks = isotonic.scores(
                 pair_order.sorted_ranks,
-                emb_sorted,
+                emb_distances[pair_order.indices],
+                plan.stress_ties,
             )
-            d_hat = isotonic.predict(pair_order.sorted_ranks)
-            residual = emb_sorted - d_hat
-            raw_stress = float(np.vdot(residual, residual))
-            normalization_factor = float(np.vdot(emb_sorted, emb_sorted))
-            non_metric_stress = math.sqrt(raw_stress / normalization_factor)
 
         statistics = OrderedPairStatistics(
             spearman_rho=spearman_rho,
-            non_metric_stress=non_metric_stress,
+            non_metric_stress=fitted.get("secondary"),
+            primary_stress=fitted.get("primary"),
             strategy=plan.strategy,
             pair_count=plan.pair_count,
         )
@@ -567,6 +582,8 @@ class NumpyResourceProvider:
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.ordered_metric_ids),
                 "ordering_reused": True,
+                "ties": list(plan.stress_ties),
+                "pava_blocks": blocks,
             },
         )
 

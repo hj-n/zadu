@@ -284,6 +284,7 @@ class OrderedPairStatistics:
     non_metric_stress: float | None
     strategy: PairStrategy
     pair_count: int
+    primary_stress: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -645,7 +646,7 @@ class ResourceCache:
             or self.provider.name != "numpy"
             or not any(
                 self.plan.metric_plans[i].metric_id
-                in {"stress", "scale_normalized_stress"}
+                in {"stress", "scale_normalized_stress", "non_metric_stress"}
                 for i in self.plan.consumers[key]
             )
         ):
@@ -659,14 +660,23 @@ class ResourceCache:
         if (
             key is None
             or key.kind
-            not in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            not in {
+                ResourceKind.CONDENSED_PAIRS,
+                ResourceKind.DISTANCE_MATRIX,
+                ResourceKind.PAIR_ORDER,
+            }
             or (self.geodesic and key.space is Space.ORIGINAL)
         ):
             return 0
         consumers = {
             self.plan.metric_plans[i].metric_id for i in self.plan.consumers[key]
         }
-        if consumers & {"stress", "scale_normalized_stress"} and consumers <= {
+        if consumers & {
+            "stress",
+            "scale_normalized_stress",
+            "non_metric_stress",
+        } and consumers <= {
+            "non_metric_stress",
             "stress",
             "scale_normalized_stress",
             "pearson_r",
@@ -713,6 +723,15 @@ class ResourceCache:
             distance_matrix = self.distance_matrix(space)
             start = perf_counter()
             prepared = self._points_for(key, points)
+            # Pair order can create its own transient distance vector.
+            # Repair short lengths there before the provider takes ranks.
+            options = {}
+            if (
+                key.kind is ResourceKind.PAIR_ORDER
+                and self.provider.name == "numpy"
+                and self.plan.pair_plan.stress_ties
+            ):
+                options["check_short"] = True
             built = self.provider.build(
                 key,
                 prepared,
@@ -720,6 +739,7 @@ class ResourceCache:
                 condensed_pairs=self.condensed_pairs(space),
                 working_memory_bytes=self.plan.resource_working_bytes.get(key),
                 geodesic=self.geodesic and space is Space.ORIGINAL,
+                **options,
             )
             self._check_short_lengths(key, built, prepared)
             self._store(key, built, perf_counter() - start)
