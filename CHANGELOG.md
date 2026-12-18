@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **T&C, class-aware T&C and MRRE accelerate cross-space rank queries.**
+  NumPy can skip distances beyond all requested rank thresholds and
+  their rounding margins. The two T&C measures can also reduce a
+  one-sided cutoff tie to a single division per penalty.
+
 - **NumPy accelerates shared pair distances for correlation and Stress.**
   Large bounded integer inputs can use exact dot products within the
   existing pair working memory budget. The resulting Euclidean lengths

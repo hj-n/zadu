@@ -139,14 +139,26 @@ for exact comparisons when the working memory allows it.
 When computing cross-space ranks, NumPy can use the same bounded distance
 blocks as the neighbor search. On large inputs with narrow neighborhoods
 it can count comparisons in a compiled loop. This avoids allocating a
-Boolean array for each requested distance. The first call may include
-Numba compilation or loading a cached kernel. With JIT disabled the
+Boolean array for each requested distance. For non-grid data it can
+also pack a row of candidate distances once for all requested ranks.
+Every distance up to the largest requested value plus its rounding
+margin is retained. A sample only estimates whether the extra copy
+will pay off. Zero-distance ties still use the original row indices.
+The first call may include Numba compilation or loading a cached kernel. With JIT disabled the
 provider counts using NumPy. Both paths refine ambiguous comparisons.
 
 For expected T&C and class-aware T&C, when no tie crosses the cutoff in
 either space, membership is fixed. Each selected point contributes the
 positive part of its mean rank minus k. A tie across the cutoff still
 uses the shared-priority expectation, including all boundary candidates.
+
+When only one space has a tie across k, the runner can sum integer
+contributions over a common denominator and divide once. In the
+direction with fixed membership it sums the positive excesses of the
+possible ranks. In the other direction it weights each tied point by
+the fraction of places left in its group, provided its opposite rank
+is unique. Coupled ties and sums outside the exact integer range use
+the general rational calculation.
 
 NumPy shares Euclidean distance blocks across DTM and density-based KL
 requests, including multiple bandwidths and Chazal masses. Check the

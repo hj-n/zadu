@@ -157,3 +157,57 @@ def test_fast_shared_ranks_match_complete_order_at_multiple_cutoffs(monkeypatch)
     monkeypatch.setattr(ranking.config, "DISABLE_JIT", True)
     full = ZADU(specs, x, return_local=True).measure(y, labels)
     np.testing.assert_equal(actual, full)
+
+
+def test_packed_counts_preserve_zero_order_and_largest_uncertainty_band():
+    values = np.arange(1024, dtype=float)
+    values[0] = np.inf
+    values[[8, 60]] = 0
+    ids = np.array([60, 8, *range(10, 22)], dtype=np.intp)
+    guard = 1.0 + 1e-14
+    packed = ranking._candidate_values(values, ids, guard)
+    np.testing.assert_array_equal(packed, values[values <= 21 * guard])
+    ranks, low, high = ranking._selected_counts(values, ids, guard, len(ids), True)
+    np.testing.assert_array_equal(
+        ranks, np.argsort(np.argsort(values, kind="stable"))[ids] + 1
+    )
+    np.testing.assert_array_equal(low, [1 + (values < v).sum() for v in values[ids]])
+    np.testing.assert_array_equal(high, [(values <= v).sum() for v in values[ids]])
+    # An unqueried point just above the largest requested value must
+    # trigger exact refinement even if none of the sampled points see it.
+    values[999] = np.nextafter(21.0, np.inf)
+    assert ranking._selected_counts(values, ids, guard, len(ids), True) is None
+
+
+@pytest.mark.parametrize("target_crosses", [False, True])
+def test_one_sided_cutoff_matches_joint_expectation(target_crosses):
+    from zadu.kernels import tnc
+
+    # Tie at ranks 2 through 4 with two places remaining.
+    ids = np.arange(6, dtype=np.intp)
+    tied = np.zeros(5, dtype=bool)
+    if target_crosses:
+        tied[1:3] = True
+        low = high = np.array([6, 1, 4, 5, 3, 2])
+    else:
+        low = np.array([6, 2, 2, 2, 1, 5])
+        high = np.array([6, 4, 4, 4, 1, 5])
+    row = ranking.RankRow(ids, tied)
+    for mask in (ids % 2 == 0, ids % 2 == 1, ids < 0):
+        expected = tnc._direction((low, high), row, 3, tnc._joint, mask, True)
+        assert tnc._single_boundary(ids, tied, low, high, 3, mask) == expected
+    if target_crosses:
+        # Membership and a nontrivial base rank can depend on the same priority.
+        low = np.array([6, 1, 4, 4, 3, 2])
+        high = np.array([6, 1, 5, 5, 3, 2])
+        assert tnc._single_boundary(ids, tied, low, high, 3, ids >= 0) is None
+
+
+def test_grid_histogram_limit_includes_endpoint_and_rejects_larger_keys():
+    values = np.arange(1024, dtype=float)
+    ids = np.arange(20, dtype=np.intp)
+    values[1] = 2 * len(values)
+    result = ranking._grid_counts(values, ids, 5)
+    np.testing.assert_equal(result, ranking._grid_counts(values, ids, 5, 2048))
+    values[1] += 1
+    assert ranking._grid_counts(values, ids, 5) is None

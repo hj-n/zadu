@@ -400,18 +400,10 @@ def _distances(points, block_rows, stats, *, fast_tiles=False):
         cache = _DyadicCache(points, stats)
     # Grid terms and partial sums fit in 53 bits. Restrict compiled kernels
     # to contiguous float64 so SciPy needs no unplanned coordinate copy.
-    stats.integer_grid = (
-        guard == 1.0 and points.dtype == np.float64 and points.flags.c_contiguous
-    )
-    if (
-        fast_tiles
-        and guard is not None
-        and n >= 512
-        and block_rows >= 16
-        and points.shape[1] >= 8
-        and points.dtype == np.float64
-        and points.flags.c_contiguous
-    ):
+    contiguous = points.dtype == np.float64 and points.flags.c_contiguous
+    stats.integer_grid = guard == 1.0 and contiguous
+    fast = fast_tiles and guard is not None and n >= 512 and contiguous
+    if fast and block_rows >= 16 and points.shape[1] >= 8:
         for start, tile in _prefix_tiles(points, block_rows, stats, cache):
             for j in range(len(tile)):
                 yield start + j, tile[j], guard, cache
@@ -421,7 +413,9 @@ def _distances(points, block_rows, stats, *, fast_tiles=False):
         stop = min(start + block_rows, n)
         if guard is None:
             tile = None
-        elif stats.integer_grid:
+        elif stats.integer_grid or fast:
+            # On narrow embeddings compute the whole block in one pass.
+            # Non-grid comparisons still use the same guard and refinement.
             tile = cdist(points[start:stop], points, metric="sqeuclidean")
         else:
             tile = squared_block(points, start, stop)
@@ -454,17 +448,20 @@ class RankQuery:
             ):
                 # The largest requested distance bounds the histogram.
                 # Larger distances, including the anchor, share one overflow bin.
-                limit = int(self.distances[ids].max())
-                if limit <= 2 * self.n:
-                    self.stats.histogram_rows += 1
-                    if not config.DISABLE_JIT:
-                        return _grid_counts(
-                            self.distances,
-                            np.ascontiguousarray(ids, dtype=np.intp),
-                            width,
-                            limit,
-                        )
-                    return self._histogram(ids, width, limit)
+                if not config.DISABLE_JIT:
+                    result = _grid_counts(
+                        self.distances,
+                        np.ascontiguousarray(ids, dtype=np.intp),
+                        width,
+                    )
+                    if result is not None:
+                        self.stats.histogram_rows += 1
+                        return result
+                else:
+                    limit = int(self.distances[ids].max())
+                    if limit <= 2 * self.n:
+                        self.stats.histogram_rows += 1
+                        return self._histogram(ids, width, limit)
             if len(ids) <= MAX_SELECTED:
                 result = self._count(ids, width, intervals)
                 if result is not None:
@@ -544,8 +541,15 @@ class RankQuery:
 
 
 @njit(cache=True, nogil=True)
-def _grid_counts(values, ids, width, limit):
+def _grid_counts(values, ids, width, limit=None):
     """One histogram pass, retaining each row ID's position within its tie."""
+    if limit is None:
+        largest = 0.0
+        for j in ids:
+            largest = max(largest, values[j])
+        if largest > 2 * len(values):
+            return None
+        limit = int(largest)
     cdf = np.zeros(limit + 2, dtype=np.int64)
     earlier = np.empty(len(values) if width else 0, dtype=np.int64)
     for i in range(len(values)):
@@ -570,6 +574,29 @@ def _grid_counts(values, ids, width, limit):
 
 
 @njit(cache=True, nogil=True)
+def _candidate_values(values, ids, guard):
+    """Prune only distances outside every requested uncertainty band."""
+    if guard == 1 or len(ids) < 12:
+        return values
+    upper = 0.0
+    for j in ids:
+        upper = max(upper, values[j])
+    upper *= guard
+    # Sampling decides whether packing is worthwhile, never membership.
+    sample = 0
+    for i in range(32):
+        sample += values[i * len(values) // 32] <= upper
+    if sample > 16:
+        return values
+    candidates = np.empty_like(values)
+    size = 0
+    for v in values:
+        candidates[size] = v
+        size += v <= upper
+    return candidates[:size]
+
+
+@njit(cache=True, nogil=True)
 def _selected_counts(values, ids, guard, width, intervals):
     """Count certified inequalities without allocating one mask per threshold.
 
@@ -577,6 +604,7 @@ def _selected_counts(values, ids, guard, width, intervals):
     the uncertainty band, otherwise the caller refines the entire order.
     Grid distances and zeros are exact, including the row-index tiebreak.
     """
+    candidates = _candidate_values(values, ids, guard)
     low = np.empty(len(ids), dtype=np.int64)
     high = np.empty(len(ids), dtype=np.int64)
     ranks = np.empty(width, dtype=np.int64)
@@ -596,9 +624,9 @@ def _selected_counts(values, ids, guard, width, intervals):
                     earlier += values[i] == v
         else:
             upper = v * guard
-            for i in range(len(values)):
-                first += values[i] * guard < v
-                last += values[i] <= upper
+            for i in range(len(candidates)):
+                first += candidates[i] * guard < v
+                last += candidates[i] <= upper
             if first != last:
                 return None
         low[pos], high[pos] = first, last

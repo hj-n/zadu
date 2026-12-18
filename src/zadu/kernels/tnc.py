@@ -166,6 +166,49 @@ def _fixed_sums(ids, low, high, k, include):
     return 0.5 * total, 0.5 * filtered
 
 
+@njit(cache=True, nogil=True)
+def _single_boundary(ids, tied, low, high, k, include):
+    """One crossing tie. Accumulate twice the excess over one denominator."""
+    total = filtered = 0
+    if len(ids) > k and tied[k - 1]:
+        # Only the target crosses k. Each tied candidate is selected with
+        # probability (k - start) / size. A nontrivial base tie can couple
+        # its rank to selection, so leave that case to the joint formula.
+        start, end = k - 1, k + 1
+        while start and tied[start - 1]:
+            start -= 1
+        while end < len(ids) and tied[end - 1]:
+            end += 1
+        size = end - start
+        for pos in range(start, end):
+            if low[pos] != high[pos]:
+                return None
+            term = 2 * (k - start) * max(low[pos] - k, 0)
+            total += term
+            if len(include) and include[ids[pos]]:
+                filtered += term
+    else:
+        # Only the base crosses k. Every partial interval is the same
+        # tie group, with positive excesses 1 through high - k.
+        start, size = k, 1
+        for pos in range(k):
+            if low[pos] <= k < high[pos]:
+                size = high[pos] - low[pos] + 1
+                excess = high[pos] - k
+                term = excess * (excess + 1)
+                total += term
+                if len(include) and include[ids[pos]]:
+                    filtered += term
+
+    for pos in range(start):
+        if low[pos] > k:
+            term = size * (low[pos] + high[pos] - 2 * k)
+            total += term
+            if len(include) and include[ids[pos]]:
+                filtered += term
+    return total / (2 * size), filtered / (2 * size)
+
+
 def expected_penalties(
     orig,
     emb,
@@ -228,11 +271,25 @@ def expected_penalties(
             # Priority only changes membership when a tie crosses k.
             # Otherwise every selected candidate contributes its full
             # base interval's mean excess, including class-filtered sums.
-            boundary = (len(x.indices) > k and x.tied[k - 1]) or (
-                len(y.indices) > k and y.tied[k - 1]
-            )
+            xb = len(x.indices) > k and x.tied[k - 1]
+            yb = len(y.indices) > k and y.tied[k - 1]
+            # Bound each integer numerator by 2*k*n² <= 2**53 so division
+            # rounds just once, as in float(Fraction(...)).
+            single = compiled_sums and xb != yb and 2 * k * n * n <= 2**53
             for d, (base, target) in enumerate((((lx, hx), y), ((ly, hy), x))):
-                if boundary:
+                sums = None
+                if single:
+                    sums = _single_boundary(
+                        target.indices,
+                        target.tied,
+                        base[0],
+                        base[1],
+                        k,
+                        masks[d] if ca is not None else no_filter,
+                    )
+                if sums is not None:
+                    total, filtered = sums
+                elif xb or yb:
                     total, filtered = _direction(
                         base,
                         target,
