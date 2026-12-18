@@ -532,7 +532,33 @@ class ResourceCache:
         orig_condensed = self.condensed_pairs(Space.ORIGINAL)
         emb_condensed = self.condensed_pairs(Space.EMBEDDED)
         for key in self.plan.resources_for(Space.PAIRED):
-            if key.kind is ResourceKind.EXPECTED_TNC and needed(key):
+            if key.kind is not ResourceKind.EXPECTED_TNC:
+                continue
+            rank = self.plan.rank_comparison_plan
+            # Both outputs are budgeted in the cache. Build at the earlier
+            # consumer and release each independently at its own last use.
+            if (
+                rank is not None
+                and self.provider.name == "numpy"
+                and not self.geodesic
+                and key not in self._records
+                and rank.statistics_key not in self._records
+                and (needed(key) or needed(rank.statistics_key))
+            ):
+                start = perf_counter()
+                penalties, comparisons = self.provider.build_shared_ranks(
+                    orig,
+                    emb,
+                    key,
+                    rank,
+                    orig_knn=self._values[rank.original_knn_key],
+                    labels=labels if key.ca_ks else None,
+                    work_bytes=self.plan.resource_working_bytes[key],
+                )
+                # Charge the shared traversal once.
+                self._store(key, penalties, perf_counter() - start)
+                self._store(rank.statistics_key, comparisons, 0.0)
+            elif needed(key):
                 start = perf_counter()
                 built = self.provider.build_expected_tnc(
                     orig,

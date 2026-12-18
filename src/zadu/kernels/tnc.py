@@ -156,6 +156,9 @@ def expected_penalties(
     labels=None,
     work_bytes=DEFAULT_WORK_BYTES,
     distance_block=None,
+    comparisons=None,
+    x_stats=None,
+    y_stats=None,
 ):
     """Return ordinary then class-aware (k, direction, anchor) penalties.
 
@@ -167,11 +170,11 @@ def expected_penalties(
     n = len(orig)
     rows = min(n, max(1, work_bytes // (EXPECTED_CELL_BYTES * n)))
     xs = (
-        rank_rows(orig, n - 1, rows)
+        rank_rows(orig, n - 1, rows, x_stats)
         if distance_block is None
         else _distance_rows(orig, distance_block, rows)
     )
-    ys = rank_rows(emb, n - 1, rows)
+    ys = rank_rows(emb, n - 1, rows, y_stats)
     result = np.zeros((len(ks) + len(ca_ks), 2, n))
     normal = {k: j for j, k in enumerate(ks)}
     aware = {k: j for j, k in enumerate(ca_ks, len(ks))}
@@ -180,6 +183,13 @@ def expected_penalties(
     ]
     joint = lru_cache(maxsize=512)(_joint)
     for i, (x, y) in enumerate(zip(xs, ys, strict=True)):
+        # Index ranks are needed even if both expected penalties vanish.
+        if comparisons is not None:
+            rx, ry = x.inverse(n), y.inverse(n)
+            width = comparisons.emb_indices.shape[1]
+            comparisons.emb_indices[i] = y.indices[:width]
+            comparisons.orig_ranks_of_emb[i] = rx[y.indices[:width]]
+            comparisons.emb_ranks_of_orig[i] = ry[comparisons.orig_indices[i]]
         if np.array_equal(x.indices, y.indices) and np.array_equal(x.tied, y.tied):
             continue
         masks = (None, None)
@@ -187,9 +197,12 @@ def expected_penalties(
             same = labels == labels[i]
             masks = (~same, same)
         tied = x.tied.any() or y.tied.any()
-        bx, by = (
-            (_bounds(x, n), _bounds(y, n)) if tied else (x.inverse(n), y.inverse(n))
-        )
+        if tied:
+            bx, by = _bounds(x, n), _bounds(y, n)
+        elif comparisons is not None:
+            bx, by = rx, ry
+        else:
+            bx, by = x.inverse(n), y.inverse(n)
         for d, (base, target, ids) in enumerate(
             ((bx, by, y.indices), (by, bx, x.indices))
         ):

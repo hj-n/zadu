@@ -660,6 +660,7 @@ class NumpyResourceProvider:
         labels: npt.NDArray | None = None,
         work_bytes: int,
         geodesic: bool,
+        comparisons: RankComparisons | None = None,
     ) -> BuiltResource:
         rows = work_bytes // (EXPECTED_CELL_BYTES * len(orig))
         details = {
@@ -677,6 +678,7 @@ class NumpyResourceProvider:
                 provider_fallback=True,
                 fallback_reason="shared_priority_requires_numpy",
             )
+        x_stats, y_stats = RankStats(), RankStats()
         penalties = expected_penalties(
             orig,
             emb,
@@ -685,8 +687,46 @@ class NumpyResourceProvider:
             labels=labels,
             work_bytes=work_bytes,
             distance_block=self.geodesic_distance_block if geodesic else None,
+            comparisons=comparisons,
+            x_stats=x_stats,
+            y_stats=y_stats,
         )
+        details.update(orig_refinement=vars(x_stats), emb_refinement=vars(y_stats))
         return BuiltResource(penalties, "numpy", details)
+
+    @staticmethod
+    def _rank_buffers(plan, orig_knn):
+        n = len(orig_knn)
+        shape = (n, plan.k)
+        dtype = compact_index_dtype(n)
+        return RankComparisons(
+            orig_indices=np.asarray(orig_knn)[:, : plan.k],
+            emb_indices=np.empty(shape, dtype=dtype),
+            orig_ranks_of_emb=np.empty(shape, dtype=dtype),
+            emb_ranks_of_orig=np.empty(shape, dtype=dtype),
+            emb_in_orig={},
+            orig_in_emb={},
+        )
+
+    def build_shared_ranks(self, orig, emb, key, plan, *, orig_knn, labels, work_bytes):
+        """One distance traversal, separate expected and index tie rules."""
+        value = self._rank_buffers(plan, orig_knn)
+        penalties = self.build_expected_tnc(
+            orig,
+            emb,
+            key.ks,
+            ca_ks=key.ca_ks,
+            labels=labels,
+            work_bytes=work_bytes,
+            geodesic=False,
+            comparisons=value,
+        )
+        penalties.details["shared_with"] = "rank_comparisons"
+        ranks = self._finish_ranks(plan, value, None, penalties.details)
+        ranks.details.update(
+            shared_with="expected_tnc", algorithm="shared_selected_ranks"
+        )
+        return penalties, ranks
 
     def build_rank_comparisons(
         self,
@@ -709,11 +749,10 @@ class NumpyResourceProvider:
                 "Selected-rank sorting requires enough working memory for one row"
             )
 
-        index_dtype = compact_index_dtype(n_samples)
-        orig_indices = np.asarray(orig_knn)[:, : plan.k]
-        emb_indices = np.empty((n_samples, plan.k), dtype=index_dtype)
-        orig_ranks_of_emb = np.empty((n_samples, plan.k), dtype=index_dtype)
-        emb_ranks_of_orig = np.empty((n_samples, plan.k), dtype=index_dtype)
+        value = self._rank_buffers(plan, orig_knn)
+        orig_indices, emb_indices = value.orig_indices, value.emb_indices
+        orig_ranks_of_emb = value.orig_ranks_of_emb
+        emb_ranks_of_orig = value.emb_ranks_of_orig
         # Always rank Euclidean coordinates from their input values. A rounded
         # matrix built for a different metric must not alter this ordering.
         x_stats, y_stats = RankStats(), RankStats()
@@ -740,8 +779,23 @@ class NumpyResourceProvider:
             ):
                 orig_ranks_of_emb[i] = row.inverse(n_samples)[emb_indices[i]]
 
-        emb_in_orig = {}
-        orig_in_emb = {}
+        return self._finish_ranks(
+            plan,
+            value,
+            orig_distance_matrix,
+            {
+                "orig_refinement": vars(x_stats),
+                "emb_refinement": vars(y_stats),
+                "block_rows": plan.block_rows,
+                "block_count": block_count,
+                "working_bytes": plan.working_bytes,
+            },
+        )
+
+    @staticmethod
+    def _finish_ranks(plan, value, orig_distance_matrix, traversal):
+        orig_indices, emb_indices = value.orig_indices, value.emb_indices
+        emb_in_orig, orig_in_emb = value.emb_in_orig, value.orig_in_emb
         for k in plan.membership_ks:
             emb_in_orig[k] = rowwise_membership(
                 emb_indices[:, :k],
@@ -753,14 +807,6 @@ class NumpyResourceProvider:
                 emb_indices[:, :k],
                 max_block_bytes=plan.work_budget_bytes,
             )
-        value = RankComparisons(
-            orig_ranks_of_emb=orig_ranks_of_emb,
-            emb_ranks_of_orig=emb_ranks_of_orig,
-            orig_indices=orig_indices,
-            emb_indices=emb_indices,
-            emb_in_orig=emb_in_orig,
-            orig_in_emb=orig_in_emb,
-        )
         return BuiltResource(
             value,
             "numpy",
@@ -769,16 +815,16 @@ class NumpyResourceProvider:
                 "k": plan.k,
                 "requested_ks": list(plan.requested_ks),
                 "membership_ks": list(plan.membership_ks),
-                "block_count": block_count,
-                "block_rows": plan.block_rows,
+                "block_count": traversal["block_count"],
+                "block_rows": traversal["block_rows"],
                 "work_budget_bytes": plan.work_budget_bytes,
-                "working_bytes": plan.working_bytes,
-                "index_dtype": index_dtype.name,
+                "working_bytes": traversal["working_bytes"],
+                "index_dtype": emb_indices.dtype.name,
                 "original_neighbor_source": "cached_stable_knn",
                 "original_rank_algorithm": "index_inverse_scatter",
                 "embedded_rank_algorithm": "index_inverse_scatter",
-                "orig_refinement": vars(x_stats),
-                "emb_refinement": vars(y_stats),
+                "orig_refinement": traversal["orig_refinement"],
+                "emb_refinement": traversal["emb_refinement"],
                 "original_distance_source": (
                     (
                         "shared_distance_matrix"
