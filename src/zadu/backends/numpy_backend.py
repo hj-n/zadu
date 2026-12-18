@@ -231,6 +231,27 @@ class NumpyResourceProvider:
             )
         raise RuntimeError(f"Unsupported NumPy resource kind: {key.kind.value}")
 
+    @staticmethod
+    def build_triangular_profiles(keys, points, working_bytes):
+        sigmas = tuple(k.parameter for k in keys if k.kind is ResourceKind.DENSITY)
+        masses = tuple(k.parameter for k in keys if k.kind is ResourceKind.CHAZAL)
+        result = dtm.triangular_profiles(points, sigmas, masses, working_bytes, cdist)
+        if result is None:
+            return None
+        densities, profiles, details = result
+        return [
+            (
+                BuiltResource(
+                    densities[k.parameter], "scipy", dict(details, sigma=k.parameter)
+                )
+                if k.kind is ResourceKind.DENSITY
+                else BuiltResource(
+                    profiles[k.parameter], "numpy", dict(details, mass=k.parameter)
+                )
+            )
+            for k in keys
+        ]
+
     def build_chazal(
         self, keys, points, *, distance_matrix, working_memory_bytes, geodesic
     ):
@@ -269,7 +290,7 @@ class NumpyResourceProvider:
         working_memory_bytes: int | None,
         geodesic: bool,
     ) -> list[BuiltResource]:
-        """Build every requested Gaussian density in one exact distance pass pair."""
+        """Build all requested Gaussian densities from shared distances."""
 
         parameters = tuple(key.parameter for key in keys)
         if not keys or any(
@@ -337,20 +358,22 @@ class NumpyResourceProvider:
             points, exponent, distance = dtm.euclidean(points, cdist)
         maximum = 0.0
         block_count = 0
+        retained = None
         for start in range(0, n_samples, block_rows):
             stop = min(start + block_rows, n_samples)
-            distances = (
-                cls.geodesic_distance_block(points[start:stop], points)
-                if geodesic
-                else distance(points[start:stop], points)
-            )
+            # The maximum of a symmetric matrix lies in its upper triangle.
             if geodesic:
+                distances = cls.geodesic_distance_block(points[start:stop], points)
                 np.fill_diagonal(distances[:, start:], 0)
+            else:
+                distances = distance(points[start:stop], points[start:])
             peak = float(np.max(distances))
             if not np.isfinite(peak):
                 raise ValueError("Density-based measures require finite distances")
             maximum = max(maximum, peak)
             block_count += 1
+            if block_rows == n_samples:
+                retained = distances
             del distances
         if maximum <= 0:
             raise ValueError(
@@ -361,16 +384,16 @@ class NumpyResourceProvider:
         values = {sigma: np.empty(n_samples, dtype=np.float64) for sigma in sigmas}
         for start in range(0, n_samples, block_rows):
             stop = min(start + block_rows, n_samples)
-            relative = (
-                cls.geodesic_distance_block(points[start:stop], points)
-                if geodesic
-                else distance(points[start:stop], points)
-            )
-            if geodesic:
+            if retained is not None:
+                relative = retained
+            elif geodesic:
+                relative = cls.geodesic_distance_block(points[start:stop], points)
                 np.fill_diagonal(relative[:, start:], 0)
+            else:
+                relative = distance(points[start:stop], points)
             relative /= maximum
+            kernel = relative if len(sigmas) == 1 else np.empty_like(relative)
             for sigma in sigmas:
-                kernel = np.empty_like(relative)
                 pdist.gaussian_kernel(relative, sigma, kernel)
                 values[sigma][start:stop] = np.sum(kernel, axis=1)
             del kernel, relative
@@ -378,9 +401,13 @@ class NumpyResourceProvider:
         for density in values.values():
             density /= np.sum(density)
         return values, {
-            "algorithm": "blockwise_two_pass_gaussian_density",
+            "algorithm": (
+                "single_block_gaussian_density"
+                if retained is not None
+                else "blockwise_two_pass_gaussian_density"
+            ),
             "source": "points",
-            "distance_passes": 2,
+            "distance_passes": 1 if retained is not None else 2,
             "block_rows": block_rows,
             "block_count": block_count,
             "working_bytes": block_rows * bytes_per_row,

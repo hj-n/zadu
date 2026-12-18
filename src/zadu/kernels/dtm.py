@@ -79,10 +79,101 @@ def _rms(rows, k, part, total):
     return scale * np.sqrt(values.sum(axis=1) / total)
 
 
+def _fill_profiles(rows, cuts, values, start):
+    """Put precisely the required distances in the original summation order."""
+    width = max(k + int(part > 0) for k, part, _ in cuts.values())
+    if width * 2 < rows.shape[1]:
+        rows.partition(width - 1, axis=1)
+        rows[:, :width].sort(axis=1)
+    else:
+        rows.sort(axis=1)
+    for mass, cut in cuts.items():
+        values[mass][start : start + len(rows)] = _rms(rows, *cut)
+
+
+def triangular_profiles(points, sigmas, masses, working_bytes, distance=cdist):
+    """Share symmetric Euclidean tiles if the temporary memory plan allows.
+
+    Each panel covers a row block and the columns from its start onward.
+    Diagonal tiles are square. At most (n*n + n*width)/2 doubles are
+    retained. Reserve two dense blocks and extra space for row reductions.
+    """
+    from zadu.measures.utils.pairwise_dist import gaussian_kernel
+
+    n = len(points)
+    width = min(128, n // 8, (working_bytes - 4 * n * n) // (24 * n))
+    if width < 32:
+        return None
+    scaled, exponent, kernel = euclidean(points, distance)
+    if kernel is not distance:
+        return None
+    panels = []
+    diameter = 0.0
+    for start in range(0, n, width):
+        panel = kernel(scaled[start : start + width], scaled[start:])
+        peak = float(panel.max())
+        if not np.isfinite(peak):
+            raise ValueError("Profiles require finite distances")
+        diameter = max(diameter, peak)
+        panels.append((start, panel))
+    if diameter <= 0:
+        raise ValueError("Profiles require a positive diameter")
+
+    densities = {s: np.empty(n) for s in sigmas}
+    cuts = {m: _cut(n, m) for m in masses}
+    values = {m: np.empty(n) for m in masses}
+    single = len(sigmas) == 1 and not masses
+    if single:
+        for _, panel in panels:
+            panel /= diameter
+            gaussian_kernel(panel, sigmas[0], panel)
+
+    for start, panel in panels:
+        stop = start + len(panel)
+        rows = np.empty((stop - start, n))
+        # Restore column order before summation. Separate sums for two
+        # triangular halves would alter the rounding of the reduction.
+        for left, other in panels:
+            if left == start:
+                break
+            rows[:, left : left + len(other)] = other[:, start - left : stop - left].T
+        rows[:, start:] = panel
+        if single:
+            densities[sigmas[0]][start:stop] = rows.sum(axis=1)
+        elif sigmas:
+            work = np.empty_like(rows)
+            for sigma in sigmas:
+                np.divide(rows, diameter, out=work)
+                gaussian_kernel(work, sigma, work)
+                densities[sigma][start:stop] = work.sum(axis=1)
+            del work
+        if cuts:
+            _fill_profiles(rows, cuts, values, start)
+        del rows
+
+    for d in densities.values():
+        d /= d.sum()
+    profiles = {m: ChazalProfile(v, diameter, exponent, m) for m, v in values.items()}
+    details = dict(
+        algorithm="triangular_profiles",
+        source="points",
+        block_rows=width,
+        block_count=len(panels),
+        distance_passes=1,
+        distance_cells=sum(a.size for _, a in panels),
+        maximum_distance=diameter,
+        distance_exponent=exponent,
+        working_bytes=4 * n * n + 24 * n * width,
+        fused_sigmas=list(sigmas),
+        fused_masses=list(masses),
+    )
+    return densities, profiles, details
+
+
 def profiles(
     points, masses, *, matrix=None, geodesic_block=None, working_bytes=32 << 20
 ):
-    """Sort each distance row once for all requested masses."""
+    """Order the required prefix of each distance row once for all masses."""
     n = len(points)
     block_rows = min(n, working_bytes // (16 * n))
     if not block_rows:
@@ -102,13 +193,11 @@ def profiles(
             np.fill_diagonal(rows[:, start:], 0)
         else:
             rows = distance(points[start:stop], points)
-        rows.sort(axis=1)
-        peak = float(rows[:, -1].max())
-        if not np.isfinite(peak) or rows[:, 0].min() < 0:
+        peak = float(rows.max())
+        if not np.isfinite(peak) or rows.min() < 0:
             raise ValueError("Chazal DTM needs finite non-negative distances")
         diameter = max(diameter, peak)
-        for mass, cut in cuts.items():
-            values[mass][start:stop] = _rms(rows, *cut)
+        _fill_profiles(rows, cuts, values, start)
         del rows
     if diameter <= 0:
         raise ValueError("Chazal DTM requires a positive diameter")
@@ -154,6 +243,9 @@ def density_pair(orig, emb, sigma, distance_matrices, densities):
 
         def build(points, matrix):
             if matrix is None:
+                packed = triangular_profiles(points, (sigma,), (), 64 << 20)
+                if packed is not None:
+                    return packed[0][sigma]
                 scaled, _, distance = euclidean(points)
                 matrix = distance(scaled, scaled)
             return distance_matrix_to_density(matrix, sigma)

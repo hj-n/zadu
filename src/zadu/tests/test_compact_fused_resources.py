@@ -85,14 +85,14 @@ def test_density_resources_fuse_sigma_and_avoid_distance_matrices(monkeypatch):
     assert len(densities) == 4
     assert {resource["parameter"] for resource in densities} == {0.15, 0.3}
     assert all(
-        resource["details"]["algorithm"] == "blockwise_two_pass_gaussian_density"
+        resource["details"]["algorithm"] == "single_block_gaussian_density"
         for resource in densities
     )
     assert all(
         resource["details"]["fused_sigmas"] == [0.15, 0.3] for resource in densities
     )
     assert not any(resource["kind"] == "distance_matrix" for resource in resources)
-    assert distance_calls == 4
+    assert distance_calls == 2
     assert runner.orig_distance_matrix is None
     assert runner.emb_distance_matrix is None
     assert runner.estimated_cache_bytes == 4 * len(orig) * 8

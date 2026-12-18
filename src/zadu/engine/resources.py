@@ -772,6 +772,25 @@ class ResourceCache:
             )
             self._check_short_lengths(key, built, prepared)
             self._store(key, built, perf_counter() - start)
+        shared = getattr(self.provider, "build_triangular_profiles", None)
+        if (
+            shared is not None
+            and self.provider.name == "numpy"
+            and len(points) >= 256
+            and self.distance_matrix(space) is None
+            and not (self.geodesic and space is Space.ORIGINAL)
+        ):
+            keys = grouped[ResourceKind.DENSITY] + grouped[ResourceKind.CHAZAL]
+            if keys:
+                start = perf_counter()
+                results = shared(
+                    keys, points, min(self.plan.resource_working_bytes[k] for k in keys)
+                )
+                if results is not None:
+                    share = (perf_counter() - start) / len(keys)
+                    for key, built in zip(keys, results, strict=True):
+                        self._store(key, built, share)
+                    grouped.clear()
         for kind, keys in grouped.items():
             if not keys:
                 continue
