@@ -28,6 +28,42 @@ their zero distance.
 Use [normalized Stress](stress.md) when the size of the distance errors matters.
 Use [Spearman correlation](spearman-rho.md) for monotone association.
 
+## What does a perfect score allow?
+
+Take a triangle with vertices (0, 0), (3, 0), (3, 4) and project them
+to 0, 1, 3. In row-pair order (0, 1), (0, 2), (1, 2), the lengths
+change from (3, 5, 4) to (1, 3, 2). Each length decreases by two,
+so the centered vectors agree and `pearson_r` is 1. Preserving only
+the order is weaker. Changing (1, 3, 2) to (1, 101, 100) keeps all
+three ranks but gives a Pearson correlation of about 0.870.
+
+Pair selection can even change the sign. For (0, 1, 3) projected to
+(0, 3, 1), the three lengths change from (1, 3, 2) to (3, 1, 2),
+giving −1. Flattening both complete distance matrices, including their
+zero diagonals, gives +1/3. ZADU has excluded self-pairs since 0.5.0.
+
+## Numerical behavior in development
+
+`pr` has no score parameters and returns one global value. The NumPy
+runner and standalone function rescale each vector before accumulating
+centered products. Merging blocks accounts for differences between
+block means. Stress retains its own distance units.
+
+For Euclidean pairs used only by Pearson, extreme coordinates can be
+rescaled before distance computation. When the range of either distance
+vector is at most 0.1% of its maximum, an extra pass can recover
+differences lost to rounding. It uses exact differences of squared
+lengths from the supplied coordinates and higher precision square roots.
+This threshold selects a calculation method. Only genuinely constant
+lengths make the correlation undefined for otherwise valid inputs.
+
+The standalone function accepts a pair of finite, nonnegative, symmetric
+`n × n` distance matrices with zero diagonals, or precomputed pair
+statistics. Supplied distances take precedence over coordinates. If
+rounding has already made every off-diagonal entry identical, the
+function raises `ValueError`. Pass the coordinates alone to let ZADU
+check the original differences.
+
 ## Can every nearest neighbor change?
 
 Yes. Even a correlation arbitrarily close to 1 can coexist with zero
@@ -64,18 +100,24 @@ alongside the correlation.
 The [Lean proof](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/PR)
 derives the formula from the six coordinates and checks the unique
 nearest neighbor of every row. The three examples above also run through
-both released NumPy entry points.
+both development NumPy entry points.
 
 The reference computes centered products of explicit pair lists. It includes
 coincident rows, uniform scaling and layouts with reordered pairs.
+The 11 inputs include a five-dimensional example where one diagonal
+entry of the identity matrix increases by 2⁻⁵². Swapping the first two
+rows changes which four pairs are longer. Exactly one long pair is
+common to both vectors, giving −1/4. The fixture scales both spaces
+by 2⁵² to represent the coordinates as integers.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/pr.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/pearson_r.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/a6b1a31e4ebd7ea63e7cc8408844db1f22a0a671/src/zadu/measures/pearson_r.py)
 
 ## References
 
 - [Karl Pearson (1896). VII. Mathematical contributions to the theory of evolution.—III. Regression, heredity, and panmixia](https://doi.org/10.1098/rsta.1896.0007). Section 4(b), pp. 264–265, product moments.
 - [Xin Geng, De-Chuan Zhan, Zhi-Hua Zhou (2005). Supervised Nonlinear Dimensionality Reduction for Visualization and Classification](https://doi.org/10.1109/TSMCB.2005.850151). Section IV.A.1, equation (3), distance vectors.
+- [Cody N. Heiser, Ken S. Lau (2020). A Quantitative Framework for Evaluating Single-Cell Data Structure Preservation by Dimensionality Reduction Techniques](https://doi.org/10.1016/j.celrep.2020.107576). Figure 1B and Distance Metric Calculations, upper triangle of pair distances.

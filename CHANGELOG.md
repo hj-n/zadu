@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **Pearson correlation keeps its sign and pair convention.** The NumPy
+  implementations now rescale before computing centered products and
+  revisit coordinates when distances are nearly constant. At least
+  three samples and nonconstant distances in both spaces are required.
+  The score key remains `pearson_r`.
 - **KL divergence now supports `method="sne"` and `method="tsne"`.**
   Both fit the input perplexity and share probabilities at the same target.
   The t-SNE option `scale="optimal"` searches over positive scales and both

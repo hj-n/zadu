@@ -46,11 +46,12 @@ Open a measure name for its definition, parameters and sources. The
 | [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | Nonnegative, best 0 for density, SNE and t-SNE |
 | [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html), [Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | [0, 2) for TopoAE, [0, √(1 − 1/(nm))] for Chazal. Best is 0 |
 | [Topographic Product](topographic-product.md)<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
-| [Pearson Correlation](pearson-r.md)<br>[Pearson (1896)](https://doi.org/10.1098/rsta.1896.0007) | `pr` | `pearson_r` | [-1, 1]; 1 |
+| [Pearson Correlation](pearson-r.md)<br>[Pearson (1896)](https://doi.org/10.1098/rsta.1896.0007), [Heiser & Lau (2020)](https://doi.org/10.1016/j.celrep.2020.107576) | `pr` | `pearson_r` | [−1, 1], best 1 |
 | [Spearman Rank Correlation](spearman-rho.md)<br>[Spearman (1904)](https://doi.org/10.2307/1412159) | `srho` | `spearman_rho` | [-1, 1]; 1 |
 
 Pearson and Spearman use each unordered pair of distinct rows once. Equal
 distances remain in the vectors. Both vectors must have nonzero variance.
+Pearson requires at least three rows and has no score parameters.
 
 ## Gap-based regional measure
 

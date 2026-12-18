@@ -114,7 +114,10 @@ The [Pearson project](lean/PR/README.md) proves that all six nearest
 neighbors can change while pairwise distance correlation approaches 1.
 Run `python -m verification.lean_pr` to replay the [evidence](lean/PR/evidence.json)
 and `python -m pytest -q verification/test_pr.py` to check the formula,
-neighbor identities and separation boundary.
+neighbor identities and separation boundary. The 11 inputs include a
+negative correlation, a constant shift in lengths, a nonlinear change
+that preserves ranks and a nearly regular simplex. Both development
+paths are checked against rational bounds.
 
 ## Spearman rank correlation proof
 

@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM and KL rows cover
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL and Pearson rows cover
 the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
@@ -30,7 +30,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 28 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 40 | 2.84e-14 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 44 | 3.7e-17 | 1e-14 |
-| [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
+| [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 22 | 1.14e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 50 | 1.11e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 46 | 1.11e-16 | 1e-12 |
@@ -227,7 +227,9 @@ The [six-point example](../measures/pearson-r.md#can-every-nearest-neighbor-chan
 has no preserved nearest neighbors even as the correlation approaches 1.
 Lean proves this for all sufficiently large separations at any chosen
 positive tolerance. Run `python -m verification.lean_pr` to audit the proof,
-check the geometry of seven inputs and compare both released paths.
+check the geometry of 11 inputs and compare both development paths
+against rational bounds. These include the nearly constant case with
+correlation −1/4.
 
 ## Spearman Rank Correlation
 

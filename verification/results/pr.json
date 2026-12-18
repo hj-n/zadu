@@ -1,7 +1,7 @@
 {
   "metric_id": "pearson_r",
   "zadu": "0.5.4",
-  "revision": "0d5889f835592b773540c1f6f50a225344ebb10f",
+  "revision": "a6b1a31e4ebd7ea63e7cc8408844db1f22a0a671",
   "python": "3.12.13",
   "packages": {
     "numpy": "2.5.5",
@@ -33,19 +33,19 @@
       "case": "permuted_1",
       "path": "direct",
       "expected": {
-        "pearson_r": -0.2910640010514711
+        "pearson_r": -0.29106400105147107
       },
       "scores": {
-        "pearson_r": -0.291064001051471
+        "pearson_r": -0.29106400105147107
       },
       "local_keys": [],
-      "max_abs_error": 5.884629135431055e-17
+      "max_abs_error": 3.335140123052714e-18
     },
     {
       "case": "permuted_1",
       "path": "runner",
       "expected": {
-        "pearson_r": -0.2910640010514711
+        "pearson_r": -0.29106400105147107
       },
       "scores": {
         "pearson_r": -0.29106400105147107
@@ -81,7 +81,7 @@
       "case": "tied_3",
       "path": "direct",
       "expected": {
-        "pearson_r": 0.8948745680880855
+        "pearson_r": 0.8948745680880854
       },
       "scores": {
         "pearson_r": 0.8948745680880854
@@ -93,7 +93,7 @@
       "case": "tied_3",
       "path": "runner",
       "expected": {
-        "pearson_r": 0.8948745680880855
+        "pearson_r": 0.8948745680880854
       },
       "scores": {
         "pearson_r": 0.8948745680880854
@@ -108,10 +108,10 @@
         "pearson_r": 0.5002141531591977
       },
       "scores": {
-        "pearson_r": 0.5002141531591978
+        "pearson_r": 0.5002141531591977
       },
       "local_keys": [],
-      "max_abs_error": 7.79099442151775e-17
+      "max_abs_error": 3.311235824733816e-17
     },
     {
       "case": "cloud_4",
@@ -120,34 +120,34 @@
         "pearson_r": 0.5002141531591977
       },
       "scores": {
-        "pearson_r": 0.5002141531591976
+        "pearson_r": 0.5002141531591977
       },
       "local_keys": [],
-      "max_abs_error": 1.4413466070985383e-16
+      "max_abs_error": 3.311235824733816e-17
     },
     {
       "case": "pr_gap_10",
       "path": "direct",
       "expected": {
-        "pearson_r": 0.8780487804878048
+        "pearson_r": 0.8780487804878049
       },
       "scores": {
-        "pearson_r": 0.8780487804878048
+        "pearson_r": 0.878048780487805
       },
       "local_keys": [],
-      "max_abs_error": 1.0831444142684455e-16
+      "max_abs_error": 1.1373016349818677e-16
     },
     {
       "case": "pr_gap_10",
       "path": "runner",
       "expected": {
-        "pearson_r": 0.8780487804878048
+        "pearson_r": 0.8780487804878049
       },
       "scores": {
-        "pearson_r": 0.8780487804878051
+        "pearson_r": 0.878048780487805
       },
       "local_keys": [],
-      "max_abs_error": 2.247524659607024e-16
+      "max_abs_error": 1.1373016349818677e-16
     },
     {
       "case": "pr_gap_100",
@@ -156,10 +156,10 @@
         "pearson_r": 0.9990753155485691
       },
       "scores": {
-        "pearson_r": 0.999075315548569
+        "pearson_r": 0.9990753155485691
       },
       "local_keys": [],
-      "max_abs_error": 6.344424885277607e-17
+      "max_abs_error": 4.7578053609739594e-17
     },
     {
       "case": "pr_gap_100",
@@ -168,10 +168,10 @@
         "pearson_r": 0.9990753155485691
       },
       "scores": {
-        "pearson_r": 0.999075315548569
+        "pearson_r": 0.9990753155485691
       },
       "local_keys": [],
-      "max_abs_error": 6.344424885277607e-17
+      "max_abs_error": 4.7578053609739594e-17
     },
     {
       "case": "pr_gap_1000",
@@ -180,10 +180,10 @@
         "pearson_r": 0.9999910755282506
       },
       "scores": {
-        "pearson_r": 0.9999910755282508
+        "pearson_r": 0.9999910755282506
       },
       "local_keys": [],
-      "max_abs_error": 2.0056521323546688e-16
+      "max_abs_error": 2.1479391689564444e-17
     },
     {
       "case": "pr_gap_1000",
@@ -192,11 +192,107 @@
         "pearson_r": 0.9999910755282506
       },
       "scores": {
-        "pearson_r": 0.9999910755282507
+        "pearson_r": 0.9999910755282506
       },
       "local_keys": [],
-      "max_abs_error": 8.954291077295122e-17
+      "max_abs_error": 2.1479391689564444e-17
+    },
+    {
+      "case": "pr_negative",
+      "path": "direct",
+      "expected": {
+        "pearson_r": -1.0
+      },
+      "scores": {
+        "pearson_r": -1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pr_negative",
+      "path": "runner",
+      "expected": {
+        "pearson_r": -1.0
+      },
+      "scores": {
+        "pearson_r": -1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pr_affine",
+      "path": "direct",
+      "expected": {
+        "pearson_r": 1.0
+      },
+      "scores": {
+        "pearson_r": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pr_affine",
+      "path": "runner",
+      "expected": {
+        "pearson_r": 1.0
+      },
+      "scores": {
+        "pearson_r": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "pr_monotone",
+      "path": "direct",
+      "expected": {
+        "pearson_r": 0.8703443241044072
+      },
+      "scores": {
+        "pearson_r": 0.8703443241044072
+      },
+      "local_keys": [],
+      "max_abs_error": 4.719792956428018e-17
+    },
+    {
+      "case": "pr_monotone",
+      "path": "runner",
+      "expected": {
+        "pearson_r": 0.8703443241044072
+      },
+      "scores": {
+        "pearson_r": 0.8703443241044072
+      },
+      "local_keys": [],
+      "max_abs_error": 4.719792956428018e-17
+    },
+    {
+      "case": "pr_narrow",
+      "path": "direct",
+      "expected": {
+        "pearson_r": -0.25
+      },
+      "scores": {
+        "pearson_r": -0.25
+      },
+      "local_keys": [],
+      "max_abs_error": 7.677859965953524e-74
+    },
+    {
+      "case": "pr_narrow",
+      "path": "runner",
+      "expected": {
+        "pearson_r": -0.25
+      },
+      "scores": {
+        "pearson_r": -0.25
+      },
+      "local_keys": [],
+      "max_abs_error": 7.677859965953524e-74
     }
   ],
-  "max_abs_error": 2.247524659607024e-16
+  "max_abs_error": 1.1373016349818677e-16
 }

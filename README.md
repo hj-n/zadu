@@ -116,6 +116,11 @@ shares. The development version also offers `method="sne"` for the sum of
 conditional KL scores and `method="tsne"` for symmetric pair probabilities.
 Use `scale="optimal"` with t-SNE to compare projections across scales.
 
+[Pearson correlation](docs/measures/pearson-r.md) measures the linear
+association between corresponding pair distances. The development version
+rechecks nearly constant distances from the coordinates. Even a score
+close to 1 can accompany a change in every nearest neighbor.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

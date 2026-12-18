@@ -65,7 +65,8 @@ The [Python checker](../../lean_pr.py) reconstructs the geometry and
 uses integer square roots with outward rounding to bound the actual
 lengths, centered products and correlation. For L = 10, 100 and 1000
 the intervals collapse to the exact rational values from the formula.
-The [recorded evidence](evidence.json) covers seven inputs. The
+The [recorded evidence](evidence.json) covers 11 inputs. A grid spacing
+of 10⁻⁹⁰ resolves the nearly equal lengths in the scaled simplex. The
 [API comparisons](../../results/pr.json) exercise both NumPy entry
 points. The theorem concerns exact arithmetic, while these comparisons
 measure floating-point error on the selected inputs.
