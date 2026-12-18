@@ -50,7 +50,7 @@ def test_knn_with_ranking():
 
 def test_snn():
     X = np.array([[-1, -1], [-2, -1], [-3, -2], [1, 1], [2, 1], [3, 2]])
-    snn_graph = snn(X, k=2).toarray()
+    snn_graph = snn(X, k=2, weighting="rank").toarray()
     snn_gt = np.array(
         [
             [0.0, 1.0, 4.0, 0.0, 0.0, 0.0],

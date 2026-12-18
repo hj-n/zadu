@@ -1,0 +1,322 @@
+{
+  "metric_id": "spearman_rho",
+  "zadu": "0.5.4",
+  "revision": "66dbdbceca0bdb1ad13b087966a2e4a4d021dc3b",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Lean and Python compare integer products of twice-centered average ranks and all nearest row IDs. The tolerance comparison uses exact signed squares.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "scores": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "local_keys": [],
+      "max_abs_error": 8.271913924601681e-19
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "scores": {
+        "spearman_rho": -0.25849213105659874
+      },
+      "local_keys": [],
+      "max_abs_error": 8.271913924601681e-19
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.8972354465472707
+      },
+      "scores": {
+        "spearman_rho": 0.8972354465472708
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0856481911978606e-18
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.8972354465472707
+      },
+      "scores": {
+        "spearman_rho": 0.8972354465472708
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0856481911978606e-18
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "scores": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0872888902114654e-17
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "scores": {
+        "spearman_rho": 0.5704056520984375
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0872888902114654e-17
+    },
+    {
+      "case": "srho_triples_2",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "scores": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "local_keys": [],
+      "max_abs_error": 4.1959604366484215e-17
+    },
+    {
+      "case": "srho_triples_2",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "scores": {
+        "spearman_rho": 0.7251356238698011
+      },
+      "local_keys": [],
+      "max_abs_error": 4.1959604366484215e-17
+    },
+    {
+      "case": "srho_triples_5",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "scores": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1314374773250004e-17
+    },
+    {
+      "case": "srho_triples_5",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "scores": {
+        "spearman_rho": 0.9490445859872612
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1314374773250004e-17
+    },
+    {
+      "case": "srho_triples_10",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "scores": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "local_keys": [],
+      "max_abs_error": 6.156285051018651e-18
+    },
+    {
+      "case": "srho_triples_10",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "scores": {
+        "spearman_rho": 0.9864158734385459
+      },
+      "local_keys": [],
+      "max_abs_error": 6.156285051018651e-18
+    },
+    {
+      "case": "srho_triples_20",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 0.996492651890343
+      },
+      "scores": {
+        "spearman_rho": 0.996492651890343
+      },
+      "local_keys": [],
+      "max_abs_error": 1.7712494453002267e-17
+    },
+    {
+      "case": "srho_triples_20",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 0.996492651890343
+      },
+      "scores": {
+        "spearman_rho": 0.996492651890343
+      },
+      "local_keys": [],
+      "max_abs_error": 1.7712494453002267e-17
+    },
+    {
+      "case": "srho_tie",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": -0.5
+      },
+      "scores": {
+        "spearman_rho": -0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_tie",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": -0.5
+      },
+      "scores": {
+        "spearman_rho": -0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_reordered",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": -0.5
+      },
+      "scores": {
+        "spearman_rho": -0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_reordered",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": -0.5
+      },
+      "scores": {
+        "spearman_rho": -0.5
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_reverse",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": -1.0
+      },
+      "scores": {
+        "spearman_rho": -1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_reverse",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": -1.0
+      },
+      "scores": {
+        "spearman_rho": -1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_monotone",
+      "path": "direct",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "srho_monotone",
+      "path": "runner",
+      "expected": {
+        "spearman_rho": 1.0
+      },
+      "scores": {
+        "spearman_rho": 1.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 5.0872888902114654e-17
+}

@@ -1,0 +1,604 @@
+{
+  "metric_id": "gap_index",
+  "zadu": "0.5.4",
+  "revision": "77d933964195fc93abc03bd0c05cb8b8dcb7bebf",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1\u2013P2)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Use one absolute tolerance for the scalar, both area shares and the signed deformation. Match triangle row IDs exactly.",
+    "reference": "Enumerate empty circumcircles with integer determinants and compute original areas from coordinate minors. For cocircular vertices check the fan by testing its outer edges.",
+    "out_of_scope": [
+      "optional accelerators",
+      "large datasets",
+      "arbitrary distance functions"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "tilted_1",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.144599562308801
+      },
+      "scores": {
+        "gap_index": 0.1445995623088009
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "regions": {
+        "share_error": 1.1102230246251565e-16,
+        "formula_error": 0.0,
+        "deformation_error": 1.5265566588595902e-16,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "tilted_1",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.144599562308801
+      },
+      "scores": {
+        "gap_index": 0.1445995623088009
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16
+    },
+    {
+      "case": "affine_2",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "affine_2",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "thin_share_3",
+      "path": "direct",
+      "expected": {
+        "gap_index": 3.7499981250004687e-07
+      },
+      "scores": {
+        "gap_index": 3.749998124184284e-07
+      },
+      "local_keys": [],
+      "max_abs_error": 8.161845957823893e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 8.161845367108908e-17,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "thin_share_3",
+      "path": "runner",
+      "expected": {
+        "gap_index": 3.7499981250004687e-07
+      },
+      "scores": {
+        "gap_index": 3.749998124184284e-07
+      },
+      "local_keys": [],
+      "max_abs_error": 8.161845957823893e-17
+    },
+    {
+      "case": "thin_share_4",
+      "path": "direct",
+      "expected": {
+        "gap_index": 4.999997500000625e-07
+      },
+      "scores": {
+        "gap_index": 4.99999749918444e-07
+      },
+      "local_keys": [],
+      "max_abs_error": 8.161851448684809e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 8.161845367108908e-17,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "thin_share_4",
+      "path": "runner",
+      "expected": {
+        "gap_index": 4.999997500000625e-07
+      },
+      "scores": {
+        "gap_index": 4.99999749918444e-07
+      },
+      "local_keys": [],
+      "max_abs_error": 8.161851448684809e-17
+    },
+    {
+      "case": "gi_flip_3_ac",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_3_ac",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_flip_3_bd",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.8888890123455419
+      },
+      "scores": {
+        "gap_index": 0.8888890123455419
+      },
+      "local_keys": [],
+      "max_abs_error": 1.2980836538879468e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_3_bd",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.8888890123455419
+      },
+      "scores": {
+        "gap_index": 0.8888890123455419
+      },
+      "local_keys": [],
+      "max_abs_error": 1.2980836538879468e-17
+    },
+    {
+      "case": "gi_flip_10_ac",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_10_ac",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_flip_10_bd",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.9900000009999999
+      },
+      "scores": {
+        "gap_index": 0.9900000009999999
+      },
+      "local_keys": [],
+      "max_abs_error": 4.8186028122941184e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_10_bd",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.9900000009999999
+      },
+      "scores": {
+        "gap_index": 0.9900000009999999
+      },
+      "local_keys": [],
+      "max_abs_error": 4.8186028122941184e-17
+    },
+    {
+      "case": "gi_flip_31_ac",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_31_ac",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_flip_31_bd",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.9989594172845013
+      },
+      "scores": {
+        "gap_index": 0.9989594172845013
+      },
+      "local_keys": [],
+      "max_abs_error": 5.3442665391518896e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_31_bd",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.9989594172845013
+      },
+      "scores": {
+        "gap_index": 0.9989594172845013
+      },
+      "local_keys": [],
+      "max_abs_error": 5.3442665391518896e-17
+    },
+    {
+      "case": "gi_bound_2",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.6666666666666666
+      },
+      "scores": {
+        "gap_index": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_bound_2",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.6666666666666666
+      },
+      "scores": {
+        "gap_index": 0.6666666666666666
+      },
+      "local_keys": [],
+      "max_abs_error": 3.700743415417188e-17
+    },
+    {
+      "case": "gi_bound_4",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.8571428571428571
+      },
+      "scores": {
+        "gap_index": 0.8571428571428571
+      },
+      "local_keys": [],
+      "max_abs_error": 4.7580986769649563e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_bound_4",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.8571428571428571
+      },
+      "scores": {
+        "gap_index": 0.8571428571428571
+      },
+      "local_keys": [],
+      "max_abs_error": 4.7580986769649563e-17
+    },
+    {
+      "case": "gi_bound_10",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.9473684210526315
+      },
+      "scores": {
+        "gap_index": 0.9473684210526316
+      },
+      "local_keys": [],
+      "max_abs_error": 5.843279076974508e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_bound_10",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.9473684210526315
+      },
+      "scores": {
+        "gap_index": 0.9473684210526316
+      },
+      "local_keys": [],
+      "max_abs_error": 5.843279076974508e-17
+    },
+    {
+      "case": "gi_bound_100",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.9949748743718593
+      },
+      "scores": {
+        "gap_index": 0.9949748743718593
+      },
+      "local_keys": [],
+      "max_abs_error": 2.175813967858347e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_bound_100",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.9949748743718593
+      },
+      "scores": {
+        "gap_index": 0.9949748743718593
+      },
+      "local_keys": [],
+      "max_abs_error": 2.175813967858347e-17
+    },
+    {
+      "case": "gi_flip_10000_ac",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_10000_ac",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_flip_10000_bd",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.99999999
+      },
+      "scores": {
+        "gap_index": 0.99999999
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0248592753294156e-17,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_flip_10000_bd",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.99999999
+      },
+      "scores": {
+        "gap_index": 0.99999999
+      },
+      "local_keys": [],
+      "max_abs_error": 5.0248592753294156e-17
+    },
+    {
+      "case": "gi_square",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_square",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.0
+      },
+      "scores": {
+        "gap_index": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_near",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.8473609129814551
+      },
+      "scores": {
+        "gap_index": 0.8473609129814551
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_near",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.8473609129814551
+      },
+      "scores": {
+        "gap_index": 0.8473609129814551
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "gi_zero_face",
+      "path": "direct",
+      "expected": {
+        "gap_index": 0.4
+      },
+      "scores": {
+        "gap_index": 0.4
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0,
+      "regions": {
+        "share_error": 0.0,
+        "formula_error": 0.0,
+        "deformation_error": 0.0,
+        "deformation_atol": 1e-12
+      }
+    },
+    {
+      "case": "gi_zero_face",
+      "path": "runner",
+      "expected": {
+        "gap_index": 0.4
+      },
+      "scores": {
+        "gap_index": 0.4
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 1.1102230246251565e-16
+}

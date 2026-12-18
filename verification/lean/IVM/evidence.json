@@ -1,0 +1,698 @@
+{
+  "metric_id": "internal_validation_measure",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "68a35175922967ee5f52a490e371f5baccb2a0ad1e064ee92c11327223458527",
+  "theorems": {
+    "P1": [
+      "IVM.Data.mp",
+      "IVM.Data.other",
+      "IVM.Data.avg_nn",
+      "IVM.Data.a_nn",
+      "IVM.Data.rival",
+      "IVM.Data.b_le",
+      "IVM.Data.b_nn",
+      "IVM.Data.cost_bounds",
+      "IVM.Data.mass_nn",
+      "IVM.Data.single_mass",
+      "IVM.Data.low_cost",
+      "IVM.Data.total_eq",
+      "IVM.Data.radius_nn",
+      "IVM.Data.sum_a",
+      "IVM.Data.avg_sum",
+      "IVM.Data.within_sum",
+      "IVM.Data.a_le",
+      "IVM.Data.radius_le",
+      "IVM.Data.avg_triangle",
+      "IVM.Data.zero_radius",
+      "IVM.Data.mass_le_total",
+      "IVM.Data.two_le_total",
+      "IVM.Data.positive_radius",
+      "IVM.Data.support",
+      "IVM.Data.class_support",
+      "IVM.Data.ordinary",
+      "IVM.Data.one_single",
+      "IVM.Data.basic_lower",
+      "IVM.Data.forced_le",
+      "IVM.Data.single_bounds",
+      "IVM.Data.score_eq",
+      "IVM.Data.bounds",
+      "IVM.size_one",
+      "IVM.size_ge",
+      "IVM.initial",
+      "IVM.size_sum",
+      "IVM.constant_avg",
+      "IVM.separate_mass",
+      "IVM.upper_attained",
+      "IVM.mixed_mass",
+      "IVM.lower_attained",
+      "IVM.sharp"
+    ]
+  },
+  "dependencies": {
+    "IVM.Data.mp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.other": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.avg_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.a_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.rival": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.b_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.b_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.cost_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.mass_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.single_mass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.low_cost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.total_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.radius_nn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.sum_a": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.avg_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.within_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.a_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.radius_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.avg_triangle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.zero_radius": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.mass_le_total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.two_le_total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.positive_radius": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.support": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.class_support": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.ordinary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.one_single": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.basic_lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.forced_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.single_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.score_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.Data.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.size_one": [],
+    "IVM.size_ge": [
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.initial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.size_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.constant_avg": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.separate_mass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.upper_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.mixed_mass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.lower_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "IVM.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "coordinates": [
+        0,
+        1,
+        0
+      ],
+      "id": "ivm_lower_3_2",
+      "labels": [
+        0,
+        1,
+        1
+      ],
+      "score": "-1/3",
+      "scores": [
+        "0",
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        1
+      ],
+      "id": "ivm_upper_3_2",
+      "labels": [
+        0,
+        1,
+        1
+      ],
+      "score": "2/3",
+      "scores": [
+        "0",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "id": "ivm_lower_10_2",
+      "labels": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "score": "-4/5",
+      "scores": [
+        "0",
+        "0",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "id": "ivm_upper_10_2",
+      "labels": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "score": "1",
+      "scores": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "id": "ivm_lower_10_3",
+      "labels": [
+        0,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "score": "-4/5",
+      "scores": [
+        "0",
+        "0",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "id": "ivm_upper_10_3",
+      "labels": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "score": "1",
+      "scores": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "id": "ivm_lower_10_6",
+      "labels": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+      ],
+      "score": "-4/5",
+      "scores": [
+        "0",
+        "0",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+      ],
+      "id": "ivm_upper_10_6",
+      "labels": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+      ],
+      "score": "4/5",
+      "scores": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        2,
+        3,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "id": "ivm_lower_10_7",
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6
+      ],
+      "score": "-3/5",
+      "scores": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6
+      ],
+      "id": "ivm_upper_10_7",
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6
+      ],
+      "score": "3/5",
+      "scores": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        1,
+        0
+      ],
+      "id": "ivm_lower_10_9",
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ],
+      "score": "-1/5",
+      "scores": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "-1"
+      ]
+    },
+    {
+      "coordinates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ],
+      "id": "ivm_upper_10_9",
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ],
+      "score": "1/5",
+      "scores": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1"
+      ]
+    }
+  ]
+}

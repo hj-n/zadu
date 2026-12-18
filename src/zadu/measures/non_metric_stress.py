@@ -1,11 +1,15 @@
+"""Non-Metric Stress (Kruskal, 1964, Stress-1 and section 8 on ties)."""
+
+import math
+
 import numpy as np
 import numpy.typing as npt
-from sklearn.isotonic import IsotonicRegression
 
 from zadu.engine.resources import OrderedPairStatistics
+from zadu.kernels import isotonic, pair_ranks, stress
+from zadu.kernels.dtm import pair, validate_distances
 
-from .utils import pairwise_dist as pdist
-from .utils.validation import require_nonzero_distances, validate_pair
+from .utils.validation import validate_nm_ties, validate_pair
 
 
 def measure(
@@ -13,61 +17,51 @@ def measure(
     emb: npt.NDArray,
     distance_matrices: tuple | None = None,
     ordered_pair_statistics: OrderedPairStatistics | None = None,
+    *,
+    ties: str = "secondary",
 ) -> dict:
-    """
-    Compute the non-metric stress of the embedding, described in:
-    Kruskal, J. B. (1964). Multidimensional scaling by optimizing goodness of fit to a nonmetric hypothesis. Psychometrika, 29(1), 1-27.
+    """Return the relative residual from a nondecreasing fit of projected lengths.
 
-    Or for a more modern description:
-    Smelser, K., Miller, J., & Kobourov, S. (2024). " Normalized Stress" is Not Normalized: How to Interpret Stress Correctly. arXiv preprint arXiv:2408.07724.
-
-    INPUT:
-        ndarray: orig: orignal data
-        ndarray: emb: embedded data
-        tuple: distance_matrices: precomputed distance matrices of the original and embedded data (Optional)
-    OUTPUT:
-        dict: non_metric_stress
+    Secondary ties share a fitted length for all equal original distances.
+    Primary ties impose order only between strictly different input distances.
+    Each pair of distinct rows contributes once, including coincident points.
     """
+    validate_nm_ties(ties)
     orig, emb = validate_pair(orig, emb)
+    n = len(orig)
     if ordered_pair_statistics is not None:
-        value = ordered_pair_statistics.non_metric_stress
+        if distance_matrices is not None:
+            raise ValueError("Supply only one Non-Metric Stress cache")
+        stats = ordered_pair_statistics
+        if (
+            not isinstance(stats, OrderedPairStatistics)
+            or stats.pair_count != n * (n - 1) // 2
+        ):
+            raise ValueError(
+                "Non-Metric Stress statistics must cover all unordered pairs"
+            )
+        value = stats.non_metric_stress if ties == "secondary" else stats.primary_stress
         if value is None:
             raise RuntimeError(
-                "Ordered pair statistics do not contain non-metric stress"
+                f"Ordered pair statistics do not contain {ties} Non-Metric Stress"
             )
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError("Invalid Non-Metric Stress score")
         return {"non_metric_stress": float(value)}
+
     if distance_matrices is None:
-        orig_distance_matrix = pdist.pairwise_distance_matrix(orig)
-        emb_distance_matrix = pdist.pairwise_distance_matrix(emb)
 
+        def lengths(data):
+            points = stress.scale_points(data, stress.point_exponent(data))
+            return stress.repair_short_lengths(pair_ranks.condensed(points), points)
+
+        u, v = lengths(orig), lengths(emb)
     else:
-        orig_distance_matrix, emb_distance_matrix = distance_matrices
-
-    require_nonzero_distances(orig_distance_matrix, "Non-metric stress")
-    require_nonzero_distances(emb_distance_matrix, "Non-metric stress")
-
-    # Extract upper triangular of both matrices into 1d arrays
-    # Diagonal is always zero, we can offset by one
-    N = orig_distance_matrix.shape[0]
-    orig_upper_tri = orig_distance_matrix[np.triu_indices(N, k=1)]
-    emb_upper_tri = emb_distance_matrix[np.triu_indices(N, k=1)]
-
-    # Find the indices of orignal distance matrix that, when reordered, would sort it
-    sorted_indices = np.argsort(orig_upper_tri)
-
-    # Apply order to both arrays
-    orig_upper_tri = orig_upper_tri[sorted_indices]
-    emb_upper_tri = emb_upper_tri[sorted_indices]
-
-    # Create the curve which minimizes horizontal distance in the Shepard diagram
-    d_hat = (
-        IsotonicRegression().fit(orig_upper_tri, emb_upper_tri).predict(orig_upper_tri)
-    )
-
-    # Finally, compute the stress of the horizontal distance between the fitted line and embedded distances
-    raw_stress = np.sum(np.square(emb_upper_tri - d_hat))
-    normalization_factor = np.sum(np.square(emb_upper_tri))
-
-    non_metric_stress = np.sqrt(raw_stress / normalization_factor)
-
-    return {"non_metric_stress": float(non_metric_stress)}
+        upper = np.triu_indices(n, k=1)
+        u, v = (
+            validate_distances(d, n)[upper]
+            for d in pair(distance_matrices, "distance_matrices")
+        )
+    order, ordered, _ = pair_ranks.order(u)
+    scores, _ = isotonic.scores(ordered, pair_ranks.gather(v, order), (ties,))
+    return {"non_metric_stress": scores[ties]}

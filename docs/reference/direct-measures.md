@@ -32,28 +32,28 @@ blocks. See [Memory and execution](../guides/execution.md).
 
 | Alias | Module |
 | --- | --- |
-| `tnc` | `trustworthiness_continuity` |
-| `mrre` | `mean_relative_rank_error` |
-| `lcmc` | `local_continuity_meta_criteria` |
-| `nh` | `neighborhood_hit` |
-| `ca_tnc` | `class_aware_trustworthiness_continuity` |
-| `l_tnc` | `label_trustworthiness_and_continuity` |
-| `nd` | `neighbor_dissimilarity` |
-| `dtm` | `distance_to_measure` |
-| `kl_div` | `kl_divergence` |
-| `dsc` | `distance_consistency` |
-| `pr` | `pearson_r` |
-| `srho` | `spearman_rho` |
-| `ivm` | `internal_validation_measure` |
-| `c_evm` | `clustering_and_external_validation_measure` |
-| `snc` | `steadiness_cohesiveness` |
-| `topo` | `topographic_product` |
-| `proc` | `procrustes` |
-| `stress` | `stress` |
-| `sn_stress` | `scale_normalized_stress` |
-| `nm_stress` | `non_metric_stress` |
-| `cadi` | `class_angular_distortion_index` |
-| `gi` | `gap_index` |
+| [`tnc`](../measures/trustworthiness-continuity.md) | `trustworthiness_continuity` |
+| [`mrre`](../measures/mean-relative-rank-error.md) | `mean_relative_rank_error` |
+| [`lcmc`](../measures/local-continuity-meta-criteria.md) | `local_continuity_meta_criteria` |
+| [`nh`](../measures/neighborhood-hit.md) | `neighborhood_hit` |
+| [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | `class_aware_trustworthiness_continuity` |
+| [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | `label_trustworthiness_and_continuity` |
+| [`nd`](../measures/neighbor-dissimilarity.md) | `neighbor_dissimilarity` |
+| [`dtm`](../measures/distance-to-measure.md) | `distance_to_measure` |
+| [`kl_div`](../measures/kl-divergence.md) | `kl_divergence` |
+| [`dsc`](../measures/distance-consistency.md) | `distance_consistency` |
+| [`pr`](../measures/pearson-r.md) | `pearson_r` |
+| [`srho`](../measures/spearman-rho.md) | `spearman_rho` |
+| [`ivm`](../measures/internal-validation-measure.md) | `internal_validation_measure` |
+| [`c_evm`](../measures/clustering-and-external-validation-measure.md) | `clustering_and_external_validation_measure` |
+| [`snc`](../measures/steadiness-cohesiveness.md) | `steadiness_cohesiveness` |
+| [`topo`](../measures/topographic-product.md) | `topographic_product` |
+| [`proc`](../measures/procrustes.md) | `procrustes` |
+| [`stress`](../measures/stress.md) | `stress` |
+| [`sn_stress`](../measures/scale-normalized-stress.md) | `scale_normalized_stress` |
+| [`nm_stress`](../measures/non-metric-stress.md) | `non_metric_stress` |
+| [`cadi`](../measures/class-angular-distortion-index.md) | `class_angular_distortion_index` |
+| [`gi`](../measures/gap-index.md) | `gap_index` |
 
 Import modules explicitly in reusable code instead of using a wildcard import.
 Parameters and return keys are collected in the

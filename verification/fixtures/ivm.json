@@ -1,0 +1,659 @@
+[
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "cloud_1",
+    "expected": {
+      "silhouette": -0.26735633989985474
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "two_pairs_2",
+    "expected": {
+      "silhouette": 0.2345263532763533
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "cloud_3",
+    "expected": {
+      "davies_bouldin": 3.4413588082616906
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "two_pairs_4",
+    "expected": {
+      "davies_bouldin": 0.7843137254901962
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "cloud_5",
+    "expected": {
+      "calinski_harabasz": 0.40963855421686746
+    }
+  },
+  {
+    "dataset": "two_pairs",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "two_pairs_6",
+    "expected": {
+      "calinski_harabasz": 4.982758620689655
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 1,
+      "q": 2
+    },
+    "id": "cloud_7",
+    "expected": {
+      "davies_bouldin": 2.7676966146168858
+    }
+  },
+  {
+    "dataset": "ivm_lower_3_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_3_2",
+    "expected": {
+      "silhouette": -0.3333333333333333
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_3_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_3_2",
+    "expected": {
+      "silhouette": 0.6666666666666666
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_2",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_2",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_2",
+    "expected": {
+      "silhouette": 1.0
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_3",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_3",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_3",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_3",
+    "expected": {
+      "silhouette": 1.0
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_6",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_6",
+    "expected": {
+      "silhouette": -0.8
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_6",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_6",
+    "expected": {
+      "silhouette": 0.8
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_7",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_7",
+    "expected": {
+      "silhouette": -0.6
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_7",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_7",
+    "expected": {
+      "silhouette": 0.6
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_lower_10_9",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_lower_10_9",
+    "expected": {
+      "silhouette": -0.2
+    },
+    "endpoint": "lower"
+  },
+  {
+    "dataset": "ivm_upper_10_9",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_upper_10_9",
+    "expected": {
+      "silhouette": 0.2
+    },
+    "endpoint": "upper"
+  },
+  {
+    "dataset": "ivm_translation",
+    "params": {
+      "measure": "silhouette"
+    },
+    "id": "ivm_translation",
+    "expected": {
+      "silhouette": -0.3333333333333333
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          10000000000
+        ],
+        [
+          10000000008
+        ],
+        [
+          10000000002
+        ]
+      ],
+      "labels": [
+        -1,
+        -1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_ch_table_ii",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "ivm_ch_table_ii",
+    "expected": {
+      "calinski_harabasz": 3.7058823529411766
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_ch_translation",
+    "params": {
+      "measure": "calinski_harabasz"
+    },
+    "id": "ivm_ch_translation",
+    "expected": {
+      "calinski_harabasz": 2
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          4503599627370496
+        ],
+        [
+          4503599627370497
+        ],
+        [
+          4503599627370497
+        ],
+        [
+          4503599627370498
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_db_close",
+    "params": {
+      "measure": "davies_bouldin"
+    },
+    "id": "ivm_db_close",
+    "expected": {
+      "davies_bouldin": 9007199254740992
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          -1
+        ],
+        [
+          1
+        ],
+        [
+          -0.9999999999999998
+        ],
+        [
+          1.0000000000000002
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_radius_1",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 2,
+      "q": 1
+    },
+    "id": "ivm_radius_1",
+    "expected": {
+      "davies_bouldin": 0.2222222222222222
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "ivm_radius_2",
+    "params": {
+      "measure": "davies_bouldin",
+      "p": 2,
+      "q": 2
+    },
+    "id": "ivm_radius_2",
+    "expected": {
+      "davies_bouldin": 0.2721655269759087
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  }
+]

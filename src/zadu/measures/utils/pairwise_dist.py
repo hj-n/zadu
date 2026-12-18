@@ -40,6 +40,19 @@ def pairwise_distance_matrix(
     return distance_matrix
 
 
+def gaussian_kernel(relative, sigma, out):
+    """Evaluate the kernel in place, keeping subnormal bandwidths usable."""
+    with np.errstate(over="ignore", under="ignore"):
+        if sigma < 1e-280:
+            np.divide(relative, np.sqrt(sigma), out=out)
+            np.square(out, out=out)
+            np.negative(out, out=out)
+        else:
+            np.square(relative, out=out)
+            out /= -sigma
+        np.exp(out, out=out)
+
+
 def distance_matrix_to_density(
     distance_matrix: npt.NDArray, sigma: float
 ) -> npt.NDArray:
@@ -66,9 +79,7 @@ def distance_matrix_to_density(
 
     kernel = np.array(matrix, dtype=float, copy=True)
     kernel /= maximum
-    np.square(kernel, out=kernel)
-    kernel /= -sigma
-    np.exp(kernel, out=kernel)
+    gaussian_kernel(kernel, sigma, kernel)
     density = np.sum(kernel, axis=-1)
     density = density / np.sum(density)
     return density

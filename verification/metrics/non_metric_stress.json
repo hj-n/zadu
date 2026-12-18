@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "metric_id": "non_metric_stress",
+  "documentation": "docs/measures/non-metric-stress.md",
+  "sources": [
+    {
+      "work": "J. B. Kruskal (1964). Multidimensional Scaling by Optimizing Goodness of Fit to a Nonmetric Hypothesis",
+      "url": "https://doi.org/10.1007/BF02289565",
+      "location": "Pages 8–9 and p. 22, disparities and ties"
+    },
+    {
+      "work": "J. B. Kruskal (1964). Nonmetric Multidimensional Scaling: A Numerical Method",
+      "url": "https://doi.org/10.1007/BF02289694",
+      "location": "Section 8, pp. 126–128, treatment of ties"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Measure whether larger original dissimilarities tend to correspond to larger projected distances. A monotone transformation can absorb nonlinear changes in spacing.",
+    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nMinimize the sum of squared residuals between v and fitted lengths h. When uᵢ < uⱼ, require hᵢ ≤ hⱼ. For secondary ties (default), also require hᵢ = hⱼ when uᵢ = uⱼ. Primary ties omit this equality. Each pair has unit weight.\n\nReturn ‖v − h‖₂ / ‖v‖₂. Both spaces must contain a positive distance. Compare computed distances by exact equality.",
+    "interpretation": "non_metric_stress has minimum 0 and maximum √(1 − 2/n) for n observations with a common fit for tied distances. Lower is better. A zero score allows unequal distances to become equal. Use [Spearman correlation](spearman-rho.md) to compare the ranks directly."
+  },
+  "outputs": {
+    "global_keys": [
+      "non_metric_stress"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Secondary ties (default) share one fitted length. Primary ties allow different fitted lengths for equal input distances.",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    }
+  },
+  "fixtures": "fixtures/nm_stress.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference enumerates contiguous partitions of up to ten ordered units. Each distinct input distance defines a unit for secondary ties. Primary ties use each pair in ascending (u, v) order. The reference minimizes the residual over nondecreasing block means. Nine shared secondary cases also use exact rational squared scores.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Exhaustive fitting beyond ten ordered groups"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (joint P1)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Stress",
+    "evidence": "lean/Stress/evidence.json",
+    "declaration": "Stress.sharp",
+    "domain": "n ≥ 2 aligned rows in two finite pseudometric spaces with positive distance energy in each. Distinct rows may coincide.",
+    "scope": "Sharp upper bound sqrt(1 − 2/n) for a nondecreasing fit with common fitted values for tied input distances. Primary ties are outside the proof.",
+    "shared_inventory": "metrics/stress.json"
+  }
+}

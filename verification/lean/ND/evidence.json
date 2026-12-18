@@ -1,0 +1,311 @@
+{
+  "metric_id": "neighbor_dissimilarity",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "e7fbf0682796bd023a24d067ddb59d9ab6d5a06b51cb703ea459f95cd15204b0",
+  "theorems": {
+    "P1": [
+      "ND.bounds",
+      "ND.full",
+      "ND.one_upper",
+      "ND.one_attained",
+      "ND.one_maximum"
+    ],
+    "P2": [
+      "ND.replication",
+      "ND.unbounded"
+    ],
+    "P3": [
+      "ND.zero_iff",
+      "ND.zero_iff_counts",
+      "ND.no_ties",
+      "ND.counterexample"
+    ]
+  },
+  "dependencies": {
+    "ND.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.one_upper": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.one_attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.one_maximum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.replication": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.unbounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.zero_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.zero_iff_counts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ND.no_ties": [
+      "propext"
+    ],
+    "ND.counterexample": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "permuted_1",
+      "squared": "6",
+      "upper_squared": "12"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "preserved_2",
+      "squared": "0",
+      "upper_squared": "45"
+    },
+    {
+      "changed": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "tied_3",
+      "squared": "0",
+      "upper_squared": "45"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "cloud_4",
+      "squared": "5",
+      "upper_squared": "120"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "permuted_5",
+      "squared": "0",
+      "upper_squared": "0"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "cloud_6",
+      "squared": "9/2",
+      "upper_squared": "30"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "undirected",
+      "id": "pairs_undirected",
+      "squared": "0",
+      "upper_squared": "6"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": true,
+      "graph_mode": "directed",
+      "id": "pairs_directed",
+      "squared": "0",
+      "upper_squared": "6"
+    },
+    {
+      "changed": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "nd_max_5_undirected",
+      "squared": "12",
+      "upper_squared": "12"
+    },
+    {
+      "changed": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "nd_max_5_directed",
+      "squared": "12",
+      "upper_squared": "12"
+    },
+    {
+      "changed": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "nd_max_6_undirected",
+      "squared": "20",
+      "upper_squared": "20"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "nd_max_6_directed",
+      "squared": "20",
+      "upper_squared": "20"
+    },
+    {
+      "changed": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "nd_copies_1_undirected",
+      "squared": "4",
+      "upper_squared": "6"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "nd_copies_1_directed",
+      "squared": "2",
+      "upper_squared": "6"
+    },
+    {
+      "changed": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "equal_counts": false,
+      "graph_mode": "undirected",
+      "id": "nd_copies_2_undirected",
+      "squared": "8",
+      "upper_squared": "42"
+    },
+    {
+      "changed": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "equal_counts": false,
+      "graph_mode": "directed",
+      "id": "nd_copies_2_directed",
+      "squared": "4",
+      "upper_squared": "42"
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "permuted_1",
+    "expected": {
+      "distance_consistency": 0.6
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "reverse_classes_2",
+    "expected": {
+      "distance_consistency": 1.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "cloud_3",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "centroids_4",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "centroids",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "centroids_5",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_binary",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_binary_first_label",
+    "expected": {
+      "distance_consistency": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "dsc_binary",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_binary_strict",
+    "expected": {
+      "distance_consistency": 0.3333333333333333
+    }
+  },
+  {
+    "dataset": "dsc_unequal",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_unequal_first_label",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_unequal",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_unequal_strict",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_before",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_before_first_label",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_before",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_before_strict",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  },
+  {
+    "dataset": "dsc_after",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_after_first_label",
+    "expected": {
+      "distance_consistency": 0
+    }
+  },
+  {
+    "dataset": "dsc_after",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_after_strict",
+    "expected": {
+      "distance_consistency": 0
+    }
+  },
+  {
+    "dataset": "dsc_tie",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_tie_first_label",
+    "expected": {
+      "distance_consistency": 1
+    }
+  },
+  {
+    "dataset": "dsc_tie",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_tie_strict",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_renamed",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_renamed_first_label",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_renamed",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_renamed_strict",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_coincident",
+    "params": {
+      "tie_method": "first_label"
+    },
+    "id": "dsc_coincident_first_label",
+    "expected": {
+      "distance_consistency": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "dsc_coincident",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "dsc_coincident_strict",
+    "expected": {
+      "distance_consistency": 0
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "permuted_1_strict",
+    "expected": {
+      "distance_consistency": 0.6
+    }
+  },
+  {
+    "dataset": "reverse_classes",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "reverse_classes_2_strict",
+    "expected": {
+      "distance_consistency": 1.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "tie_method": "strict"
+    },
+    "id": "cloud_3_strict",
+    "expected": {
+      "distance_consistency": 0.5
+    }
+  }
+]

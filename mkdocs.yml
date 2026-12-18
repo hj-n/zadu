@@ -16,6 +16,7 @@ theme:
     logo: material/chart-scatter-plot
   features:
     - content.code.copy
+    - navigation.tabs
     - navigation.indexes
     - navigation.sections
     - navigation.top
@@ -24,15 +25,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: deep purple
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: deep purple
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -42,23 +43,56 @@ nav:
   - Getting started:
       - Installation: getting-started/installation.md
       - Quickstart: getting-started/quickstart.md
-  - User guides:
+      - Compare two embeddings: guides/comparing-embeddings.md
+      - Migrating from 0.5.4: guides/migration.md
+      - 0.6.0 release notes: releases/0.6.0.md
+  - Guides:
       - Choose measures: guides/choosing-measures.md
       - Evaluate projections: guides/evaluating-projections.md
       - Evaluate many projections: guides/many-projections.md
-      - Memory and execution: guides/execution.md
       - Pointwise scores: guides/local-scores.md
       - Visualization: guides/visualization.md
-      - Execution backends: backends.md
+      - Reproduce an evaluation: guides/reproducibility.md
   - Measures:
       - Measure reference: measures/index.md
-      - Gap Index: measures/gap-index.md
-  - API reference:
+      - Local measures:
+          - Trustworthiness and Continuity: measures/trustworthiness-continuity.md
+          - Mean Relative Rank Error: measures/mean-relative-rank-error.md
+          - Local Continuity Meta-Criteria: measures/local-continuity-meta-criteria.md
+          - Neighborhood Hit: measures/neighborhood-hit.md
+          - Neighbor Dissimilarity: measures/neighbor-dissimilarity.md
+          - Class-Aware Trustworthiness and Continuity: measures/class-aware-trustworthiness-continuity.md
+          - Procrustes: measures/procrustes.md
+      - Cluster-level measures:
+          - Steadiness and Cohesiveness: measures/steadiness-cohesiveness.md
+          - Distance Consistency: measures/distance-consistency.md
+          - Internal Validation Measure: measures/internal-validation-measure.md
+          - Clustering and External Validation: measures/clustering-and-external-validation-measure.md
+          - Label Trustworthiness and Continuity: measures/label-trustworthiness-and-continuity.md
+          - Class Angular Distortion Index: measures/class-angular-distortion-index.md
+      - Global measures:
+          - Normalized Stress: measures/stress.md
+          - Non-Metric Stress: measures/non-metric-stress.md
+          - Scale-Normalized Stress: measures/scale-normalized-stress.md
+          - Kullback–Leibler Divergence: measures/kl-divergence.md
+          - Distance-to-Measure: measures/distance-to-measure.md
+          - Topographic Product: measures/topographic-product.md
+          - Pearson Correlation: measures/pearson-r.md
+          - Spearman Rank Correlation: measures/spearman-rho.md
+      - Gap-based regional measure:
+          - Gap Index: measures/gap-index.md
+  - Verification:
+      - Verification status: correctness/index.md
+  - API:
       - ZADU: reference/zadu.md
       - Configuration and specifications: reference/configuration.md
       - Direct measure functions: reference/direct-measures.md
   - Performance:
       - Overview: performance/index.md
+      - Memory and execution: guides/execution.md
+      - Execution backends: backends.md
+      - CPU computation details: performance/cpu.md
+      - 0.6.0 candidate benchmarks: performance/0.6.0-benchmarks.md
       - 0.5.1 acceleration report: performance/0.5.1-acceleration-report.md
   - Development:
       - Contributing: development/contributing.md
@@ -66,7 +100,7 @@ nav:
       - Execution DAG: development/execution-dag.md
       - Backend extensions: development/backends.md
       - Coding assistants: guides/ai-assistants.md
-  - Changelog: changelog.md
+      - Changelog: changelog.md
 
 plugins:
   - search
@@ -113,3 +147,6 @@ copyright: Copyright &copy; ZADU contributors
 
 extra_css:
   - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/measures.js

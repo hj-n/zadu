@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "metric_id": "class_angular_distortion_index",
+  "documentation": "docs/measures/class-angular-distortion-index.md",
+  "sources": [
+    {
+      "work": "Kaviru Gunaratne, Stephen Kobourov, Jacob Miller (2026). Class Angular Distortion Index for Dimensionality Reduction",
+      "url": "https://doi.org/10.1111/cgf.70465",
+      "location": "Section 3, pp. 3–4, angular distortion and sampling"
+    }
+  ],
+  "interpretation": {
+    "purpose": "CADI asks how the apparent angular spread of one class changes when viewed from a point in another class.",
+    "definition": "Use one anchor outside the class of two distinct endpoints. Average the squared change of the cosine at the anchor over eligible triples, dividing by four for the unit scale. Uniform sampling draws 40n triples by default. Exact mode averages the full population. A zero ray means angle zero and cosine one. Legacy mode samples endpoint classes and then anchor classes uniformly, uses 10n draws by default, assigns cosine zero to zero rays and returns only the unit scale.",
+    "interpretation": "Lower is better. The unit scale lies in [0, 1] and the paper scale in [0, 4]. A finite sample can exceed the sharp full-class bound."
+  },
+  "outputs": {
+    "global_keys": [
+      "class_angular_distortion_index"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Uniform triplets, exact population means and legacy sampling. Both unit and paper scales are checked for the first two modes."
+    }
+  },
+  "fixtures": "fixtures/cadi.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "A separate sampler uses lists of eligible classes repeated by triple count. For exact mode, enumerate unordered pairs for each outside anchor. Compute cosines from edge lengths. Eight line layouts also have exact rational targets checked with Lean.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Sampling uncertainty on other datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1, full pair mean)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/CADI",
+    "evidence": "lean/CADI/evidence.json",
+    "declaration": "CADI.sharp",
+    "domain": "One anchor and m ≥ 2 aligned target observations in any two finite Euclidean dimensions. All displacements from the anchor are nonzero.",
+    "scope": "The mean squared cosine change divided by four over all unordered target pairs has minimum 0 and maximum floor(m²/4) / binom(m,2). Both are attained on a line. A finite random sample can exceed this maximum.",
+    "theorems": {
+      "P1": [
+        "CADI.round_signs",
+        "CADI.imbalance",
+        "CADI.row",
+        "CADI.cosine_ray",
+        "CADI.self",
+        "CADI.unit_bound",
+        "CADI.product",
+        "CADI.projection",
+        "CADI.parity_cost",
+        "CADI.unordered",
+        "CADI.loss_bound",
+        "CADI.floor_identity",
+        "CADI.denom",
+        "CADI.ceiling_eq",
+        "CADI.bounds",
+        "CADI.sign_sq",
+        "CADI.balance",
+        "CADI.attained",
+        "CADI.sharp"
+      ]
+    }
+  }
+}

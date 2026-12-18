@@ -1,0 +1,123 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "permuted_1",
+    "expected": {
+      "lcmc": -0.25
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "preserved_2",
+    "expected": {
+      "lcmc": 0.5
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "tied_3",
+    "expected": {
+      "lcmc": 0.3
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "cloud_4",
+    "expected": {
+      "lcmc": 0.18333333333333332
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4,
+      "tie_method": "index"
+    },
+    "id": "permuted_5",
+    "expected": {
+      "lcmc": 0.0
+    }
+  },
+  {
+    "dataset": "only_neighbor",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "only_neighbor",
+    "expected": {
+      "lcmc": 0.0
+    }
+  },
+  {
+    "dataset": "disjoint",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "disjoint",
+    "expected": {
+      "lcmc": -0.5
+    }
+  },
+  {
+    "dataset": "forced_overlap",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "forced_overlap",
+    "expected": {
+      "lcmc": -0.16666666666666666
+    }
+  },
+  {
+    "dataset": "cutoff_abc",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "cutoff_abc",
+    "expected": {
+      "lcmc": 0.16666666666666666
+    }
+  },
+  {
+    "dataset": "cutoff_acb",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "cutoff_acb",
+    "expected": {
+      "lcmc": -0.16666666666666666
+    }
+  },
+  {
+    "dataset": "within_top",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "within_top",
+    "expected": {
+      "lcmc": 0.6
+    }
+  }
+]

@@ -1,10 +1,15 @@
+"""Spearman correlation of corresponding unordered distance pairs."""
+
+import math
+
 import numpy as np
 import numpy.typing as npt
-from scipy.stats import spearmanr
 
 from zadu.engine.resources import OrderedPairStatistics
+from zadu.kernels import pair_ranks, spearman
+from zadu.kernels.dtm import pair, validate_distances
+from zadu.kernels.pearson import scaled_points
 
-from .utils import pairwise_dist as pdist
 from .utils.validation import validate_pair
 
 
@@ -14,34 +19,36 @@ def measure(
     distance_matrices: tuple | None = None,
     ordered_pair_statistics: OrderedPairStatistics | None = None,
 ) -> dict:
-    """
-    Compute Spearman's rank correlation coefficient of the embedding
-    INPUT:
-                  ndarray: orig: original data
-                  ndarray: emb: embedded data
-                  tuple: distance_matrices: precomputed distance matrices of the original and embedded data (Optional)
-          OUTPUT:
-                  dict: Spearman's rank correlation coefficient (rho)
-    """
+    """Rank each space's distances for i < j, averaging exact ties.
 
-    orig, emb = validate_pair(orig, emb)
+    Return the signed correlation of the ranks. Requires three or more
+    aligned rows and nonconstant computed distances in each space.
+    """
+    orig, emb = validate_pair(orig, emb, min_samples=3)
+    n = len(orig)
     if ordered_pair_statistics is not None:
+        if distance_matrices is not None:
+            raise ValueError("Supply only one Spearman cache")
+        if (
+            not isinstance(ordered_pair_statistics, OrderedPairStatistics)
+            or ordered_pair_statistics.pair_count != n * (n - 1) // 2
+        ):
+            raise ValueError("Spearman statistics must cover all unordered pairs")
         rho = ordered_pair_statistics.spearman_rho
         if rho is None:
             raise RuntimeError("Ordered pair statistics do not contain Spearman rho")
+        if not math.isfinite(rho) or abs(rho) > 1:
+            raise ValueError("Invalid Spearman correlation outside [-1, 1]")
         return {"spearman_rho": float(rho)}
     if distance_matrices is None:
-        orig_distance_matrix = pdist.pairwise_distance_matrix(orig)
-        emb_distance_matrix = pdist.pairwise_distance_matrix(emb)
+        u, v = (pair_ranks.condensed(scaled_points(a)) for a in (orig, emb))
     else:
-        orig_distance_matrix, emb_distance_matrix = distance_matrices
-
-    upper = np.triu_indices(orig.shape[0], k=1)
-    orig_distances = orig_distance_matrix[upper]
-    emb_distances = emb_distance_matrix[upper]
-    if np.ptp(orig_distances) == 0 or np.ptp(emb_distances) == 0:
-        raise ValueError("Spearman correlation is undefined for constant distances")
-    rho = spearmanr(orig_distances, emb_distances).statistic
-    return {
-        "spearman_rho": float(rho),
-    }
+        upper = np.triu_indices(n, k=1)
+        u, v = (
+            validate_distances(a, n)[upper]
+            for a in pair(distance_matrices, "distance_matrices")
+        )
+    spearman.validate_distances(u)
+    spearman.validate_distances(v)
+    rho = spearman.ordered_correlation(pair_ranks.ranks(u), v)
+    return {"spearman_rho": rho}

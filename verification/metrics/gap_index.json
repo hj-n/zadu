@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "metric_id": "gap_index",
+  "documentation": "docs/measures/gap-index.md",
+  "sources": [
+    {
+      "work": "Ros, Arleo and Paulovich (2026). Measuring Distortion in the Empty Regions of Dimensionality Reduction Scatterplots with the Gap Index",
+      "url": "https://arxiv.org/pdf/2607.28324v1#page=4",
+      "location": "Sections 3.1–3.4, equations (1)–(4)"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Measure changes in the relative areas of empty regions in a planar projection.",
+    "definition": "Match each projected Delaunay triangle to the same original row IDs. Normalize areas separately to obtain p and q. With w = max(p, q), take the w-weighted mean of |q − p| / max(w, denominator_floor). A zero weight contributes zero.",
+    "interpretation": "Lower is better, from zero to one. Each signed deformation describes a triangle of the projected Delaunay triangulation."
+  },
+  "outputs": {
+    "global_keys": [
+      "gap_index"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Use denominator_floor=0.0 by default. A floor of 1e-6 restores the earlier denominator. Resolve empty-circle ties by the lexicographically first projected point.",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    }
+  },
+  "fixtures": "fixtures/gi.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Use one absolute tolerance for the scalar, both area shares and the signed deformation. Match triangle row IDs exactly.",
+    "reference": "Enumerate empty circumcircles with integer determinants and compute original areas from coordinate minors. For cocircular vertices check the fan by testing its outer edges.",
+    "out_of_scope": [
+      "optional accelerators",
+      "large datasets",
+      "arbitrary distance functions"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/GI",
+    "evidence": "lean/GI/evidence.json",
+    "domain": "P1 uses four planar rows and strict in-circle predicates. P2 uses normalized nonnegative original shares and strictly positive projected shares on any nonempty finite face set.",
+    "scope": "An arbitrarily small one-coordinate change can move the score from zero to any r in [0,1). The unfloored formula is 2 TV / (1 + TV). Every nonnegative denominator floor preserves the upper bound from the minimum projected share. The range and sharpness examples cover floors up to 1/2, including 0 and 1e-6.",
+    "theorems": {
+      "P1": [
+        "GI.kite_turns",
+        "GI.kite_tests",
+        "GI.unique",
+        "GI.convex",
+        "GI.choose_ac",
+        "GI.choose_bd",
+        "GI.movement",
+        "GI.valid",
+        "GI.total_pos",
+        "GI.horizontal",
+        "GI.vertical",
+        "GI.same",
+        "GI.reversed",
+        "GI.parameter",
+        "GI.realize",
+        "GI.jump"
+      ],
+      "P2": [
+        "GI.cancel",
+        "GI.attenuate",
+        "GI.weight_sum",
+        "GI.tv_nonneg",
+        "GI.identity",
+        "GI.floor_bound",
+        "GI.tv_bound",
+        "GI.bounds",
+        "GI.exact_range",
+        "GI.sharp_bound"
+      ]
+    }
+  }
+}

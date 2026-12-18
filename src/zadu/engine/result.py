@@ -2,13 +2,37 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
+
+import numpy as np
 
 from .resources import ResourceCache, Space
 
 if TYPE_CHECKING:
     from .batching import BatchExecutionPlan
     from .planner import ExecutionPlan
+
+
+def _diagnostic_value(value: Any) -> Any:
+    """Avoid copying coordinates, RNG state or user-defined objects into reports."""
+    if isinstance(value, np.generic):
+        value = value.item()
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return value
+    if isinstance(value, Mapping):
+        return {str(k): _diagnostic_value(v) for k, v in value.items()}
+    return type(value).__name__
+
+
+def _metric_info(plan: ExecutionPlan, index: int) -> dict[str, Any]:
+    metric = plan.metric_plans[index]
+    return {
+        "id": metric.metric_id,
+        "request_index": index,
+        "effective_params": _diagnostic_value(metric.resolved.params),
+        "supplied_params": sorted(metric.resolved.supplied),
+    }
 
 
 def _plan_info(
@@ -118,6 +142,7 @@ def build_run_info(
                 "released": record.released,
                 "details": record.details,
                 "consumer_count": len(consumer_indices),
+                "consumer_indices": list(consumer_indices),
                 "consumers": [
                     plan.metric_plans[index].metric_id for index in consumer_indices
                 ],
@@ -150,8 +175,8 @@ def build_run_info(
         ),
         "resources": resources,
         "metrics": [
-            {"id": metric_id, "seconds": float(seconds)}
-            for metric_id, seconds in metric_timings
+            {**_metric_info(plan, index), "seconds": float(seconds)}
+            for index, (_, seconds) in enumerate(metric_timings)
         ],
     }
 
@@ -186,10 +211,10 @@ def build_many_run_info(
         if resource["space"] == "orig"
     )
     metric_timings = []
-    for metric_index, metric_plan in enumerate(plan.metric_plans):
+    for metric_index in range(len(plan.metric_plans)):
         metric_timings.append(
             {
-                "id": metric_plan.metric_id,
+                **_metric_info(plan, metric_index),
                 "seconds": float(
                     sum(
                         run_info["metrics"][metric_index]["seconds"]
@@ -318,9 +343,9 @@ def build_stream_run_info(
             for name in _PROVIDER_TIMING_NAMES
         },
         "metrics": [
-            {"id": metric_plan.metric_id, "seconds": float(seconds)}
-            for metric_plan, seconds in zip(
-                plan.metric_plans,
+            {**_metric_info(plan, metric_index), "seconds": float(seconds)}
+            for metric_index, seconds in zip(
+                range(len(plan.metric_plans)),
                 metric_timings,
                 strict=True,
             )

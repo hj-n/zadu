@@ -1,0 +1,364 @@
+{
+  "metric_id": "local_continuity_meta_criteria",
+  "zadu": "0.5.4",
+  "revision": "df8e925cf31b7036e8ff3e6840dbfdaa88204822",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1\u2013P4)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "Lean computes exact rational local and global scores. An independent Python calculation checks the fractions and both endpoints using integer squared distances and sets of row IDs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.25
+      },
+      "scores": {
+        "lcmc": -0.25
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.25
+      },
+      "scores": {
+        "lcmc": -0.25
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.5
+      },
+      "scores": {
+        "lcmc": 0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.5
+      },
+      "scores": {
+        "lcmc": 0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.3
+      },
+      "scores": {
+        "lcmc": 0.3
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.3
+      },
+      "scores": {
+        "lcmc": 0.3
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 1.1102230246251566e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.18333333333333332
+      },
+      "scores": {
+        "lcmc": 0.18333333333333332
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.18333333333333332
+      },
+      "scores": {
+        "lcmc": 0.18333333333333332
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_5",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "permuted_5",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "only_neighbor",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.0
+      },
+      "scores": {
+        "lcmc": 0.0
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "disjoint",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.5
+      },
+      "scores": {
+        "lcmc": -0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "disjoint",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.5
+      },
+      "scores": {
+        "lcmc": -0.5
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 0.0,
+      "tie_method": "index"
+    },
+    {
+      "case": "forced_overlap",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "forced_overlap",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "cutoff_abc",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.16666666666666666
+      },
+      "scores": {
+        "lcmc": 0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "cutoff_abc",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.16666666666666666
+      },
+      "scores": {
+        "lcmc": 0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "cutoff_acb",
+      "path": "direct",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "cutoff_acb",
+      "path": "runner",
+      "expected": {
+        "lcmc": -0.16666666666666666
+      },
+      "scores": {
+        "lcmc": -0.16666666666666666
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 9.25185853854297e-18,
+      "tie_method": "index"
+    },
+    {
+      "case": "within_top",
+      "path": "direct",
+      "expected": {
+        "lcmc": 0.6
+      },
+      "scores": {
+        "lcmc": 0.6
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
+    },
+    {
+      "case": "within_top",
+      "path": "runner",
+      "expected": {
+        "lcmc": 0.6
+      },
+      "scores": {
+        "lcmc": 0.6
+      },
+      "local_keys": [
+        "local_lcmc"
+      ],
+      "max_abs_error": 2.2204460492503132e-17,
+      "tie_method": "index"
+    }
+  ],
+  "max_abs_error": 2.2204460492503132e-17
+}

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
+from threading import Lock
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +25,9 @@ class Space(str, Enum):
 class ResourceKind(str, Enum):
     DISTANCE_MATRIX = "distance_matrix"
     DENSITY = "density"
+    CHAZAL = "chazal_profile"
+    CONDITIONAL = "conditional_probabilities"
+    KL_OUTPUT = "kl_output"
     CONDENSED_PAIRS = "condensed_pairs"
     PAIR_ORDER = "pair_order"
     KNN = "knn"
@@ -32,6 +36,7 @@ class ResourceKind(str, Enum):
     PAIR_STATISTICS = "pair_statistics"
     ORDERED_PAIR_STATISTICS = "ordered_pair_statistics"
     TOPOGRAPHIC_PRODUCT_STATISTICS = "topographic_product_statistics"
+    EXPECTED_TNC = "expected_tnc"
     RANK_COMPARISONS = "rank_comparisons"
     NEIGHBOR_STATISTICS = "neighbor_statistics"
 
@@ -61,9 +66,8 @@ class ResourceRequirement:
     kind: ResourceKind
     spaces: tuple[Space, ...]
     uses_k: bool = False
-    k_default_rule: str | None = None
     parameter_name: str | None = None
-    default_parameter: float | None = None
+    class_aware: bool = False
 
 
 DISTANCE_MATRICES = ResourceRequirement(
@@ -76,7 +80,22 @@ DENSITIES = ResourceRequirement(
     ResourceKind.DENSITY,
     (Space.ORIGINAL, Space.EMBEDDED),
     parameter_name="sigma",
-    default_parameter=0.1,
+)
+CONDITIONAL_PROBABILITIES = ResourceRequirement(
+    "conditional_probabilities",
+    ResourceKind.CONDITIONAL,
+    (Space.ORIGINAL,),
+    parameter_name="perplexity",
+)
+KL_OUTPUT = ResourceRequirement("kl_output", ResourceKind.KL_OUTPUT, (Space.EMBEDDED,))
+CHAZAL_PROFILES = ResourceRequirement(
+    "chazal_profiles",
+    ResourceKind.CHAZAL,
+    (Space.ORIGINAL, Space.EMBEDDED),
+    parameter_name="mass",
+)
+KNN_ORIG_INFO = ResourceRequirement(
+    "knn_info", ResourceKind.KNN, (Space.ORIGINAL,), uses_k=True
 )
 KNN_INFO = ResourceRequirement(
     "knn_info",
@@ -101,7 +120,6 @@ SNC_KNN_INFO = ResourceRequirement(
     ResourceKind.KNN,
     (Space.ORIGINAL, Space.EMBEDDED),
     uses_k=True,
-    k_default_rule="sqrt",
 )
 TOPOGRAPHIC_KNN_INFO = ResourceRequirement(
     "knn_info",
@@ -125,6 +143,16 @@ TOPOGRAPHIC_PRODUCT_STATISTICS = ResourceRequirement(
     (Space.PAIRED,),
     uses_k=True,
 )
+EXPECTED_TNC = ResourceRequirement(
+    "tnc_penalties", ResourceKind.EXPECTED_TNC, (Space.PAIRED,), uses_k=True
+)
+EXPECTED_CA_TNC = ResourceRequirement(
+    "tnc_penalties",
+    ResourceKind.EXPECTED_TNC,
+    (Space.PAIRED,),
+    uses_k=True,
+    class_aware=True,
+)
 RANK_COMPARISONS = ResourceRequirement(
     "rank_comparisons",
     ResourceKind.RANK_COMPARISONS,
@@ -145,6 +173,7 @@ class ResourceRequest:
     space: Space
     k: int | None = None
     parameter: float | None = None
+    class_aware: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +184,8 @@ class ResourceKey:
     space: Space
     k: int | None = None
     parameter: float | None = None
+    ks: tuple[int, ...] = ()
+    ca_ks: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,8 +195,53 @@ class NeighborRanking:
 
 
 @dataclass(frozen=True, slots=True)
+class KLGeometry:
+    """Output distances or their squares after scaling by 2**(-exponent)."""
+
+    distances: npt.NDArray
+    exponent: int
+    squared: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ChazalProfile:
+    """Pointwise distances in units of 2**exponent."""
+
+    distances: np.ndarray
+    diameter: float
+    exponent: int
+    mass: float
+
+    def normalized(self):
+        return self.distances / self.diameter
+
+    def details(self):
+        # Scores are defined even when the diameter exceeds float64.
+        with np.errstate(over="ignore", under="ignore"):
+            raw = np.ldexp(self.distances, self.exponent)
+            diameter = np.ldexp(self.diameter, self.exponent)
+        result = dict(
+            distances=[float(v) if np.isfinite(v) else None for v in raw],
+            diameter=float(diameter) if np.isfinite(diameter) else None,
+            normalized=self.normalized().tolist(),
+        )
+        if not np.isfinite(diameter) or np.any((raw == 0) & (self.distances > 0)):
+            result.update(
+                scaled_distances=self.distances.tolist(),
+                scaled_diameter=self.diameter,
+                exponent=self.exponent,
+            )
+        return result
+
+
+@dataclass(frozen=True, slots=True)
 class PairStatistics:
-    """Stable sufficient statistics over every unique off-diagonal pair."""
+    """Statistics over unique pairs.
+
+    Pearson means and centered moments use units of each running maximum.
+    For Stress, multiply the ratio of square roots by 2**stress_shift
+    to restore the physical units of the two norms.
+    """
 
     count: int
     mean_orig: float
@@ -186,6 +262,9 @@ class PairStatistics:
     block_rows: int | None
     chunk_pairs: int | None
     scale_residual_squared: float | None = None
+    refined_pearson: float | None = None
+    stress_shift: int = 0
+    fitted_stress: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,15 +285,17 @@ class OrderedPairStatistics:
     non_metric_stress: float | None
     strategy: PairStrategy
     pair_count: int
+    primary_stress: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class TopographicProductStatistics:
-    """Exact Topographic Product scores for every prefix through the largest k."""
+    """Scores at the requested cutoffs, indexed by k - 1."""
 
     scores: npt.NDArray
     block_count: int
     block_rows: int
+    n: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,7 +315,8 @@ class NeighborStatistics:
     """Exact neighbor-derived results shared by LCMC and ND metrics."""
 
     local_lcmc: dict[int, npt.NDArray]
-    neighbor_dissimilarity: dict[int, float]
+    neighbor_dissimilarity: dict[tuple[int, str] | int, float]
+    global_lcmc: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -250,6 +332,8 @@ class ResourceRecord:
 
 
 def resource_nbytes(value: Any) -> int:
+    if isinstance(value, (ChazalProfile, KLGeometry)):
+        return int(value.distances.nbytes)
     if isinstance(value, NeighborRanking):
         return int(value.indices.nbytes + value.ranking.nbytes)
     if isinstance(value, PairOrder):
@@ -268,7 +352,8 @@ def resource_nbytes(value: Any) -> int:
     if isinstance(value, NeighborStatistics):
         return int(
             sum(array.nbytes for array in value.local_lcmc.values())
-            + len(value.neighbor_dissimilarity) * np.dtype(np.float64).itemsize
+            + (len(value.global_lcmc) + len(value.neighbor_dissimilarity))
+            * np.dtype(np.float64).itemsize
         )
     if isinstance(value, np.ndarray):
         return int(value.nbytes)
@@ -288,7 +373,9 @@ def resource_dtype(value: Any) -> str | dict[str, str] | None:
         }
     if isinstance(value, np.ndarray):
         return value.dtype.name
-    if isinstance(value, (PairStatistics, OrderedPairStatistics)):
+    if isinstance(
+        value, (PairStatistics, OrderedPairStatistics, ChazalProfile, KLGeometry)
+    ):
         return "float64"
     if isinstance(value, TopographicProductStatistics):
         return value.scores.dtype.name
@@ -303,11 +390,18 @@ def resource_dtype(value: Any) -> str | dict[str, str] | None:
     return None
 
 
+_NEIGHBOR_TABLES = frozenset(
+    (ResourceKind.KNN, ResourceKind.STABLE_KNN, ResourceKind.NEIGHBOR_RANKING)
+)
+
+
 def _freeze_resource(value: Any) -> None:
     """Recursively mark arrays in one package-owned resource as read-only."""
 
     if isinstance(value, np.ndarray):
         value.flags.writeable = False
+    elif isinstance(value, (KLGeometry, ChazalProfile)):
+        _freeze_resource(value.distances)
     elif isinstance(value, NeighborRanking):
         _freeze_resource(value.indices)
         _freeze_resource(value.ranking)
@@ -317,6 +411,23 @@ def _freeze_resource(value: Any) -> None:
     elif isinstance(value, dict):
         for item in value.values():
             _freeze_resource(item)
+
+
+class _PlannedPrefix(np.ndarray):
+    """Internal, read-only view sliced from the current plan's ordered table."""
+
+
+class OriginalLabelPairs:
+    """One immutable class-pair vector per policy for a single original snapshot."""
+
+    def __init__(self, original: npt.NDArray):
+        self.original = original
+        self.lock = Lock()
+        self.entries: dict[tuple, tuple[bytes, tuple]] = {}
+
+    def __reduce__(self):
+        # Give each restored cache its own lock while retaining computed pairs.
+        return type(self), (self.original,), {"entries": self.entries}
 
 
 class ResourceCache:
@@ -335,6 +446,12 @@ class ResourceCache:
         self._values: dict[ResourceKey, Any] = {}
         self._records: dict[ResourceKey, ResourceRecord] = {}
         self.generation = 0
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        for key, value in self._values.items():
+            if key.space is Space.ORIGINAL or key.kind in _NEIGHBOR_TABLES:
+                _freeze_resource(value)
 
     @property
     def records(self) -> dict[ResourceKey, ResourceRecord]:
@@ -388,9 +505,10 @@ class ResourceCache:
         batch_size = len(caches)
         for key in self.plan.resources_for(Space.EMBEDDED):
             started = perf_counter()
+            prepared = [self._points_for(key, points) for points in points_batch]
             built_batch = self.provider.build_batch(
                 key,
-                points_batch,
+                prepared,
                 distance_matrices=[
                     cache.distance_matrix(Space.EMBEDDED) for cache in caches
                 ],
@@ -406,7 +524,8 @@ class ResourceCache:
                     f"({len(built_batch)} != {batch_size})"
                 )
             elapsed_share = (perf_counter() - started) / batch_size
-            for cache, built in zip(caches, built_batch, strict=True):
+            for cache, built, points in zip(caches, built_batch, prepared, strict=True):
+                cache._check_short_lengths(key, built, points)
                 cache._store(key, built, elapsed_share)
 
         for key in self.plan.release_after_prepare.get(Space.EMBEDDED, ()):
@@ -418,14 +537,69 @@ class ResourceCache:
         self,
         orig: npt.NDArray,
         emb: npt.NDArray,
+        metric_index: int | None = None,
+        *,
+        labels: npt.NDArray | None = None,
     ) -> None:
+        """Build each paired resource at its first consumer, before scoring."""
+
+        def needed(key: ResourceKey | None) -> bool:
+            return (
+                key is not None
+                and key not in self._records
+                and (
+                    metric_index is None or self.plan.consumers[key][0] == metric_index
+                )
+            )
+
         orig_distance_matrix = self.distance_matrix(Space.ORIGINAL)
         emb_distance_matrix = self.distance_matrix(Space.EMBEDDED)
         orig_condensed = self.condensed_pairs(Space.ORIGINAL)
         emb_condensed = self.condensed_pairs(Space.EMBEDDED)
+        for key in self.plan.resources_for(Space.PAIRED):
+            if key.kind is not ResourceKind.EXPECTED_TNC:
+                continue
+            rank = self.plan.rank_comparison_plan
+            share = getattr(self.provider, "build_shared_ranks", None)
+            # Both outputs are budgeted in the cache. Build at the earlier
+            # consumer and release each independently at its own last use.
+            if (
+                rank is not None
+                and self.provider.name == "numpy"
+                and share is not None
+                and not self.geodesic
+                and key not in self._records
+                and rank.statistics_key not in self._records
+                and (needed(key) or needed(rank.statistics_key))
+            ):
+                start = perf_counter()
+                penalties, comparisons = share(
+                    orig,
+                    emb,
+                    key,
+                    rank,
+                    orig_knn=self._values[rank.original_knn_key],
+                    labels=labels if key.ca_ks else None,
+                    work_bytes=self.plan.resource_working_bytes[key],
+                )
+                # Charge the shared traversal once.
+                self._store(key, penalties, perf_counter() - start)
+                self._store(rank.statistics_key, comparisons, 0.0)
+            elif needed(key):
+                start = perf_counter()
+                built = self.provider.build_expected_tnc(
+                    orig,
+                    emb,
+                    key.ks,
+                    ca_ks=key.ca_ks,
+                    labels=labels if key.ca_ks else None,
+                    work_bytes=self.plan.resource_working_bytes[key],
+                    geodesic=self.geodesic,
+                )
+                self._store(key, built, perf_counter() - start)
         pair_plan = self.plan.pair_plan
         if pair_plan is not None:
-            if pair_plan.statistics_key is not None:
+            if needed(pair_plan.statistics_key):
                 start = perf_counter()
                 built = self.provider.build_pair_statistics(
                     pair_plan,
@@ -436,9 +610,13 @@ class ResourceCache:
                     orig_condensed=orig_condensed,
                     emb_condensed=emb_condensed,
                     geodesic=self.geodesic,
+                    distance_exponents=(
+                        self._stress_exponent(pair_plan.original_source_key, orig),
+                        self._stress_exponent(pair_plan.embedded_source_key, emb),
+                    ),
                 )
                 self._store(pair_plan.statistics_key, built, perf_counter() - start)
-            if pair_plan.ordered_statistics_key is not None:
+            if needed(pair_plan.ordered_statistics_key):
                 if (
                     pair_plan.order_key is None
                     and pair_plan.strategy is not PairStrategy.EXTERNAL
@@ -463,11 +641,14 @@ class ResourceCache:
                     built,
                     perf_counter() - start,
                 )
-            if pair_plan.strategy is PairStrategy.CONDENSED:
+            if pair_plan.strategy is PairStrategy.CONDENSED and all(
+                key is None or key in self._records
+                for key in (pair_plan.statistics_key, pair_plan.ordered_statistics_key)
+            ):
                 self._release(pair_plan.embedded_source_key)
 
         topographic_plan = self.plan.topographic_plan
-        if topographic_plan is not None:
+        if topographic_plan is not None and needed(topographic_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_topographic_product_statistics(
                 topographic_plan,
@@ -483,7 +664,7 @@ class ResourceCache:
             )
 
         rank_plan = self.plan.rank_comparison_plan
-        if rank_plan is not None:
+        if rank_plan is not None and needed(rank_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_rank_comparisons(
                 rank_plan,
@@ -496,7 +677,7 @@ class ResourceCache:
             self._store(rank_plan.statistics_key, built, perf_counter() - start)
 
         neighbor_plan = self.plan.neighbor_statistics_plan
-        if neighbor_plan is not None:
+        if neighbor_plan is not None and needed(neighbor_plan.statistics_key):
             start = perf_counter()
             built = self.provider.build_neighbor_statistics(
                 neighbor_plan,
@@ -512,42 +693,159 @@ class ResourceCache:
                 self._values.pop(key, None)
                 self._records.pop(key)
 
+    def _check_short_lengths(self, key, built, points):
+        if (
+            key.kind not in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            or (self.geodesic and key.space is Space.ORIGINAL)
+            or self.provider.name != "numpy"
+            or not any(
+                self.plan.metric_plans[i].metric_id
+                in {"stress", "scale_normalized_stress", "non_metric_stress"}
+                for i in self.plan.consumers[key]
+            )
+        ):
+            return
+        from zadu.kernels.stress import repair_short_lengths
+
+        right = points if key.kind is ResourceKind.DISTANCE_MATRIX else None
+        repair_short_lengths(built.value, points, right)
+
+    def _stress_exponent(self, key, points):
+        if (
+            key is None
+            or key.kind
+            not in {
+                ResourceKind.CONDENSED_PAIRS,
+                ResourceKind.DISTANCE_MATRIX,
+                ResourceKind.PAIR_ORDER,
+            }
+            or (self.geodesic and key.space is Space.ORIGINAL)
+        ):
+            return 0
+        consumers = {
+            self.plan.metric_plans[i].metric_id for i in self.plan.consumers[key]
+        }
+        if consumers & {
+            "stress",
+            "scale_normalized_stress",
+            "non_metric_stress",
+        } and consumers <= {
+            "non_metric_stress",
+            "stress",
+            "scale_normalized_stress",
+            "pearson_r",
+            "spearman_rho",
+        }:
+            from zadu.kernels.stress import point_exponent
+
+            return point_exponent(points)
+        return 0
+
+    def _points_for(self, key, points):
+        exponent = self._stress_exponent(key, points)
+        if exponent:
+            from zadu.kernels.stress import scale_points
+
+            return scale_points(points, exponent)
+        if (
+            key.kind
+            in {
+                ResourceKind.CONDENSED_PAIRS,
+                ResourceKind.DISTANCE_MATRIX,
+                ResourceKind.PAIR_ORDER,
+            }
+            and not (self.geodesic and key.space is Space.ORIGINAL)
+            and self.plan.consumers[key]
+            and all(
+                self.plan.metric_plans[i].metric_id in {"pearson_r", "spearman_rho"}
+                for i in self.plan.consumers[key]
+            )
+        ):
+            from zadu.kernels.pearson import scaled_points
+
+            return scaled_points(points)
+        return points
+
     def _prepare(self, space: Space, points: npt.NDArray) -> None:
-        density_keys = tuple(
-            key
-            for key in self.plan.resources_for(space)
-            if key.kind is ResourceKind.DENSITY and key not in self._values
-        )
+        unscaled_pairs = None
+        grouped = {ResourceKind.DENSITY: [], ResourceKind.CHAZAL: []}
         for key in self.plan.resources_for(space):
-            if key in self._values or key.kind is ResourceKind.DENSITY:
+            if key in self._values:
+                continue
+            if key.kind in grouped:
+                grouped[key.kind].append(key)
                 continue
             distance_matrix = self.distance_matrix(space)
             start = perf_counter()
+            prepared = self._points_for(key, points)
+            # Pair order can create its own transient distance vector.
+            # Repair short lengths there before the provider takes ranks.
+            options = {}
+            if (
+                key.kind is ResourceKind.PAIR_ORDER
+                and self.provider.name == "numpy"
+                and self.plan.pair_plan.stress_ties
+            ):
+                options["check_short"] = True
             built = self.provider.build(
                 key,
-                points,
+                prepared,
                 distance_matrix=distance_matrix,
                 condensed_pairs=self.condensed_pairs(space),
                 working_memory_bytes=self.plan.resource_working_bytes.get(key),
                 geodesic=self.geodesic and space is Space.ORIGINAL,
+                **options,
             )
+            self._check_short_lengths(key, built, prepared)
+            # Stress and correlation may use different distance units.
+            if key.kind is ResourceKind.CONDENSED_PAIRS and prepared is points:
+                unscaled_pairs = built.value
             self._store(key, built, perf_counter() - start)
-        if density_keys:
+        shared = getattr(self.provider, "build_triangular_profiles", None)
+        if (
+            shared is not None
+            and self.provider.name == "numpy"
+            and len(points) >= 256
+            and self.distance_matrix(space) is None
+            and not (self.geodesic and space is Space.ORIGINAL)
+        ):
+            keys = grouped[ResourceKind.DENSITY] + grouped[ResourceKind.CHAZAL]
+            if keys:
+                start = perf_counter()
+                results = shared(
+                    keys,
+                    points,
+                    min(self.plan.resource_working_bytes[k] for k in keys),
+                    condensed_pairs=unscaled_pairs,
+                )
+                if results is not None:
+                    share = (perf_counter() - start) / len(keys)
+                    for key, built in zip(keys, results, strict=True):
+                        self._store(key, built, share)
+                    grouped.clear()
+        for kind, keys in grouped.items():
+            if not keys:
+                continue
             distance_matrix = self.distance_matrix(space)
             working_memory_bytes = max(
-                self.plan.resource_working_bytes[key] for key in density_keys
+                self.plan.resource_working_bytes[key] for key in keys
             )
             start = perf_counter()
             if self.provider.name == "numpy":
-                built_densities = self.provider.build_densities(
-                    density_keys,
+                build = (
+                    self.provider.build_densities
+                    if kind is ResourceKind.DENSITY
+                    else self.provider.build_chazal
+                )
+                results = build(
+                    tuple(keys),
                     points,
                     distance_matrix=distance_matrix,
                     working_memory_bytes=working_memory_bytes,
                     geodesic=self.geodesic and space is Space.ORIGINAL,
                 )
             else:
-                built_densities = [
+                results = [
                     self.provider.build(
                         key,
                         points,
@@ -556,15 +854,17 @@ class ResourceCache:
                         working_memory_bytes=working_memory_bytes,
                         geodesic=self.geodesic and space is Space.ORIGINAL,
                     )
-                    for key in density_keys
+                    for key in keys
                 ]
-            elapsed_share = (perf_counter() - start) / len(density_keys)
-            for key, built in zip(density_keys, built_densities, strict=True):
+            elapsed_share = (perf_counter() - start) / len(keys)
+            for key, built in zip(keys, results, strict=True):
                 self._store(key, built, elapsed_share)
         for key in self.plan.release_after_prepare.get(space, ()):
             self._release(key)
 
     def _store(self, key, built, elapsed: float) -> None:
+        if key.kind in _NEIGHBOR_TABLES:
+            _freeze_resource(built.value)
         self._values[key] = built.value
         self._records[key] = ResourceRecord(
             key=key,
@@ -592,6 +892,7 @@ class ResourceCache:
                 ResourceKind.PAIR_STATISTICS,
                 ResourceKind.ORDERED_PAIR_STATISTICS,
                 ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS,
+                ResourceKind.EXPECTED_TNC,
                 ResourceKind.RANK_COMPARISONS,
                 ResourceKind.NEIGHBOR_STATISTICS,
             }:
@@ -600,6 +901,10 @@ class ResourceCache:
     def get(self, request: ResourceRequest) -> Any:
         key = self.plan.resolve(request)
         value = self._values[key]
+        if request.kind is ResourceKind.EXPECTED_TNC:
+            if request.class_aware:
+                return value[len(key.ks) + key.ca_ks.index(request.k)]
+            return value[key.ks.index(request.k)]
         if request.kind in {
             ResourceKind.DISTANCE_MATRIX,
             ResourceKind.CONDENSED_PAIRS,
@@ -607,13 +912,16 @@ class ResourceCache:
             ResourceKind.ORDERED_PAIR_STATISTICS,
             ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS,
             ResourceKind.DENSITY,
+            ResourceKind.CHAZAL,
+            ResourceKind.CONDITIONAL,
+            ResourceKind.KL_OUTPUT,
             ResourceKind.RANK_COMPARISONS,
             ResourceKind.NEIGHBOR_STATISTICS,
         }:
             return value
         if request.kind in {ResourceKind.KNN, ResourceKind.STABLE_KNN}:
             indices = value.indices if isinstance(value, NeighborRanking) else value
-            return indices[:, : request.k]
+            return indices[:, : request.k].view(_PlannedPrefix)
         if not isinstance(value, NeighborRanking):
             raise RuntimeError("A neighbor-ranking request resolved to invalid data")
         return NeighborRanking(value.indices[:, : request.k], value.ranking)

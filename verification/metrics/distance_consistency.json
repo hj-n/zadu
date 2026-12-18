@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "metric_id": "distance_consistency",
+  "documentation": "docs/measures/distance-consistency.md",
+  "sources": [
+    {
+      "work": "Mike Sips, Boris Neubert, John P. Lewis, Pat Hanrahan (2009). Selecting good views of high‐dimensional data using class consistency",
+      "url": "https://doi.org/10.1111/j.1467-8659.2009.01467.x",
+      "location": "Section 4.1, p. 834, Definitions 4 and 5 and Figure 2"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Distance Consistency asks whether the closest class centroid in the projection belongs to the observation’s own class.",
+    "definition": "For each label c, compute the arithmetic mean μ<sub>c</sub> of all projected rows bearing that label. A row succeeds when its own mean is strictly closer than every rival mean. With first_label, the smallest sorted label among the nearest centers wins a tie.\n\nDivide the number of successes by the number of rows. Each row participates in its own centroid, including a singleton. This is an in-sample measure of centroid separation.",
+    "interpretation": "distance_consistency is the fraction of correct nearest-centroid assignments. It ranges from 0 to 1, with 1 best. At least two classes are required. Large classes have more influence because every row has equal weight."
+  },
+  "outputs": {
+    "global_keys": [
+      "distance_consistency"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Strict nearest-centroid comparison by default. The first_label convention selects the smallest sorted label."
+    }
+  },
+  "fixtures": "fixtures/dsc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Exact rational targets allow for rounding in the final floating-point division on these small integer layouts.",
+    "reference": "Lean and Python compare exact centroids, successful row IDs, all-class DSC and every pair score on integer inputs. Both NumPy entry points check strict and first_label on each layout.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/DSC",
+    "evidence": "lean/DSC/evidence.json",
+    "domain": "Arithmetic means including each query, squared Euclidean distances and strict nearest-own success. The binary bound requires two nonempty classes with distinct centers.",
+    "scope": "Sharp lower bound for arbitrary binary class sizes, balanced examples approaching zero, and an exact six-point counterexample for preservation of all pair scores. The first_label convention is checked on fixtures.",
+    "theorems": {
+      "P1": [
+        "DSC.margin_sum",
+        "DSC.one_hit",
+        "DSC.binary_bounds",
+        "DSC.extreme_center",
+        "DSC.extreme_hits",
+        "DSC.sharp",
+        "DSC.extreme_no_ties",
+        "DSC.balanced_small"
+      ],
+      "P2": [
+        "DSC.Witness.same_centers",
+        "DSC.Witness.no_ties",
+        "DSC.Witness.pair_scores",
+        "DSC.Witness.all_scores",
+        "DSC.Witness.reversal"
+      ]
+    }
+  }
+}

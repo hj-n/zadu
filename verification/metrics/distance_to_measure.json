@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "metric_id": "distance_to_measure",
+  "documentation": "docs/measures/distance-to-measure.md",
+  "sources": [
+    {
+      "work": "Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders",
+      "url": "https://proceedings.mlr.press/v119/moor20a.html",
+      "location": "Section 5.1.3, density evaluation"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, evaluation code",
+      "url": "https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236",
+      "location": "Sample masses and L1 comparison"
+    },
+    {
+      "work": "Hyeon Jeon, Hyung-Kwon Ko, Soohyun Lee, Jaemin Jo, Jinwook Seo (2022). Uniform Manifold Approximation with Two-phase Optimization",
+      "url": "https://doi.org/10.1109/VIS54862.2022.00025",
+      "location": "Section 4.1, distribution measures"
+    },
+    {
+      "work": "Frédéric Chazal, David Cohen-Steiner, Quentin Mérigot (2011). Geometric Inference for Probability Measures",
+      "url": "https://doi.org/10.1007/s10208-011-9098-0",
+      "location": "Definition 3.2, p. 739, pointwise distance"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Compare aligned observations by their TopoAE density shares or empirical Chazal distances.",
+    "definition": "TopoAE sums exp(−(d/D)²/σ) over each row, including self. D is the diameter of that space. Divide row sums by their total and take the L1 distance between the two vectors. For Chazal, sort distances including self and duplicates. With t = n × mass, sum the first floor(t) squared distances and the fractional share of the next. Divide by t and take a square root. ZADU divides each profile by its own diameter and takes the mean absolute difference.",
+    "interpretation": "Lower is better. TopoAE is in [0, 2). The Chazal comparison is in [0, sqrt(1 − 1/(n × mass))]. Both require a positive diameter in each space."
+  },
+  "outputs": {
+    "global_keys": [
+      "distance_to_measure"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "TopoAE density L1 and the ZADU comparison of Chazal profiles on both public paths.",
+      "default_method": "topoae",
+      "methods": [
+        "topoae",
+        "chazal"
+      ]
+    }
+  },
+  "fixtures": "fixtures/dtm.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Lean and Python agree exactly on the kernel exponents or squared pointwise DTM values. Python encloses exponentials and square roots with rational intervals and checks both methods through both public paths.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P2)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/DTM",
+    "evidence": "lean/DTM/evidence.json",
+    "domain": "Two aligned samples of n rows. Squared distances divided by the squared diameter lie in [0,1] with zero diagonal. TopoAE uses sigma > 0. Chazal uses 1 < n * mass < n and sorted permutations including self.",
+    "scope": "Real-valued bounds for density L1 and the ZADU mean absolute difference of normalized pointwise DTM values. The four-point witness uses integer coordinates. The Chazal comparison is reference only.",
+    "theorems": {
+      "P1": [
+        "DTM.raw_bounds",
+        "DTM.normalized_l1",
+        "DTM.topoae_bounds",
+        "DTM.Witness.topoae_zero"
+      ],
+      "P2": [
+        "DTM.first_zero",
+        "DTM.weighted_bounds",
+        "DTM.point_bounds",
+        "DTM.chazal_bounds",
+        "DTM.Witness.geometry",
+        "DTM.Witness.normalized",
+        "DTM.Witness.sorted",
+        "DTM.Witness.chazal_attains",
+        "DTM.Witness.counterexample"
+      ]
+    }
+  }
+}

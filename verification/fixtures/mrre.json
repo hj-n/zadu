@@ -1,0 +1,198 @@
+[
+  {
+    "id": "permuted_1",
+    "layout_id": "permuted_1",
+    "dataset": "permuted",
+    "params": {
+      "k": 1,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.45,
+      "mrre_missing": 0.55
+    }
+  },
+  {
+    "id": "permuted_1_theoretical",
+    "layout_id": "permuted_1",
+    "dataset": "permuted",
+    "params": {
+      "k": 1,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.26666666666666666,
+      "mrre_missing": 0.4
+    }
+  },
+  {
+    "id": "preserved_2",
+    "layout_id": "preserved_2",
+    "dataset": "preserved",
+    "params": {
+      "k": 2,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 1.0,
+      "mrre_missing": 1.0
+    }
+  },
+  {
+    "id": "preserved_2_theoretical",
+    "layout_id": "preserved_2",
+    "dataset": "preserved",
+    "params": {
+      "k": 2,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 1.0,
+      "mrre_missing": 1.0
+    }
+  },
+  {
+    "id": "tied_3",
+    "layout_id": "tied_3",
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.76,
+      "mrre_missing": 0.76
+    }
+  },
+  {
+    "id": "tied_3_theoretical",
+    "layout_id": "tied_3",
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.6571428571428571,
+      "mrre_missing": 0.6571428571428571
+    }
+  },
+  {
+    "id": "cloud_4",
+    "layout_id": "cloud_4",
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.7692307692307693,
+      "mrre_missing": 0.7948717948717948
+    }
+  },
+  {
+    "id": "cloud_4_theoretical",
+    "layout_id": "cloud_4",
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.7,
+      "mrre_missing": 0.7333333333333333
+    }
+  },
+  {
+    "id": "permuted_5",
+    "layout_id": "permuted_5",
+    "dataset": "permuted",
+    "params": {
+      "k": 4,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.37272727272727274,
+      "mrre_missing": 0.403030303030303
+    }
+  },
+  {
+    "id": "permuted_5_theoretical",
+    "layout_id": "permuted_5",
+    "dataset": "permuted",
+    "params": {
+      "k": 4,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.26071428571428573,
+      "mrre_missing": 0.29642857142857143
+    }
+  },
+  {
+    "id": "paper_30",
+    "layout_id": "paper_30",
+    "dataset": "mrre_witness",
+    "params": {
+      "k": 20,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": -0.01119133265713855,
+      "mrre_missing": 0.42683473707996733
+    }
+  },
+  {
+    "id": "paper_30_theoretical",
+    "layout_id": "paper_30",
+    "dataset": "mrre_witness",
+    "params": {
+      "k": 20,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 0.0,
+      "mrre_missing": 0.43317822808675716
+    }
+  },
+  {
+    "id": "only_neighbor",
+    "layout_id": "only_neighbor",
+    "dataset": "mrre_only_neighbor",
+    "params": {
+      "k": 1,
+      "normalization": "paper",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 1.0,
+      "mrre_missing": 1.0
+    }
+  },
+  {
+    "id": "only_neighbor_theoretical",
+    "layout_id": "only_neighbor",
+    "dataset": "mrre_only_neighbor",
+    "params": {
+      "k": 1,
+      "normalization": "theoretical",
+      "tie_method": "index"
+    },
+    "expected": {
+      "mrre_false": 1.0,
+      "mrre_missing": 1.0
+    }
+  }
+]

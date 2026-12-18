@@ -1,0 +1,457 @@
+{
+  "metric_id": "class_aware_trustworthiness_continuity",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "fd9db1b140dbbf60483f8b0fa2e0beb17d57d6d59ffacbd38905a80b2282fa87",
+  "theorems": {
+    "P1": [
+      "CATNC.split_penalty",
+      "CATNC.split_row",
+      "CATNC.decomposition",
+      "CATNC.dominance"
+    ],
+    "P2": [
+      "CATNC.perfect_iff",
+      "CATNC.nh_gain",
+      "CATNC.qnx_lcmc",
+      "CATNC.no_ties",
+      "CATNC.counterexample"
+    ]
+  },
+  "dependencies": {
+    "CATNC.split_penalty": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.split_row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.decomposition": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.dominance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.perfect_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.nh_gain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.qnx_lcmc": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CATNC.no_ties": [
+      "propext"
+    ],
+    "CATNC.counterexample": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "permuted_1",
+      "nh": [
+        "4/5",
+        "1/5"
+      ],
+      "ordinary": [
+        "4/15",
+        "2/5"
+      ],
+      "qnx": "0",
+      "reverse": [
+        "14/15",
+        "4/5"
+      ],
+      "rows": [
+        [
+          "1/3",
+          "1/3",
+          "1",
+          "1/3",
+          "1/3"
+        ],
+        [
+          "2/3",
+          "1/3",
+          "1",
+          "0",
+          "1/3"
+        ]
+      ],
+      "scores": [
+        "7/15",
+        "7/15"
+      ]
+    },
+    {
+      "id": "preserved_2",
+      "nh": [
+        "1/2",
+        "1/2"
+      ],
+      "ordinary": [
+        "1",
+        "1"
+      ],
+      "qnx": "1",
+      "reverse": [
+        "1",
+        "1"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "tied_3",
+      "nh": [
+        "3/10",
+        "3/10"
+      ],
+      "ordinary": [
+        "11/15",
+        "13/15"
+      ],
+      "qnx": "4/5",
+      "reverse": [
+        "14/15",
+        "13/15"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1/3",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "2/3"
+        ]
+      ],
+      "scores": [
+        "13/15",
+        "14/15"
+      ]
+    },
+    {
+      "id": "cloud_4",
+      "nh": [
+        "1/4",
+        "1/12"
+      ],
+      "ordinary": [
+        "23/30",
+        "7/10"
+      ],
+      "qnx": "7/12",
+      "reverse": [
+        "5/6",
+        "1"
+      ],
+      "rows": [
+        [
+          "4/5",
+          "1/5",
+          "4/5",
+          "1",
+          "1",
+          "4/5"
+        ],
+        [
+          "1",
+          "4/5",
+          "1",
+          "1",
+          "1",
+          "2/5"
+        ]
+      ],
+      "scores": [
+        "23/30",
+        "13/15"
+      ]
+    },
+    {
+      "id": "tied_5",
+      "nh": [
+        "4/15",
+        "3/10"
+      ],
+      "ordinary": [
+        "13/15",
+        "8/9"
+      ],
+      "qnx": "5/6",
+      "reverse": [
+        "83/90",
+        "14/15"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "8/9",
+          "7/9",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1",
+          "5/6"
+        ]
+      ],
+      "scores": [
+        "14/15",
+        "29/30"
+      ]
+    },
+    {
+      "id": "cloud_6",
+      "nh": [
+        "1/4",
+        "1/6"
+      ],
+      "ordinary": [
+        "1/4",
+        "1/4"
+      ],
+      "qnx": "13/16",
+      "reverse": [
+        "7/12",
+        "1"
+      ],
+      "rows": [
+        [
+          "1/2",
+          "0",
+          "0",
+          "1",
+          "0",
+          "0"
+        ],
+        [
+          "1",
+          "1",
+          "0",
+          "1",
+          "1",
+          "0"
+        ]
+      ],
+      "scores": [
+        "1/4",
+        "2/3"
+      ]
+    },
+    {
+      "id": "ca_rectangle_released",
+      "nh": [
+        "0",
+        "1"
+      ],
+      "ordinary": [
+        "0",
+        "0"
+      ],
+      "qnx": "0",
+      "reverse": [
+        "0",
+        "0"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "ca_reverse_released",
+      "nh": [
+        "1",
+        "0"
+      ],
+      "ordinary": [
+        "0",
+        "0"
+      ],
+      "qnx": "0",
+      "reverse": [
+        "1",
+        "1"
+      ],
+      "rows": [
+        [
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "scores": [
+        "0",
+        "0"
+      ]
+    },
+    {
+      "id": "ca_coincident_released",
+      "nh": [
+        "1/2",
+        "1/2"
+      ],
+      "ordinary": [
+        "1",
+        "1"
+      ],
+      "qnx": "1",
+      "reverse": [
+        "1",
+        "1"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "ca_coincident_expected",
+      "nh": [
+        "1/3",
+        "1/3"
+      ],
+      "ordinary": [
+        "1",
+        "1"
+      ],
+      "qnx": "1",
+      "reverse": [
+        "1",
+        "1"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    },
+    {
+      "id": "ca_rectangle_index",
+      "nh": [
+        "0",
+        "1/2"
+      ],
+      "ordinary": [
+        "0",
+        "0"
+      ],
+      "qnx": "1/2",
+      "reverse": [
+        "0",
+        "0"
+      ],
+      "rows": [
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "scores": [
+        "1",
+        "1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,426 @@
+{
+  "metric_id": "distance_to_measure",
+  "zadu": "0.5.4",
+  "revision": "ef24f534194a3f884d455431525d247c8ae1c5df",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1\u2013P2)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Lean and Python agree exactly on the kernel exponents or squared pointwise DTM values. Python encloses exponentials and square roots with rational intervals and checks both methods through both public paths.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.3699579525093317
+      },
+      "scores": {
+        "distance_to_measure": 0.3699579525093317
+      },
+      "local_keys": [],
+      "max_abs_error": 1.2515554069490075e-16,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.3699579525093317
+      },
+      "scores": {
+        "distance_to_measure": 0.3699579525093317
+      },
+      "local_keys": [],
+      "max_abs_error": 1.2515554069490075e-16,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.802494619721125e-45,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.802494619721125e-45,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.03524776818306011
+      },
+      "scores": {
+        "distance_to_measure": 0.03524776818306019
+      },
+      "local_keys": [],
+      "max_abs_error": 9.755063664474941e-17,
+      "sigma": 0.5,
+      "method": "topoae"
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.03524776818306011
+      },
+      "scores": {
+        "distance_to_measure": 0.03524776818306019
+      },
+      "local_keys": [],
+      "max_abs_error": 9.755063664474941e-17,
+      "sigma": 0.5,
+      "method": "topoae"
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.19541932223416425
+      },
+      "scores": {
+        "distance_to_measure": 0.1954193222341642
+      },
+      "local_keys": [],
+      "max_abs_error": 4.7775670142261986e-17,
+      "sigma": 0.2,
+      "method": "topoae"
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.19541932223416425
+      },
+      "scores": {
+        "distance_to_measure": 0.1954193222341642
+      },
+      "local_keys": [],
+      "max_abs_error": 4.7775670142261986e-17,
+      "sigma": 0.2,
+      "method": "topoae"
+    },
+    {
+      "case": "cloud_5",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.09017665089053523
+      },
+      "scores": {
+        "distance_to_measure": 0.09017665089053518
+      },
+      "local_keys": [],
+      "max_abs_error": 3.920856408108028e-17,
+      "mass": 0.45,
+      "method": "chazal"
+    },
+    {
+      "case": "cloud_5",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.09017665089053523
+      },
+      "scores": {
+        "distance_to_measure": 0.09017665089053518
+      },
+      "local_keys": [],
+      "max_abs_error": 3.920856408108028e-17,
+      "mass": 0.45,
+      "method": "chazal"
+    },
+    {
+      "case": "tetrahedron_narrow",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.0000000000000006e-45,
+      "sigma": 0.001,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_narrow",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 4.0000000000000006e-45,
+      "sigma": 0.001,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_default",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "sigma": 0.1,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_default",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "sigma": 0.1,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_wide",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "sigma": 10.0,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_wide",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "sigma": 10.0,
+      "method": "topoae"
+    },
+    {
+      "case": "exchange",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "scores": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "local_keys": [],
+      "max_abs_error": 1.776356839410601e-16,
+      "sigma": 0.001,
+      "method": "topoae"
+    },
+    {
+      "case": "exchange",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "scores": {
+        "distance_to_measure": 1.2000000000000002
+      },
+      "local_keys": [],
+      "max_abs_error": 1.776356839410601e-16,
+      "sigma": 0.001,
+      "method": "topoae"
+    },
+    {
+      "case": "tetrahedron_fractional",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.5773502691896257
+      },
+      "scores": {
+        "distance_to_measure": 0.5773502691896257
+      },
+      "local_keys": [],
+      "max_abs_error": 3.3450280739356345e-17,
+      "method": "chazal",
+      "mass": 0.375
+    },
+    {
+      "case": "tetrahedron_fractional",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.5773502691896257
+      },
+      "scores": {
+        "distance_to_measure": 0.5773502691896257
+      },
+      "local_keys": [],
+      "max_abs_error": 3.3450280739356345e-17,
+      "method": "chazal",
+      "mass": 0.375
+    },
+    {
+      "case": "tetrahedron_two",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.7071067811865476
+      },
+      "scores": {
+        "distance_to_measure": 0.7071067811865477
+      },
+      "local_keys": [],
+      "max_abs_error": 1.5935876902978023e-16,
+      "method": "chazal",
+      "mass": 0.5
+    },
+    {
+      "case": "tetrahedron_two",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.7071067811865476
+      },
+      "scores": {
+        "distance_to_measure": 0.7071067811865477
+      },
+      "local_keys": [],
+      "max_abs_error": 1.5935876902978023e-16,
+      "method": "chazal",
+      "mass": 0.5
+    },
+    {
+      "case": "tetrahedron_three",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.2391463117381003
+      },
+      "scores": {
+        "distance_to_measure": 0.2391463117381003
+      },
+      "local_keys": [],
+      "max_abs_error": 3.517793177759191e-17,
+      "method": "chazal",
+      "mass": 0.75
+    },
+    {
+      "case": "tetrahedron_three",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.2391463117381003
+      },
+      "scores": {
+        "distance_to_measure": 0.2391463117381003
+      },
+      "local_keys": [],
+      "max_abs_error": 3.517793177759191e-17,
+      "method": "chazal",
+      "mass": 0.75
+    },
+    {
+      "case": "rectangle_topoae",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "rectangle_topoae",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.0
+      },
+      "scores": {
+        "distance_to_measure": 1.1102230246251565e-16
+      },
+      "local_keys": [],
+      "max_abs_error": 1.1102230246251565e-16,
+      "method": "topoae",
+      "sigma": 0.1
+    },
+    {
+      "case": "rectangle_chazal",
+      "path": "direct",
+      "expected": {
+        "distance_to_measure": 0.18377223398316206
+      },
+      "scores": {
+        "distance_to_measure": 0.18377223398316206
+      },
+      "local_keys": [],
+      "max_abs_error": 7.976586724465037e-18,
+      "method": "chazal",
+      "mass": 0.5
+    },
+    {
+      "case": "rectangle_chazal",
+      "path": "runner",
+      "expected": {
+        "distance_to_measure": 0.18377223398316206
+      },
+      "scores": {
+        "distance_to_measure": 0.18377223398316206
+      },
+      "local_keys": [],
+      "max_abs_error": 7.976586724465037e-18,
+      "method": "chazal",
+      "mass": 0.5
+    }
+  ],
+  "max_abs_error": 1.776356839410601e-16
+}

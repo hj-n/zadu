@@ -112,7 +112,7 @@ def test_measure_many_reuses_one_maximum_k_original_resource(monkeypatch):
         if key.space is Space.EMBEDDED and key.kind is ResourceKind.KNN
     ]
     assert [(key.k, key.kind) for key in original_knn] == [(11, ResourceKind.KNN)]
-    assert [key.k for key in embedded_knn] == [11] * len(embeddings)
+    assert not embedded_knn
 
 
 def test_measure_many_reports_json_compatible_batch_diagnostics():

@@ -547,12 +547,14 @@ def test_mlx_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device, dtype
     )
     template = ZADU(
         [
-            {"id": "tnc", "params": {"k": 3}},
+            {"id": "ca_tnc", "params": {"k": 3, "tie_method": "index"}},
             {"id": "mrre", "params": {"k": 4}},
         ],
         orig,
     )._execution_plan.rank_comparison_plan
     assert template is not None
+    # Exercise optional backend masks even though T&C now uses rank excess.
+    template = replace(template, membership_ks=(3,))
     bytes_per_row = orig.shape[0] * 24 + max(template.membership_ks) ** 2
     plan = replace(
         template,
@@ -564,7 +566,7 @@ def test_mlx_selected_ranks_match_numpy_on_ties_and_bounded_blocks(device, dtype
     expected = (
         NumpyResourceProvider()
         .build_rank_comparisons(
-            plan,
+            template,
             orig,
             emb,
             orig_knn=orig_knn,
@@ -615,7 +617,7 @@ def test_mlx_selected_ranks_record_geodesic_fallback():
     orig = np.asarray([[0.0, 0.0], [0.1, 0.2], [-0.2, 0.1], [0.3, -0.1], [-0.1, -0.3]])
     emb = np.asarray([[0.0], [1.0], [2.0], [3.0], [4.0]])
     runner = ZADU(
-        [{"id": "tnc", "params": {"k": 1}}],
+        [{"id": "tnc", "params": {"k": 1, "tie_method": "index"}}],
         orig,
         geodesic=True,
         execution=ExecutionConfig(backend="mlx", device="cpu", dtype="float64"),
@@ -672,7 +674,7 @@ def test_zadu_mlx_routes_all_neighbor_metrics_and_preserves_scores():
     emb = orig @ rng.normal(size=(8, 2)) + rng.normal(scale=0.05, size=(72, 2))
     labels = np.arange(orig.shape[0]) % 4
     specs = [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "nh", "params": {"k": 4}},
         {"id": "proc", "params": {"k": 3}},
@@ -732,7 +734,7 @@ def test_zadu_mlx_mixed_pair_plan_keeps_selected_ranks_blockwise():
     emb = orig @ rng.normal(size=(6, 2))
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
     ]
     expected = ZADU(specs, orig).measure(emb)
     runner = ZADU(
@@ -780,7 +782,7 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
     orig = rng.normal(size=(80, 6))
     config = ExecutionConfig(backend="mlx", device="gpu", dtype="float32")
     specs = [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "topo", "params": {"k": 4}},
     ]
@@ -804,7 +806,9 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
         )
     )
 
-    selected_rank_bytes_per_row = orig.shape[0] * 24 + 5**2
+    # Positive rank excess no longer allocates a k-by-k membership mask.
+    assert baseline._execution_plan.rank_comparison_plan.membership_ks == ()
+    selected_rank_bytes_per_row = orig.shape[0] * 24
     budget = (
         baseline._execution_plan.estimated_cache_bytes + 2 * selected_rank_bytes_per_row
     )
@@ -830,25 +834,14 @@ def test_mlx_plan_accounts_for_neighbor_working_memory_and_budget():
     assert comparison.details["provider_fallback"] is False
     assert bounded._execution_plan.planned_peak_bytes <= budget
 
+    single = specs[:1]
+    cache = ZADU(single, orig, execution=config)._execution_plan.estimated_cache_bytes
+    minimum = cache + selected_rank_bytes_per_row
+    fits = ZADU(single, orig, execution=replace(config, memory_budget=minimum))
+    assert fits._execution_plan.rank_comparison_plan.block_rows == 1
+    assert fits._execution_plan.planned_peak_bytes == minimum
     with pytest.raises(MemoryError, match="peak working memory"):
-        ZADU(
-            [{"id": "tnc", "params": {"k": 5}}],
-            orig,
-            execution=ExecutionConfig(
-                backend="mlx",
-                device="gpu",
-                dtype="float32",
-                memory_budget=(
-                    ZADU(
-                        [{"id": "tnc", "params": {"k": 5}}],
-                        orig,
-                        execution=config,
-                    )._execution_plan.estimated_cache_bytes
-                    + selected_rank_bytes_per_row
-                    - 1
-                ),
-            ),
-        )
+        ZADU(single, orig, execution=replace(config, memory_budget=minimum - 1))
 
 
 def test_mlx_native_batch_pairwise_and_ranking_match_independent_results():
@@ -930,7 +923,7 @@ def test_zadu_mlx_measure_many_uses_native_batches_and_preserves_scores():
     ]
     specs = [
         {"id": "stress"},
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 7}},
         {"id": "topo", "params": {"k": 4}},
     ]
@@ -1120,7 +1113,7 @@ def test_mlx_native_batch_overflow_reports_the_exact_embedding_index():
     embeddings = [rng.normal(size=(32, 2)) for _ in range(3)]
     embeddings[1][0, 0] = np.finfo(np.float64).max
     runner = ZADU(
-        [{"id": "stress"}],
+        [{"id": "lcmc"}],
         orig,
         execution=ExecutionConfig(
             backend="mlx",
@@ -1136,3 +1129,28 @@ def test_mlx_native_batch_overflow_reports_the_exact_embedding_index():
     assert error.value.embedding_index == 1
     assert isinstance(error.value.__cause__, BatchResourceError)
     assert "cannot be represented" in str(error.value.__cause__)
+
+
+def test_mlx_native_batch_stress_rescales_before_float32_conversion():
+    _mlx_provider()
+    rng = np.random.default_rng(24)
+    orig = rng.normal(size=(32, 4))
+    embeddings = [rng.normal(size=(32, 2)) for _ in range(3)]
+    embeddings[1][0, 0] = np.finfo(np.float64).max
+    runner = ZADU(
+        [{"id": "stress"}],
+        orig,
+        execution=ExecutionConfig(
+            backend="mlx",
+            device="gpu",
+            dtype="float32",
+            embedding_workers=3,
+        ),
+    )
+
+    actual = runner.measure_many(embeddings)
+    assert runner.last_run_info["native_batch_size"] == 3
+    reference = ZADU([{"id": "stress"}], orig).measure_many(embeddings)
+    for result, expected in zip(actual, reference, strict=True):
+        assert np.isfinite(result[0]["stress"])
+        assert result[0]["stress"] == pytest.approx(expected[0]["stress"], rel=2e-6)

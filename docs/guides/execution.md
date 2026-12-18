@@ -26,8 +26,8 @@ The budget covers planned shared resources and the working buffers accounted
 for by the execution planner. It is **not a process RSS limit**. Inputs,
 including the runner's copy of the original array, retained results, Python
 objects, framework memory pools, and arbitrary callable allocations are outside
-that budget. Gap Index estimates Qhull workspace rather than controlling its
-native allocator.
+that budget. Gap Index estimates workspace for Qhull, face adjacency and
+variable-width integer arithmetic.
 
 Procrustes and Gap Index finalize their working-memory estimates after the
 projection shape is known. Their estimates appear in
@@ -36,7 +36,12 @@ projection shape is known. Their estimates appear in
 ## Use temporary disk storage for pair ordering
 
 Spearman and Non-Metric Stress order all `n * (n - 1) / 2` unique sample pairs.
-When that order does not fit in memory, allow ZADU to use temporary files:
+In 0.6.0, both Non-Metric Stress tie policies can share
+one sort. Within each tie in the original distances, the external merge
+orders projected lengths from smallest to largest. The two fits reuse
+the same temporary block storage in sequence.
+
+When that order does not fit in memory, allow ZADU to use temporary files.
 
 ```python
 from tempfile import TemporaryDirectory
@@ -72,9 +77,10 @@ I/O for lower RAM use and runs through NumPy even with an accelerator selected.
 | `metric_working_bytes` | Planned scratch for metrics with a workspace declaration |
 
 Blocking and disk ordering preserve the metric definition. Floating-point
-results may differ across dtypes or reduction orders. S&C and CADI retain their
-own randomized algorithms; “exact” execution does not mean those measures
-enumerate every possible walk or triplet.
+results may differ across dtypes or reduction orders. S&C and CADI use
+sampling by default even when the execution backend performs exact neighbor
+search. Set [CADI](../measures/class-angular-distortion-index.md#sampling)
+to `sampling="exact"` to evaluate its full population mean.
 
 See [Execution backends](../backends.md) to select a device, or
 [Execution DAG](../development/execution-dag.md) for resource-sharing details.

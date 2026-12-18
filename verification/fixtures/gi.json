@@ -1,0 +1,330 @@
+[
+  {
+    "dataset": "tilted",
+    "params": {},
+    "id": "tilted_1",
+    "expected": {
+      "gap_index": 0.144599562308801
+    }
+  },
+  {
+    "dataset": "affine",
+    "params": {},
+    "id": "affine_2",
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "dataset": "thin_share",
+    "params": {
+      "denominator_floor": 1e-06
+    },
+    "id": "thin_share_3",
+    "expected": {
+      "gap_index": 3.749998125000469e-07
+    }
+  },
+  {
+    "dataset": "thin_share",
+    "params": {},
+    "id": "thin_share_4",
+    "expected": {
+      "gap_index": 4.999997500000625e-07
+    }
+  },
+  {
+    "id": "gi_flip_3_ac",
+    "dataset": "gi_flip_3_ac",
+    "kite": {
+      "slope": 3,
+      "step": 100000,
+      "diagonal": "ac"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "id": "gi_flip_3_bd",
+    "dataset": "gi_flip_3_bd",
+    "kite": {
+      "slope": 3,
+      "step": 100000,
+      "diagonal": "bd"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.8888890123455419
+    }
+  },
+  {
+    "id": "gi_flip_10_ac",
+    "dataset": "gi_flip_10_ac",
+    "kite": {
+      "slope": 10,
+      "step": 100000,
+      "diagonal": "ac"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "id": "gi_flip_10_bd",
+    "dataset": "gi_flip_10_bd",
+    "kite": {
+      "slope": 10,
+      "step": 100000,
+      "diagonal": "bd"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.9900000009999999
+    }
+  },
+  {
+    "id": "gi_flip_31_ac",
+    "dataset": "gi_flip_31_ac",
+    "kite": {
+      "slope": 31,
+      "step": 100000,
+      "diagonal": "ac"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "id": "gi_flip_31_bd",
+    "dataset": "gi_flip_31_bd",
+    "kite": {
+      "slope": 31,
+      "step": 100000,
+      "diagonal": "bd"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.9989594172845013
+    }
+  },
+  {
+    "id": "gi_bound_2",
+    "dataset": "gi_bound_2",
+    "kite": {
+      "reciprocal": 2
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.6666666666666666
+    }
+  },
+  {
+    "id": "gi_bound_4",
+    "dataset": "gi_bound_4",
+    "kite": {
+      "reciprocal": 4
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.8571428571428571
+    }
+  },
+  {
+    "id": "gi_bound_10",
+    "dataset": "gi_bound_10",
+    "kite": {
+      "reciprocal": 10
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.9473684210526315
+    }
+  },
+  {
+    "id": "gi_bound_100",
+    "dataset": "gi_bound_100",
+    "kite": {
+      "reciprocal": 100
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.9949748743718593
+    }
+  },
+  {
+    "id": "gi_flip_10000_ac",
+    "dataset": "gi_flip_10000_ac",
+    "kite": {
+      "slope": 10000,
+      "step": 100000,
+      "diagonal": "ac"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "id": "gi_flip_10000_bd",
+    "dataset": "gi_flip_10000_bd",
+    "kite": {
+      "slope": 10000,
+      "step": 100000,
+      "diagonal": "bd"
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.99999999
+    }
+  },
+  {
+    "id": "gi_square",
+    "dataset": "gi_square",
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.0
+    }
+  },
+  {
+    "id": "gi_near",
+    "dataset": "gi_near",
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          50,
+          50
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          10000000000000000,
+          0
+        ],
+        [
+          0,
+          10000000000000000
+        ],
+        [
+          20000000000000000,
+          20000000000000000
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.8473609129814551
+    }
+  },
+  {
+    "id": "gi_zero_face",
+    "dataset": "gi_zero_face",
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    "params": {},
+    "expected": {
+      "gap_index": 0.4
+    }
+  }
+]

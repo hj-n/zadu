@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import math
 from collections import deque
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import replace
@@ -19,18 +18,16 @@ from .engine.batching import BatchExecutionPlan, build_batch_execution_plan
 from .engine.config import ExecutionConfig
 from .engine.errors import EmbeddingExecutionError
 from .engine.planner import build_execution_plan
-from .engine.resources import ResourceCache, ResourceKind, Space
+from .engine.resolve import resolve_specs
+from .engine.resources import OriginalLabelPairs, ResourceCache, ResourceKind, Space
 from .engine.result import build_many_run_info, build_run_info, build_stream_run_info
 from .engine.streaming import EmbeddingResult
 from .engine.workspace import gap_workspace, procrustes_workspace
 from .measures.utils.validation import (
     as_finite_2d,
     validate_labels,
-    validate_neighbor_k,
-    validate_positive_real,
-    validate_trustworthiness_k,
 )
-from .registry import METRIC_BY_ALIAS, METRIC_BY_ID, MetricDefinition
+from .registry import METRIC_BY_ALIAS
 
 
 class ZADU:
@@ -51,7 +48,6 @@ class ZADU:
         max_memory_bytes: int | None = None,
         execution: ExecutionConfig | None = None,
     ):
-        self.spec_list = deepcopy(spec_list)
         self.return_local = bool(return_local)
         self.verbose = bool(verbose)
         self.geodesic = bool(geodesic)
@@ -69,6 +65,7 @@ class ZADU:
         # Compatibility views backed by the typed resource cache.
         self.distance_matrices_flag = False
         self.ranking_k = -1
+        self.knn_orig_k = -1
         self.knn_both_k = -1
         self.knn_emb_k = -1
         self.orig_distance_matrix = None
@@ -78,9 +75,21 @@ class ZADU:
         self.orig_knn_indices = None
         self.emb_knn_indices = None
 
-        self._definitions: list[MetricDefinition] = []
-        self._validate_and_normalize_specs()
-        self._interpret_specs()
+        self._metrics = resolve_specs(spec_list, len(self.orig))
+        self._label_pairs = (
+            OriginalLabelPairs(self.orig)
+            if self.max_memory_bytes is None
+            and any(d.alias == "l_tnc" for d in self._definitions)
+            else None
+        )
+        # Reusable requests retain omissions and explicit automatic values.
+        # Only the plan and run diagnostics should contain dataset-specific defaults.
+        self.spec_list = deepcopy(
+            [
+                {"id": metric.definition.id, "params": spec.get("params") or {}}
+                for metric, spec in zip(self._metrics, spec_list, strict=True)
+            ]
+        )
         self._provider = create_resource_provider(self.execution)
         provider_working_memory = getattr(
             self._provider,
@@ -88,11 +97,9 @@ class ZADU:
             None,
         )
         self._execution_plan = build_execution_plan(
-            self._definitions,
-            self.spec_list,
+            self._metrics,
             n_samples=self.orig.shape[0],
             original_dimension=self.orig.shape[1],
-            default_k=self.DEFAULT_K,
             memory_budget=self.max_memory_bytes,
             geodesic=self.geodesic,
             backend=self._provider.name,
@@ -102,6 +109,7 @@ class ZADU:
             temporary_directory=self.execution.temporary_directory,
             temporary_budget=self.execution.temporary_budget_bytes,
         )
+        self._sync_plan_views()
         self.distance_matrices_flag = any(
             key.kind is ResourceKind.DISTANCE_MATRIX
             for key in self._execution_plan.resources
@@ -133,6 +141,15 @@ class ZADU:
             geodesic=self.geodesic,
         )
         self._prepare_original_space()
+
+    @property
+    def _definitions(self):
+        return tuple(metric.definition for metric in self._metrics)
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        # NumPy copies and some pickle protocols discard read-only flags.
+        self.orig.flags.writeable = False
 
     def measure(self, emb, label=None):
         """Compute every configured metric for *emb* in specification order."""
@@ -616,16 +633,15 @@ class ZADU:
             else self.max_memory_bytes - base.estimated_cache_bytes
         )
         estimates = {}
-        for index, (spec, definition) in enumerate(
-            zip(self.spec_list, self._definitions, strict=True)
-        ):
+        for index, metric in enumerate(self._metrics):
+            definition = metric.definition
             width = max(8, itemsize, self.orig.dtype.itemsize)
             if definition.workspace == "procrustes":
                 workspace = procrustes_workspace(
                     len(self.orig),
                     self.orig.shape[1],
                     dimension,
-                    spec["params"].get("k", self.DEFAULT_K),
+                    metric.params["k"],
                     width,
                 )
             elif definition.workspace == "gap":
@@ -634,7 +650,7 @@ class ZADU:
                     self.orig.shape[1],
                     dimension,
                     width,
-                    precomputed=spec["params"].get("metric") == "precomputed",
+                    precomputed=metric.params.get("metric") == "precomputed",
                 )
             else:
                 continue
@@ -664,7 +680,8 @@ class ZADU:
                 if definition.needs_label
             ]
             raise ValueError(f"Label is required for measure(s): {', '.join(names)}")
-        return validate_labels(label, self.orig.shape[0])
+        minimum = 2 if any(d.alias == "ca_tnc" for d in self._definitions) else 1
+        return validate_labels(label, self.orig.shape[0], min_classes=minimum)
 
     def _measure_validated(self, emb_array, label_array):
         """Measure one validated projection and return its result and diagnostics."""
@@ -711,15 +728,16 @@ class ZADU:
         """Finish paired resources and metrics after projection preparation."""
 
         run_started = perf_counter()
-        cache.prepare_paired(self.orig, emb_array)
 
         score_results = []
         local_results = []
         metric_timings = []
-        for index, (spec, definition) in enumerate(
-            zip(self.spec_list, self._definitions, strict=True)
-        ):
-            exec_params = dict(spec["params"])
+        partitions = {}
+        metric_info = {}
+        for index, metric in enumerate(self._metrics):
+            definition = metric.definition
+            cache.prepare_paired(self.orig, emb_array, index, labels=label_array)
+            exec_params = dict(metric.params)
             if "orig" in definition.inputs:
                 exec_params["orig"] = self.orig
             if "emb" in definition.inputs:
@@ -747,7 +765,30 @@ class ZADU:
             if self.verbose:
                 print(f"Computing {definition.id}")
             metric_started = perf_counter()
-            result = definition.load().measure(**exec_params)
+            if definition.alias == "c_evm":
+                result, info = definition.load().evaluate(
+                    **exec_params, cache=partitions
+                )
+                metric_info[index] = {"partition": info}
+            elif definition.alias == "l_tnc":
+                result, info = definition.load().evaluate(
+                    **exec_params, cache=self._label_pairs
+                )
+                metric_info[index] = {"l_tnc": info}
+            elif definition.alias == "kl_div" or (
+                definition.alias == "dtm" and metric.params["method"] == "chazal"
+            ):
+                result, info = definition.load().measure(
+                    **exec_params, return_info=True
+                )
+                metric_info[index] = {definition.alias: info}
+            elif definition.alias == "snc":
+                result, info = definition.load().measure(
+                    **exec_params, return_info=True
+                )
+                metric_info[index] = {"directions": info}
+            else:
+                result = definition.load().measure(**exec_params)
             metric_timings.append((definition.id, perf_counter() - metric_started))
             if self.return_local and definition.supports_local:
                 score, local = result
@@ -769,6 +810,8 @@ class ZADU:
             total_seconds=preparation_seconds + perf_counter() - run_started,
             snc_effective_workers=snc_effective_workers,
         )
+        for index, info in metric_info.items():
+            run_info["metrics"][index].update(info)
         if self.return_local:
             return (score_results, local_results), run_info
         return score_results, run_info
@@ -807,12 +850,9 @@ class ZADU:
         return dict(snc_plan.effective_workers)
 
     def _parallel_fallback_reason(self) -> str | None:
-        for spec, definition in zip(
-            self.spec_list,
-            self._definitions,
-            strict=True,
-        ):
-            params = spec["params"]
+        for metric in self._metrics:
+            definition = metric.definition
+            params = dict(metric.params)
             if _contains_mutable_random_state(params):
                 return "mutable_random_state"
             if (
@@ -820,11 +860,6 @@ class ZADU:
                 and params.get("random_state") is None
             ):
                 return "unseeded_snc"
-            if (
-                definition.id == "label_trustworthiness_and_continuity"
-                and str(params.get("cvm", "dsc")).lower() == "ch_btw"
-            ):
-                return "global_random_state"
             if definition.id == "clustering_and_external_validation_measure":
                 clustering = str(params.get("clustering", "kmeans")).lower()
                 clustering_args = params.get("clustering_args")
@@ -870,113 +905,23 @@ class ZADU:
             )
         return replace(config, memory_budget=int(max_memory_bytes))
 
-    def _validate_and_normalize_specs(self) -> None:
-        if isinstance(self.spec_list, (str, bytes)) or not isinstance(
-            self.spec_list, Sequence
-        ):
-            raise TypeError("spec_list must be a sequence of measure specifications")
-
-        for spec in self.spec_list:
-            if not isinstance(spec, dict):
-                raise TypeError("Each measure specification must be a dictionary")
-            if "id" not in spec:
-                raise ValueError(
-                    f"Measure specification missing required key 'id': {spec}"
-                )
-
-            raw_id = spec["id"]
-            measure_id = raw_id.value if hasattr(raw_id, "value") else str(raw_id)
-            definition = METRIC_BY_ID.get(measure_id) or METRIC_BY_ALIAS.get(measure_id)
-            if definition is None:
-                raise ValueError(f"Invalid measure name: {measure_id}")
-
-            params = spec.get("params")
-            if params is None:
-                params = {}
-            if not isinstance(params, dict):
-                raise TypeError(
-                    f"Invalid params for measure {measure_id}: params must be a dict"
-                )
-
-            unknown = set(params) - definition.user_params
-            if unknown:
-                names = ", ".join(sorted(unknown))
-                raise ValueError(
-                    f"Invalid parameter(s) {names} for measure {definition.id}"
-                )
-
-            spec["id"] = definition.id
-            spec["params"] = params
-            if definition.id in {"distance_to_measure", "kl_divergence"}:
-                params["sigma"] = validate_positive_real(
-                    params.get("sigma", 0.1),
-                    "sigma",
-                )
-            if definition.id == "steadiness_cohesiveness":
-                self._validate_snc_params(params)
-            self._validate_k(definition, params)
-            self._definitions.append(definition)
-
-    def _validate_k(self, definition: MetricDefinition, params: dict[str, Any]) -> None:
-        if definition.k_rule is None:
-            return
-        value = params.get("k")
-        if definition.k_rule == "optional_neighbor" and value is None:
-            return
-        if value is None:
-            value = self.DEFAULT_K
-        if definition.k_rule == "trustworthiness":
-            validate_trustworthiness_k(self.orig.shape[0], value)
-        else:
-            validate_neighbor_k(self.orig.shape[0], value)
-
-    @staticmethod
-    def _validate_snc_params(params: dict[str, Any]) -> None:
-        if "iteration" in params:
-            iteration = params["iteration"]
-            if isinstance(iteration, bool) or not isinstance(iteration, Integral):
-                raise TypeError("iteration must be an integer")
-            if iteration < 1:
-                raise ValueError("iteration must be at least 1")
-            params["iteration"] = int(iteration)
-        for name, default in (("walk_num_ratio", 0.3), ("alpha", 0.1)):
-            if name in params:
-                params[name] = validate_positive_real(params.get(name, default), name)
-        if "n_jobs" in params:
-            n_jobs = params["n_jobs"]
-            if isinstance(n_jobs, bool) or not isinstance(n_jobs, Integral):
-                raise TypeError("n_jobs must be an integer")
-            if n_jobs < 1:
-                raise ValueError("n_jobs must be at least 1")
-            params["n_jobs"] = int(n_jobs)
-
-    def _interpret_specs(self) -> None:
-        for spec, definition in zip(self.spec_list, self._definitions, strict=True):
-            params = spec["params"]
-            for requirement in definition.resources:
-                if requirement.argument == "distance_matrices":
-                    self.distance_matrices_flag = True
-                elif (
-                    requirement.argument == "knn_ranking_info"
-                    or requirement.argument == "rank_comparisons"
+    def _sync_plan_views(self) -> None:
+        for metric in self._execution_plan.metric_plans:
+            for binding in metric.bindings:
+                k = binding.requests[0].k
+                if k is None:
+                    continue
+                argument = binding.requirement.argument
+                if argument in {"knn_ranking_info", "rank_comparisons"}:
+                    self.ranking_k = max(self.ranking_k, k)
+                elif argument == "knn_info" and binding.requirement.spaces == (
+                    Space.ORIGINAL,
                 ):
-                    self.ranking_k = max(
-                        self.ranking_k, params.get("k", self.DEFAULT_K)
-                    )
-                elif (
-                    requirement.argument == "knn_info"
-                    or requirement.argument == "neighbor_statistics"
-                ):
-                    default_k = (
-                        math.isqrt(self.orig.shape[0])
-                        if requirement.k_default_rule == "sqrt"
-                        else self.DEFAULT_K
-                    )
-                    self.knn_both_k = max(self.knn_both_k, params.get("k", default_k))
-                elif requirement.argument == "knn_emb_info":
-                    self.knn_emb_k = max(
-                        self.knn_emb_k, params.get("k", self.DEFAULT_K)
-                    )
+                    self.knn_orig_k = max(self.knn_orig_k, k)
+                elif argument in {"knn_info", "neighbor_statistics"}:
+                    self.knn_both_k = max(self.knn_both_k, k)
+                elif argument == "knn_emb_info":
+                    self.knn_emb_k = max(self.knn_emb_k, k)
 
     def _prepare_original_space(self) -> None:
         self._resource_cache.prepare_original(self.orig)
@@ -992,7 +937,7 @@ class ZADU:
         self._sync_resource_views()
 
     def _prepare_paired_resources(self) -> None:
-        self._resource_cache.prepare_paired(self.orig, self.emb)
+        self._resource_cache.prepare_paired(self.orig, self.emb, labels=self.label)
 
     def _sync_resource_views(self) -> None:
         self.orig_distance_matrix = self._resource_cache.distance_matrix(Space.ORIGINAL)

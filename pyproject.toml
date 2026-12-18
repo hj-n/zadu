@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zadu"
-version = "0.5.4"
+version = "0.6.0"
 description = "A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -51,6 +51,8 @@ docs = [
   "mkdocs>=1.6,<2",
   "mkdocs-material>=9.7,<10",
   "mkdocstrings[python]>=0.30,<1",
+  # mkdocstrings 0.30 calls Highlight without the md argument required since 12.
+  "pymdown-extensions>=11.0.1,<12",
 ]
 dev = [
   "black[jupyter]==26.5.1",
@@ -84,7 +86,7 @@ exclude = ["zadu.tests*"]
 namespaces = false
 
 [tool.pytest.ini_options]
-testpaths = ["src/zadu/tests", "test"]
+testpaths = ["src/zadu/tests", "test", "verification"]
 
 [tool.black]
 line-length = 88

@@ -1,0 +1,589 @@
+{
+  "metric_id": "distance_consistency",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "a3fd234df94e90722ca626413696d904603315b2335a3f01a3b6aa6e04094a8d",
+  "theorems": {
+    "P1": [
+      "DSC.margin_sum",
+      "DSC.one_hit",
+      "DSC.binary_bounds",
+      "DSC.extreme_center",
+      "DSC.extreme_hits",
+      "DSC.sharp",
+      "DSC.extreme_no_ties",
+      "DSC.balanced_small"
+    ],
+    "P2": [
+      "DSC.Witness.same_centers",
+      "DSC.Witness.no_ties",
+      "DSC.Witness.pair_scores",
+      "DSC.Witness.all_scores",
+      "DSC.Witness.reversal"
+    ]
+  },
+  "dependencies": {
+    "DSC.margin_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.one_hit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.binary_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.extreme_center": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.extreme_hits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.extreme_no_ties": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.balanced_small": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.Witness.same_centers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.Witness.no_ties": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.Witness.pair_scores": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.Witness.all_scores": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "DSC.Witness.reversal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "centers": [
+        [
+          "5/2"
+        ],
+        [
+          "7"
+        ]
+      ],
+      "hits": [
+        0,
+        2,
+        4
+      ],
+      "id": "permuted_1",
+      "pairs": [
+        "3/5"
+      ],
+      "score": "3/5"
+    },
+    {
+      "centers": [
+        [
+          "1/2"
+        ],
+        [
+          "9/2"
+        ],
+        [
+          "11"
+        ]
+      ],
+      "hits": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "id": "reverse_classes_2",
+      "pairs": [
+        "1",
+        "1",
+        "1"
+      ],
+      "score": "1"
+    },
+    {
+      "centers": [
+        [
+          "4",
+          "3/2"
+        ],
+        [
+          "11/2",
+          "4"
+        ],
+        [
+          "5",
+          "6"
+        ]
+      ],
+      "hits": [
+        0,
+        3,
+        4
+      ],
+      "id": "cloud_3",
+      "pairs": [
+        "3/4",
+        "1",
+        "1/2"
+      ],
+      "score": "1/2"
+    },
+    {
+      "centers": [
+        [
+          "2"
+        ],
+        [
+          "4"
+        ],
+        [
+          "17/2"
+        ]
+      ],
+      "hits": [
+        0,
+        3,
+        4,
+        5
+      ],
+      "id": "centroids_4",
+      "pairs": [
+        "1/2",
+        "1",
+        "1"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "2"
+        ],
+        [
+          "4"
+        ],
+        [
+          "17/2"
+        ]
+      ],
+      "hits": [
+        0,
+        3,
+        4,
+        5
+      ],
+      "id": "centroids_5",
+      "pairs": [
+        "1/2",
+        "1",
+        "1"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "-1"
+        ],
+        [
+          "1"
+        ]
+      ],
+      "hits": [
+        0,
+        5
+      ],
+      "id": "dsc_binary_first_label",
+      "pairs": [
+        "1/3"
+      ],
+      "score": "1/3"
+    },
+    {
+      "centers": [
+        [
+          "-1"
+        ],
+        [
+          "1"
+        ]
+      ],
+      "hits": [
+        0,
+        5
+      ],
+      "id": "dsc_binary_strict",
+      "pairs": [
+        "1/3"
+      ],
+      "score": "1/3"
+    },
+    {
+      "centers": [
+        [
+          "-1"
+        ],
+        [
+          "1"
+        ]
+      ],
+      "hits": [
+        0,
+        3
+      ],
+      "id": "dsc_unequal_first_label",
+      "pairs": [
+        "1/2"
+      ],
+      "score": "1/2"
+    },
+    {
+      "centers": [
+        [
+          "-1"
+        ],
+        [
+          "1"
+        ]
+      ],
+      "hits": [
+        0,
+        3
+      ],
+      "id": "dsc_unequal_strict",
+      "pairs": [
+        "1/2"
+      ],
+      "score": "1/2"
+    },
+    {
+      "centers": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "2",
+          "0"
+        ],
+        [
+          "0",
+          "2"
+        ]
+      ],
+      "hits": [
+        1,
+        3,
+        5
+      ],
+      "id": "dsc_before_first_label",
+      "pairs": [
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "1/2"
+    },
+    {
+      "centers": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "2",
+          "0"
+        ],
+        [
+          "0",
+          "2"
+        ]
+      ],
+      "hits": [
+        1,
+        3,
+        5
+      ],
+      "id": "dsc_before_strict",
+      "pairs": [
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "1/2"
+    },
+    {
+      "centers": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "2",
+          "0"
+        ],
+        [
+          "0",
+          "2"
+        ]
+      ],
+      "hits": [],
+      "id": "dsc_after_first_label",
+      "pairs": [
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "0"
+    },
+    {
+      "centers": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "2",
+          "0"
+        ],
+        [
+          "0",
+          "2"
+        ]
+      ],
+      "hits": [],
+      "id": "dsc_after_strict",
+      "pairs": [
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "0"
+    },
+    {
+      "centers": [
+        [
+          "0"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "hits": [
+        0,
+        1,
+        2
+      ],
+      "id": "dsc_tie_first_label",
+      "pairs": [
+        "1"
+      ],
+      "score": "1"
+    },
+    {
+      "centers": [
+        [
+          "0"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "hits": [
+        0,
+        2
+      ],
+      "id": "dsc_tie_strict",
+      "pairs": [
+        "2/3"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "2"
+        ],
+        [
+          "0"
+        ]
+      ],
+      "hits": [
+        0,
+        2
+      ],
+      "id": "dsc_renamed_first_label",
+      "pairs": [
+        "2/3"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "2"
+        ],
+        [
+          "0"
+        ]
+      ],
+      "hits": [
+        0,
+        2
+      ],
+      "id": "dsc_renamed_strict",
+      "pairs": [
+        "2/3"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "0"
+        ],
+        [
+          "0"
+        ]
+      ],
+      "hits": [
+        0,
+        1
+      ],
+      "id": "dsc_coincident_first_label",
+      "pairs": [
+        "2/3"
+      ],
+      "score": "2/3"
+    },
+    {
+      "centers": [
+        [
+          "0"
+        ],
+        [
+          "0"
+        ]
+      ],
+      "hits": [],
+      "id": "dsc_coincident_strict",
+      "pairs": [
+        "0"
+      ],
+      "score": "0"
+    },
+    {
+      "centers": [
+        [
+          "5/2"
+        ],
+        [
+          "7"
+        ]
+      ],
+      "hits": [
+        0,
+        2,
+        4
+      ],
+      "id": "permuted_1_strict",
+      "pairs": [
+        "3/5"
+      ],
+      "score": "3/5"
+    },
+    {
+      "centers": [
+        [
+          "1/2"
+        ],
+        [
+          "9/2"
+        ],
+        [
+          "11"
+        ]
+      ],
+      "hits": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "id": "reverse_classes_2_strict",
+      "pairs": [
+        "1",
+        "1",
+        "1"
+      ],
+      "score": "1"
+    },
+    {
+      "centers": [
+        [
+          "4",
+          "3/2"
+        ],
+        [
+          "11/2",
+          "4"
+        ],
+        [
+          "5",
+          "6"
+        ]
+      ],
+      "hits": [
+        0,
+        3,
+        4
+      ],
+      "id": "cloud_3_strict",
+      "pairs": [
+        "3/4",
+        "1",
+        "1/2"
+      ],
+      "score": "1/2"
+    }
+  ]
+}

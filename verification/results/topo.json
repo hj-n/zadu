@@ -1,0 +1,586 @@
+{
+  "metric_id": "topographic_product",
+  "zadu": "0.5.4",
+  "revision": "12f081023e96fdcb2b54fcf1520eb1cc93cfed94",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The independent reference orders exact squared distances, combines squared ratios across anchors as rational numbers, then weights the logarithms by harmonic sums. Six planar grids check zero overlap and exact signed cancellation.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "preserved_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.23311725498459576
+      },
+      "scores": {
+        "topographic_product": 0.23311725498459585
+      },
+      "local_keys": [],
+      "max_abs_error": 8.326672684688674e-17
+    },
+    {
+      "case": "permuted_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.23311725498459576
+      },
+      "scores": {
+        "topographic_product": 0.23311725498459585
+      },
+      "local_keys": [],
+      "max_abs_error": 8.326672684688674e-17
+    },
+    {
+      "case": "permuted_3",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.09116546404363268
+      },
+      "scores": {
+        "topographic_product": 0.09116546404363265
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "permuted_3",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.09116546404363268
+      },
+      "scores": {
+        "topographic_product": 0.09116546404363265
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "cloud_4",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.01066884075264725
+      },
+      "scores": {
+        "topographic_product": -0.010668840752647239
+      },
+      "local_keys": [],
+      "max_abs_error": 1.214306433183765e-17
+    },
+    {
+      "case": "cloud_4",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.01066884075264725
+      },
+      "scores": {
+        "topographic_product": -0.010668840752647239
+      },
+      "local_keys": [],
+      "max_abs_error": 1.214306433183765e-17
+    },
+    {
+      "case": "topo_grid_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_2_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_4",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_4",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_4_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_4_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_21",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_21",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_21_compact",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_grid_21_compact",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_signed_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0972360511268795
+      },
+      "scores": {
+        "topographic_product": 0.09723605112687947
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0972360511268795
+      },
+      "scores": {
+        "topographic_product": 0.09723605112687947
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.04082575196560613
+      },
+      "scores": {
+        "topographic_product": -0.04082575196560616
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.04082575196560613
+      },
+      "scores": {
+        "topographic_product": -0.04082575196560616
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_full",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.027217167977070744
+      },
+      "scores": {
+        "topographic_product": -0.027217167977070772
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_full",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.027217167977070744
+      },
+      "scores": {
+        "topographic_product": -0.027217167977070772
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_3",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.027217167977070744
+      },
+      "scores": {
+        "topographic_product": -0.027217167977070772
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_signed_3",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.027217167977070744
+      },
+      "scores": {
+        "topographic_product": -0.027217167977070772
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_cancellation_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_cancellation_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_cancellation_2",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_cancellation_2",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_cancellation_full",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_cancellation_full",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_index_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_index_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.0
+      },
+      "scores": {
+        "topographic_product": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_reversed_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": -0.11552453009332421
+      },
+      "scores": {
+        "topographic_product": -0.11552453009332421
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_reversed_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": -0.11552453009332421
+      },
+      "scores": {
+        "topographic_product": -0.11552453009332421
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "topo_extreme_1",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 306.64514163631674
+      },
+      "scores": {
+        "topographic_product": 306.6451416363167
+      },
+      "local_keys": [],
+      "max_abs_error": 5.684341886080802e-14
+    },
+    {
+      "case": "topo_extreme_1",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 306.64514163631674
+      },
+      "scores": {
+        "topographic_product": 306.6451416363167
+      },
+      "local_keys": [],
+      "max_abs_error": 5.684341886080802e-14
+    },
+    {
+      "case": "topo_extreme_full",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 153.32257081815837
+      },
+      "scores": {
+        "topographic_product": 153.32257081815834
+      },
+      "local_keys": [],
+      "max_abs_error": 2.842170943040401e-14
+    },
+    {
+      "case": "topo_extreme_full",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 153.32257081815837
+      },
+      "scores": {
+        "topographic_product": 153.32257081815834
+      },
+      "local_keys": [],
+      "max_abs_error": 2.842170943040401e-14
+    },
+    {
+      "case": "topo_default_default",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.010524343992535093
+      },
+      "scores": {
+        "topographic_product": 0.010524343992535117
+      },
+      "local_keys": [],
+      "max_abs_error": 2.42861286636753e-17
+    },
+    {
+      "case": "topo_default_default",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.010524343992535093
+      },
+      "scores": {
+        "topographic_product": 0.010524343992535117
+      },
+      "local_keys": [],
+      "max_abs_error": 2.42861286636753e-17
+    },
+    {
+      "case": "topo_default_full",
+      "path": "direct",
+      "expected": {
+        "topographic_product": 0.010023184754795323
+      },
+      "scores": {
+        "topographic_product": 0.01002318475479535
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "topo_default_full",
+      "path": "runner",
+      "expected": {
+        "topographic_product": 0.010023184754795323
+      },
+      "scores": {
+        "topographic_product": 0.01002318475479535
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    }
+  ],
+  "max_abs_error": 5.684341886080802e-14
+}

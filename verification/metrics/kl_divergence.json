@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "metric_id": "kl_divergence",
+  "documentation": "docs/measures/kl-divergence.md",
+  "sources": [
+    {
+      "work": "S. Kullback, R. A. Leibler (1951). On Information and Sufficiency",
+      "url": "https://doi.org/10.1214/aoms/1177729694",
+      "location": "Equation (2.4), relative information"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, version 1",
+      "url": "https://arxiv.org/pdf/1906.00722v1#page=7",
+      "location": "Section 5.2, Definition 1, equations (10)–(11)"
+    },
+    {
+      "work": "Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders",
+      "url": "https://proceedings.mlr.press/v119/moor20a.html",
+      "location": "Section 5.1.3, p. 6"
+    },
+    {
+      "work": "Moor et al., Topological Autoencoders, evaluation code",
+      "url": "https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236",
+      "location": "Kernel and probability vectors"
+    },
+    {
+      "work": "Geoffrey E. Hinton, Sam T. Roweis (2002). Stochastic Neighbor Embedding",
+      "url": "https://papers.nips.cc/paper_files/paper/2002/hash/6150ccc6069bea6b5716254057a194ef-Abstract.html",
+      "location": "Section 2, equations (1)–(4)"
+    },
+    {
+      "work": "Laurens van der Maaten, Geoffrey Hinton (2008). Visualizing Data using t-SNE",
+      "url": "https://www.jmlr.org/papers/v9/vandermaaten08a.html",
+      "location": "Sections 2–3"
+    },
+    {
+      "work": "Kiran Smelser, Kaviru Gunaratne, Jacob Miller, Stephen Kobourov (2026). How Scale Breaks “Normalized Stress” and KL Divergence: Rethinking Quality Metrics",
+      "url": "https://doi.org/10.1109/TVCG.2026.3657654",
+      "location": "Scale-normalized KL, preprint v1 section IV-A. ZADU includes both scale limits."
+    }
+  ],
+  "interpretation": {
+    "purpose": "Compare probability distributions defined by density shares, SNE rows or symmetric t-SNE pairs.",
+    "definition": "For each space, let D be the largest pair distance. At row i sum exp(−(dᵢⱼ / D)² / σ) over all j, including the row itself. Divide these sums by their total across rows. The resulting vectors p and q assign a share of the total mass to each original and projected observation, respectively.\n\nUse a positive sigma, default 0.1. Smaller values emphasize shorter distances. Each space needs a positive diameter. Resizing either layout uniformly preserves the mass vectors. Keep the same bandwidth and row correspondence across comparisons.\n\nCompute ∑ᵢ pᵢ log(pᵢ / qᵢ). Each self term contributes one to its row’s kernel sum, so every mass is positive. Two different shapes can have the same relative densities. Use [Distance-to-Measure](distance-to-measure.md) for a symmetric comparison of the same shares.\n\nFor SNE and t-SNE, exclude the anchor and match input row entropy to log(perplexity). SNE sums conditional KL with Gaussian output weights exp(−distance²). t-SNE symmetrizes by (p(j|i)+p(i|j))/(2n) and normalizes Student weights over all ordered off-diagonal pairs. The optimal scale option estimates the infimum over positive embedding scales.",
+    "interpretation": "kl_divergence uses forward KL in natural log units. Lower is better, with zero for equal mass vectors. It can be large if a row with high original mass receives very little projected mass. Reversing the spaces can change the result."
+  },
+  "outputs": {
+    "global_keys": [
+      "kl_divergence"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Density, SNE and t-SNE on both public paths. Only t-SNE accepts scale.",
+      "default_method": "density",
+      "methods": [
+        "density",
+        "sne",
+        "tsne"
+      ],
+      "default_perplexity": 30,
+      "scales": [
+        "none",
+        "optimal"
+      ],
+      "default_scale": "none"
+    }
+  },
+  "fixtures": "fixtures/kl_div.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Lean and Python compare exact squared distances and input tie counts. Rational intervals bound density KL errors. Independent scalar fits and ordered-pair stationary points check the neighborhood scores on small fixtures.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Correctness of the numerical bandwidth solver or a global scale optimizer"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P3)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/KL",
+    "evidence": "lean/KL/evidence.json",
+    "domain": "Density KL uses the same positive bandwidth and normalized squared distances as TopoAE. SNE and t-SNE input rows exclude the anchor. The t-SNE example varies a positive output scale.",
+    "scope": "Density KL bounds in nats, perplexity feasibility including limiting rows, and a six-point t-SNE objective with at least two local minima. The proof covers no numerical optimizer.",
+    "theorems": {
+      "P1": [
+        "KL.pinsker",
+        "KL.raw_upper",
+        "KL.density_bounds",
+        "KL.same_zero"
+      ],
+      "P2": [
+        "KL.soft_shift",
+        "KL.perp_strict",
+        "KL.at_zero",
+        "KL.soft_limit",
+        "KL.perp_limit",
+        "KL.common_target",
+        "KL.finite_interior",
+        "KL.unique_width"
+      ],
+      "P3": [
+        "KL.Scale.geometry",
+        "KL.Scale.input_row",
+        "KL.Scale.fitted",
+        "KL.Scale.interior_target",
+        "KL.Scale.joint_eq",
+        "KL.Scale.objective_continuous",
+        "KL.Scale.log_likelihood",
+        "KL.Scale.comparisons",
+        "KL.Scale.lift_likelihood",
+        "KL.Scale.barrier",
+        "KL.Scale.two_minima"
+      ]
+    }
+  }
+}

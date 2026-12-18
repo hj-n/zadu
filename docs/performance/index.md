@@ -4,6 +4,15 @@ Runtime depends on the measures, sample count, dimensions, neighborhood size,
 memory budget, and device. Measure both the first evaluation and subsequent
 evaluations if you plan to reuse a runner.
 
+## Scaling an evaluation
+
+| Workload | What to try |
+| --- | --- |
+| Several measures on one embedding | Pass the specifications to one runner so compatible measures can [share computations](../development/execution-dag.md). |
+| Many embeddings of the same rows | Reuse the runner with [`measure_many` or `iter_measure_many`](../guides/many-projections.md). The iterator lets you consume results as they arrive. |
+| Limited memory | Set a [memory budget](../guides/execution.md) for planned resources and working buffers. Input data and retained results take additional space. |
+| A machine with a GPU | Check [which operations run on the device](../backends.md#what-runs-on-the-selected-device) before selecting MLX or PyTorch. |
+
 ## Measure your workload
 
 Using the arrays from the [quickstart](../getting-started/quickstart.md):
@@ -33,6 +42,10 @@ startup or process peak RSS. Compare score differences alongside timings when
 changing dtype or backend.
 
 ## Published measurements
+
+The [0.6.0 candidate comparison](0.6.0-benchmarks.md) covers 22 measures,
+combined workloads, and repeated projections on an Apple M4. It separates
+default timings from comparisons with earlier scoring options.
 
 The [0.5.1 report](0.5.1-acceleration-report.md) records measurements from
 2026-08-23 at revision `94e71a9`, compared with v0.5.0 and v0.1.1 under one

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from numbers import Integral, Real
 
 import numpy as np
@@ -97,16 +98,58 @@ def validate_neighbor_k(n_samples: int, k: int, *, name: str = "k") -> int:
     return k_int
 
 
-def validate_trustworthiness_k(n_samples: int, k: int) -> int:
-    """Validate the domain of the standard T&C normalization."""
+def validate_tnc_k(n_samples: int, k: int) -> int:
+    k = validate_neighbor_k(n_samples, k)
+    if k > n_samples - 2:
+        raise ValueError(f"T&C requires 1 <= k <= n - 2 (n={n_samples}), got k={k}")
+    return k
 
-    k_int = validate_neighbor_k(n_samples, k)
-    if k_int >= n_samples / 2:
-        raise ValueError(
-            "k must be smaller than n / 2 for trustworthiness/continuity "
-            f"normalization (n={n_samples}), got k={k_int}"
-        )
-    return k_int
+
+def validate_tnc_tie_method(method: str) -> None:
+    if not isinstance(method, str):
+        raise TypeError("tie_method must be a string")
+    if method not in ("expected", "index"):
+        raise ValueError('tie_method must be "expected" or "index"')
+
+
+def validate_index_tie_method(tie_method: str, metric: str) -> None:
+    if not isinstance(tie_method, str):
+        raise TypeError("tie_method must be a string")
+    if tie_method != "index":
+        raise ValueError(f'{metric} requires tie_method="index"')
+
+
+def validate_dsc_tie_method(tie_method: str) -> None:
+    if not isinstance(tie_method, str):
+        raise TypeError("tie_method must be a string")
+    if tie_method not in ("strict", "first_label"):
+        raise ValueError('DSC requires tie_method="strict" or "first_label"')
+
+
+def validate_topo_ties(ties: str) -> None:
+    if not isinstance(ties, str) or ties != "index":
+        raise ValueError('Topographic Product requires ties="index"')
+
+
+def validate_nm_ties(ties: str) -> None:
+    if not isinstance(ties, str) or ties not in ("secondary", "primary"):
+        raise ValueError("Non-Metric Stress ties must be 'secondary' or 'primary'")
+
+
+def validate_nd_options(graph_mode: str, tie_method: str) -> None:
+    validate_index_tie_method(tie_method, "ND")
+    if not isinstance(graph_mode, str):
+        raise TypeError("graph_mode must be a string")
+    if graph_mode not in ("directed", "undirected"):
+        raise ValueError('graph_mode must be "directed" or "undirected"')
+
+
+def validate_mrre_options(tie_method: str, normalization: str) -> None:
+    validate_index_tie_method(tie_method, "MRRE")
+    if not isinstance(normalization, str):
+        raise TypeError("normalization must be a string")
+    if normalization not in ("theoretical", "paper"):
+        raise ValueError('normalization must be "theoretical" or "paper"')
 
 
 def validate_positive_real(value: Real, name: str) -> float:
@@ -125,3 +168,73 @@ def require_nonzero_distances(distance_matrix: npt.NDArray, name: str) -> None:
 
     if float(np.max(distance_matrix)) <= 0:
         raise ValueError(f"{name} is undefined when all pairwise distances are zero")
+
+
+def resolve_neighbor_k(n_samples: int, k: int | None, rule: str) -> int:
+    """Resolve explicit automatic widths before any comparison or slicing."""
+    if rule == "optional_neighbor" and k is None:
+        k = math.isqrt(n_samples)
+    elif rule == "full_neighbor" and k is None:
+        k = n_samples - 1
+    if rule == "procrustes":
+        k = validate_neighbor_k(n_samples, k)
+        if k < 2:
+            raise ValueError("Procrustes requires 2 <= k < n")
+        return k
+    if rule == "tnc":
+        return validate_tnc_k(n_samples, k)
+    return validate_neighbor_k(n_samples, k)
+
+
+def resolve_triplets(n_samples, count, sampling, scale, random_seed) -> int:
+    if not isinstance(sampling, str) or not isinstance(scale, str):
+        raise TypeError("CADI sampling and scale must be strings")
+    if sampling not in ("uniform_triplets", "exact", "legacy"):
+        raise ValueError("CADI sampling must be uniform_triplets, exact or legacy")
+    if scale not in ("unit", "paper"):
+        raise ValueError("CADI scale must be unit or paper")
+    if sampling == "legacy" and scale != "unit":
+        raise ValueError("CADI legacy sampling requires the unit scale")
+    if isinstance(count, bool) or not isinstance(count, Integral):
+        raise TypeError("n_triplets must be an integer")
+    if count < 0:
+        raise ValueError("n_triplets must be zero or greater")
+    if sampling == "exact":
+        if count or random_seed is not None:
+            raise ValueError("CADI exact requires n_triplets=0 and random_seed=None")
+        return 0
+    if count > np.iinfo(np.int64).max:
+        raise ValueError("n_triplets exceeds int64")
+    return int(count) or n_samples * (10 if sampling == "legacy" else 40)
+
+
+def positive_count(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, Integral):
+        raise TypeError(f"{name} must be an integer")
+    if value < 1:
+        raise ValueError(f"{name} must be at least 1")
+    return int(value)
+
+
+def validate_snc_strategy(strategy: str) -> str:
+    if not isinstance(strategy, str):
+        raise TypeError("cluster_strategy must be a string")
+    if strategy.endswith("-means"):
+        prefix = strategy.removesuffix("-means")
+        if not prefix.isdecimal() or int(prefix) < 1:
+            raise ValueError(
+                "Custom KMeans strategies must use a positive '<k>-means' prefix"
+            )
+    elif strategy not in {"hdbscan", "dbscan", "kmeans"}:
+        raise ValueError(f"Unsupported clustering_strategy: {strategy}")
+    return "hdbscan" if strategy == "dbscan" else strategy
+
+
+def validate_snc_options(k, mode, tie_method):
+    validate_index_tie_method(tie_method, "SnC")
+    if k < 2:
+        raise ValueError("SnC requires 2 <= k < n")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a string")
+    if mode not in ("theoretical", "paper", "legacy"):
+        raise ValueError("SnC mode must be theoretical, paper or legacy")

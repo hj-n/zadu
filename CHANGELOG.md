@@ -1,5 +1,194 @@
 # Changelog
 
+## 0.6.0
+
+ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults
+change the meaning of a score. Review the
+[migration guide](https://hyeonword.com/zadu/guides/migration/) and use one
+version and one scoring convention for all projections in a comparison.
+
+### Changes that affect existing code
+
+- Label T&C rejects `cvm="ch_btw"`. The new CH-A option uses a different
+  formula. Historical CH-btw comparisons require 0.5.4.
+- Local Procrustes aligns the same row IDs in both spaces. Recompute
+  comparisons that used independently selected neighborhoods.
+- T&C and class-aware T&C require `k <= n - 2`. For direct calls with
+  precomputed index rankings, specify `tie_method="index"`.
+- Check sampling coverage before aggregating SnC scores. Check how many
+  rows DBSCAN retains before comparing external validation scores.
+
+### Neighborhoods and local geometry
+
+- T&C and class-aware T&C now default to `tie_method="expected"` and support
+  `1 <= k <= n - 2`. Choose `tie_method="index"` for row ID priority or
+  when using precomputed index ranks. The two measures share ranking work
+  for compatible requests. Class labels filter penalties after ranking.
+- MRRE now defaults to `normalization="theoretical"`, which scales rank
+  errors by the largest attainable error and gives scores in [0, 1].
+  Select `normalization="paper"` for the 0.5.4 divisor and its possible
+  negative scores. MRRE uses `tie_method="index"` and accepts `1 <= k < n`.
+- LCMC now accepts `tie_method="index"` explicitly. The direct function
+  and runner apply the chance correction to integer overlap counts before
+  division, including for the global score. Negative scores are preserved.
+- Neighborhood Hit accepts `tie_method="index"` explicitly and counts
+  matches in the first `k` projected neighbors. It processes labels in
+  blocks and divides the total match count by `n × k` for the global score.
+- **Neighbor Dissimilarity changes its default graph.** ND now uses
+  `graph_mode="directed"` with binary edges. Choose `"undirected"` for
+  the 0.5.4 union graph. Both modes support `tie_method="index"`.
+  ND accumulates integer squared differences before taking the square root
+  and dividing by k.
+- `knn.snn` now defaults to `weighting="binary"` in both directions.
+  Set `weighting="rank"` to retain the old directed helper's weights.
+- **Local Procrustes uses the same observations in both spaces.** The
+  runner selects neighbors only in the original space and shares their
+  IDs across projections. Use `2 <= k < n` and `tie_method="index"`.
+  The projection can have at most as many dimensions as the input.
+  Direct calls still accept a pair of neighbor tables and use the first
+  `k` columns of the original table. Scores can differ from 0.5.4.
+
+### Classes, clustering and sampled groups
+
+- **CADI now samples eligible triples uniformly with 40 draws per row by
+  default.** Choose `sampling="exact"` for the full mean. Both modes use
+  angle zero for a zero-length ray and accept `scale="paper"` for the
+  unscaled squared cosine difference. Use `sampling="legacy"` for the
+  0.5.4 class selection, 10 draws per row and zero cosine convention.
+- **SnC now uses ranks weighted k through 1, all sampled group pairs and
+  the theoretical maximum change by default.** Choose `mode="paper"` for
+  the observed scale or `mode="legacy"` for the historical scoring rules.
+  The first two modes return `NaN` for directions without comparisons and
+  unobserved points. Inspect `last_run_info["metrics"][i]["directions"]`
+  for comparison weights and local coverage. SnC requires `2 <= k < n`
+  and treats `"dbscan"` as an alias for the default `"hdbscan"`.
+- **DBSCAN under `c_evm` now excludes predicted noise by default.**
+  Use `noise_policy="as_cluster"` for the 0.5.4 policy. Scoring requires
+  two reference classes after filtering. Inspect the retained fraction
+  with `return_info=True` on the direct function or the runner's
+  `last_run_info["metrics"][i]["partition"]`. Matching scalar estimator
+  settings share one fit per projection.
+- Euclidean DBSCAN uses coordinate differences to protect small separations
+  after translation. AMI uses conditional entropies for the chance adjustment.
+  AMI and NMI now accept `average_method` and V-measure accepts `beta`.
+
+- IVM computes Silhouette from coordinate differences in row blocks.
+  Caliński–Harabasz uses exact scatter ratios and rejects zero within-class
+  scatter. Davies–Bouldin accepts `p` for centroid distance and `q` for
+  the radius power mean, defaulting to 2 and 1. Coincident centroids
+  raise `ValueError`, while distinct centers can be arbitrarily close.
+  CH and DB scores that overflow float64 raise `OverflowError`.
+
+- **Label T&C replaces CH-btw with CH-A.** Use `cvm="ch_a"` for the
+  2025 adjusted Caliński–Harabasz formula with a deterministic 1/2
+  baseline. The formula and numerical results change. Requests for
+  `"ch_btw"` now raise a migration error. Use 0.5.4 for historical
+  CH-btw runs. IVM retains the standard CH formula.
+- Label T&C defaults to strict DSC accuracy on each pair of labels.
+  Use `tie_method="first_label"` for the previous tie rule.
+  `dsc_scale="author"` selects first-label ties and the research code’s
+  2a − 1 scale. Negative results are retained on that scale.
+
+- **Distance Consistency now requires a uniquely nearest own centroid.**
+  Both `dsc` entry points default to `tie_method="strict"`. Choose
+  `"first_label"` for the 0.5.4 tie rule. The comparison uses float64
+  coordinates and exact fractions for ambiguous distances. Both modes
+  report the fraction of successful observations.
+
+### Density and probability measures
+
+- **KL divergence now supports `method="sne"` and `method="tsne"`.**
+  Both fit the input perplexity and share probabilities at the same target.
+  The t-SNE option `scale="optimal"` searches over positive scales and both
+  limits. The default density score keeps `sigma=0.1` and uses stable
+  evaluation near zero. Supplying invalid or conflicting caches raises an error.
+- **Distance-to-Measure now offers `method="chazal"` with explicit `mass`.**
+  Inspect the pointwise distances and their normalized values in
+  `last_run_info`. NumPy shares sorted rows across masses. The default
+  `method="topoae"` keeps `sigma=0.1` and handles extreme coordinate scales.
+
+### Distances and regional geometry
+
+- **Topographic Product uses log differences and compensated sums.**
+  The default `k=20` requires at least 21 rows. `k=None` selects all
+  `n-1` ranks. The NumPy runner shares work across cutoffs and records
+  sample count, effective cutoffs and `ties="index"`. The score remains
+  signed and the return key is `topographic_product`.
+- **Non-Metric Stress supports both of Kruskal's tie policies.**
+  The default `ties="secondary"` assigns equal fitted lengths to equal
+  original distances. Use `ties="primary"` to allow different fitted
+  lengths within ties. The standalone function, NumPy runner and external
+  sort compare computed distances by exact equality and evaluate residuals
+  directly. Both policies return `non_metric_stress`.
+- **Scale-Normalized Stress evaluates the fitted residual in two passes.**
+  NumPy fits one positive scale across all pairs, including coincident
+  rows. Separate distance units support extreme relative scales. Both
+  spaces need positive distance energy and a positive dot product.
+  The output key remains `scale_normalized_stress`.
+- **Normalized Stress preserves relative distance units** when rescaling
+  extreme coordinates. NumPy uses each distinct row pair once and
+  accumulates scaled sums of squares. A collapsed projection scores 1
+  when the input has positive distance energy. The standalone function
+  validates supplied matrices and rejects conflicting caches.
+- **Spearman correlation now uses integer sums of centered rank products**
+  in memory and on disk. Ties still receive average ranks. The NumPy
+  paths rescale extreme coordinates for correlation-only distances and
+  reject nonfinite or constant distances. The key remains `spearman_rho`.
+- **Pearson correlation keeps its sign and pair convention.** The NumPy
+  implementations now rescale before computing centered products and
+  revisit coordinates when distances are nearly constant. At least
+  three samples and nonconstant distances in both spaces are required.
+  The score key remains `pearson_r`.
+- **Gap Index uses the paper denominator by default.** Set
+  `denominator_floor=1e-6` to reproduce the 0.5.4 denominator. The weight
+  remains the larger area share. Projected rows must be distinct and span
+  a plane. Exact geometric predicates retain all vertices and resolve
+  empty-circle ties by coordinate order. The scalar key is `gap_index`
+  and `compute()` exposes the matched triangles and signed changes.
+
+### Runner reuse and computation
+
+- NumPy runners support deep copying, pickling and transfer to worker processes
+  before and after a measurement.
+- `runner.spec_list` preserves explicit choices. A new runner recalculates
+  automatic defaults such as the SnC neighborhood size and CADI draw count
+  for its dataset. Inspect effective settings, resource use and consumer
+  indices in `runner.last_run_info`.
+- NumPy shares neighbor tables and selected ranks across compatible measures.
+  It can count ranks without sorting entire rows, refine close Euclidean
+  distances and average T&C penalties over ties at the cutoff. The neighbor
+  search can use trees, symmetry or bounded integer dot products.
+- Spearman and Non-Metric Stress can share the original distance ordering
+  and reordered projected distances. The NumPy runner checks compact sort
+  keys against full-precision values. In-memory MLX and PyTorch runs use
+  the chosen precision in both spaces.
+- NumPy can reuse distance blocks for DTM and density KL across masses and
+  bandwidths. Chazal DTM can order a prefix for small masses. SNE and t-SNE
+  can reuse distance storage during fitting and evaluate large t-SNE losses
+  in blocks.
+- NumPy can build pair distances for correlation and Stress using exact
+  integer dot products within the existing pair memory budget.
+- Label T&C reuses class centroids for binary DSC comparisons. Repeated
+  projections can reuse original DSC and CH-A scores when class assignments
+  and options match.
+- Gap Index batches Delaunay edge checks and resolves uncertain cases with
+  exact integer tests. It reuses orientation determinants as projected areas.
+  Euclidean and cityblock calculations can batch exact area calculations
+  for both integer and floating-point coordinates within safe bounds.
+
+### Documentation and verification
+
+- The measure guide lets readers filter by question, label requirements
+  and pointwise support. A Swiss roll example compares PCA with Isomap.
+  New guides cover migration from 0.5.4 and reproducible evaluation.
+- All 22 measures have formula and source documentation, executable examples
+  and numerical checks for both standalone functions and the NumPy runner.
+  The comparisons include supported pointwise outputs.
+- The verification table distinguishes numerical comparisons from Lean
+  proofs of selected properties. Examples include sharp score bounds,
+  the effect of ties, and projections with high distance correlations
+  in which every nearest neighbor changes.
+
 ## 0.5.4 — 2026-09-14
 
 ### Documentation

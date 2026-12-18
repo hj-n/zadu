@@ -158,3 +158,38 @@ def test_registered_metric_declared_resources_are_shared_by_the_dag(definition):
     for resource in resources:
         assert resource["consumer_count"] == 2
         assert resource["consumers"] == [definition.id, definition.id]
+
+
+@pytest.mark.parametrize(
+    "alias,params,required",
+    [
+        ("tnc", {"k": 5}, {"expected_tnc"}),
+        ("ca_tnc", {"k": 5}, {"expected_tnc"}),
+        ("tnc", {"k": 5, "tie_method": "index"}, {"stable_knn", "rank_comparisons"}),
+        ("ca_tnc", {"k": 5, "tie_method": "index"}, {"stable_knn", "rank_comparisons"}),
+        ("dtm", {"method": "topoae"}, {"density"}),
+        ("dtm", {"method": "chazal", "mass": 0.5}, {"chazal_profile"}),
+        ("kl_div", {"method": "density"}, {"density"}),
+        (
+            "kl_div",
+            {"method": "sne", "perplexity": 5},
+            {"conditional_probabilities", "kl_output"},
+        ),
+        (
+            "kl_div",
+            {"method": "tsne", "perplexity": 5},
+            {"conditional_probabilities", "kl_output"},
+        ),
+    ],
+)
+def test_conditional_resources_follow_the_effective_spec(alias, params, required):
+    orig, emb, labels = _sample_data()
+    spec = make_spec(alias, **params)
+    runner = ZADU([spec, spec], orig)
+    first, second = runner.measure(emb, labels)
+    _assert_score_dicts_close(first, second)
+    resources = runner.last_run_info["resources"]
+    assert {resource["kind"] for resource in resources} == required
+    keys = [(r["kind"], r["space"], r["parameter"]) for r in resources]
+    assert len(set(keys)) == len(keys)
+    assert all(r["consumer_indices"] == [0, 1] for r in resources)

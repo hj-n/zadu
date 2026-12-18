@@ -9,11 +9,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import numpy.typing as npt
-from scipy.sparse import csr_matrix
 from scipy.spatial.distance import cdist
 from scipy.spatial.distance import pdist as scipy_pdist
-from scipy.stats import rankdata
-from sklearn.isotonic import IsotonicRegression
 
 from zadu.engine.resources import (
     NeighborRanking,
@@ -28,14 +25,26 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator
+from zadu.kernels import (
+    PairAccumulator,
+    dtm,
+    isotonic,
+    kl,
+    nd,
+    pair_ranks,
+    pearson,
+    ranking,
+    spearman,
+    stress,
+    topographic,
+)
+from zadu.kernels.lcmc import overlap_scores
+from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_queries
+from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
 from zadu.measures.utils import knn
 from zadu.measures.utils import pairwise_dist as pdist
 from zadu.measures.utils.validation import validate_positive_real
-from zadu.measures.utils.vectorized import (
-    rowwise_intersection_count,
-    rowwise_membership,
-)
+from zadu.measures.utils.vectorized import rowwise_membership
 
 from .base import BuiltResource
 
@@ -107,6 +116,7 @@ class NumpyResourceProvider:
         condensed_pairs: npt.NDArray | None,
         working_memory_bytes: int | None,
         geodesic: bool,
+        check_short: bool = False,
     ) -> BuiltResource:
         if key.kind is ResourceKind.DISTANCE_MATRIX:
             value = (
@@ -115,8 +125,25 @@ class NumpyResourceProvider:
                 else pdist.pairwise_distance_matrix(points)
             )
             return BuiltResource(value, "numpy")
-        if key.kind is ResourceKind.DENSITY:
-            return self.build_densities(
+        if key.kind is ResourceKind.CONDITIONAL:
+            matrix = distance_matrix
+            if geodesic and matrix is None:
+                matrix = self.pairwise_geodesic_distance_matrix(points)
+            value = kl.conditional(points, key.parameter, matrix)
+            return BuiltResource(
+                value,
+                "numpy",
+                dict(perplexity=key.parameter, algorithm="gaussian_entropy_fit"),
+            )
+        if key.kind is ResourceKind.KL_OUTPUT:
+            return BuiltResource(kl.geometry(points, distance_matrix), "numpy")
+        if key.kind in {ResourceKind.DENSITY, ResourceKind.CHAZAL}:
+            build = (
+                self.build_densities
+                if key.kind is ResourceKind.DENSITY
+                else self.build_chazal
+            )
+            return build(
                 (key,),
                 points,
                 distance_matrix=distance_matrix,
@@ -124,29 +151,57 @@ class NumpyResourceProvider:
                 geodesic=geodesic,
             )[0]
         if key.kind is ResourceKind.CONDENSED_PAIRS:
+            if not geodesic and working_memory_bytes is not None:
+                grid = pair_ranks.grid_condensed(points, working_memory_bytes)
+                if grid is not None:
+                    value, rows = grid
+                    return BuiltResource(
+                        value,
+                        "numpy",
+                        dict(
+                            distance_method="integer_grid",
+                            block_rows=rows,
+                            working_bytes=8 * len(points) * (rows + 1),
+                        ),
+                    )
             value = self.condensed_distances(points, geodesic=geodesic)
-            return BuiltResource(value, "scipy")
-        if key.kind is ResourceKind.PAIR_ORDER:
-            distances = (
-                self.condensed_distances(points, geodesic=geodesic)
-                if distance_matrix is None and condensed_pairs is None
-                else self._pair_distances(distance_matrix, condensed_pairs)
+            return BuiltResource(
+                value,
+                "scipy",
+                dict(distance_method="geodesic" if geodesic else "pdist"),
             )
+        if key.kind is ResourceKind.PAIR_ORDER:
+            if distance_matrix is not None or condensed_pairs is not None:
+                distances = self._pair_distances(distance_matrix, condensed_pairs)
+            elif geodesic:
+                distances = self.condensed_distances(points, geodesic=True)
+            else:
+                distances = pair_ranks.condensed(points)
+            if (
+                check_short
+                and distance_matrix is None
+                and condensed_pairs is None
+                and not geodesic
+            ):
+                stress.repair_short_lengths(distances, points)
+            if not np.isfinite(distances).all():
+                raise ValueError("Ordered pair distances must be finite")
             index_dtype = compact_index_dtype(distances.size)
-            indices = np.argsort(distances).astype(index_dtype, copy=False)
+            indices, ordered, method = pair_ranks.order(distances)
+            indices = indices.astype(index_dtype, copy=False)
             value = PairOrder(
                 indices=indices,
-                sorted_ranks=rankdata(distances)[indices],
-                min_distance=float(np.min(distances)),
-                max_distance=float(np.max(distances)),
+                sorted_ranks=pair_ranks.midranks(ordered),
+                min_distance=float(ordered[0]),
+                max_distance=float(ordered[-1]),
             )
             return BuiltResource(
                 value,
                 "numpy",
                 {
                     "pair_count": distances.size,
-                    "ordering": "numpy.argsort",
-                    "ranks": "scipy.stats.rankdata",
+                    "ordering": method,
+                    "ranks": "sorted_midranks",
                 },
             )
         if key.kind is ResourceKind.NEIGHBOR_RANKING:
@@ -168,18 +223,24 @@ class NumpyResourceProvider:
             assert key.k is not None
             if working_memory_bytes is None:
                 raise RuntimeError("Exact kNN requires a working-memory plan")
+            stats = RankStats()
             value, block_count, block_rows = self.stable_knn(
                 points,
                 key.k,
+                stats=stats,
                 working_memory_bytes=working_memory_bytes,
                 geodesic=geodesic,
                 distance_matrix=distance_matrix,
             )
             return BuiltResource(
                 value,
-                "scipy",
+                "numpy",
                 {
-                    "algorithm": "blockwise_stable_argpartition",
+                    "algorithm": (
+                        "geodesic_index" if geodesic else "filtered_squared_euclidean"
+                    ),
+                    "order": "index",
+                    **vars(stats),
                     "block_count": block_count,
                     "block_rows": block_rows,
                     "working_bytes": working_memory_bytes,
@@ -188,6 +249,65 @@ class NumpyResourceProvider:
                 },
             )
         raise RuntimeError(f"Unsupported NumPy resource kind: {key.kind.value}")
+
+    @staticmethod
+    def build_triangular_profiles(keys, points, working_bytes, *, condensed_pairs=None):
+        sigmas = tuple(k.parameter for k in keys if k.kind is ResourceKind.DENSITY)
+        masses = tuple(k.parameter for k in keys if k.kind is ResourceKind.CHAZAL)
+        result = dtm.triangular_profiles(
+            points,
+            sigmas,
+            masses,
+            working_bytes,
+            cdist,
+            condensed_pairs=condensed_pairs,
+        )
+        if result is None:
+            return None
+        densities, profiles, details = result
+        return [
+            (
+                BuiltResource(
+                    densities[k.parameter],
+                    "scipy" if details["distance_method"] == "cdist" else "numpy",
+                    dict(details, sigma=k.parameter),
+                )
+                if k.kind is ResourceKind.DENSITY
+                else BuiltResource(
+                    profiles[k.parameter], "numpy", dict(details, mass=k.parameter)
+                )
+            )
+            for k in keys
+        ]
+
+    def build_chazal(
+        self, keys, points, *, distance_matrix, working_memory_bytes, geodesic
+    ):
+        masses = [key.parameter for key in keys]
+        values = dtm.profiles(
+            points,
+            masses,
+            matrix=distance_matrix,
+            working_bytes=working_memory_bytes,
+            geodesic_block=self.geodesic_distance_block if geodesic else None,
+        )
+        return [
+            BuiltResource(
+                values[m],
+                "numpy",
+                dict(
+                    algorithm="chazal_sorted_blocks",
+                    mass=m,
+                    fused_masses=masses,
+                    source="points" if distance_matrix is None else "distance_matrix",
+                    block_rows=min(
+                        len(points), working_memory_bytes // (16 * len(points))
+                    ),
+                    working_bytes=working_memory_bytes,
+                ),
+            )
+            for m in masses
+        ]
 
     def build_densities(
         self,
@@ -198,7 +318,7 @@ class NumpyResourceProvider:
         working_memory_bytes: int | None,
         geodesic: bool,
     ) -> list[BuiltResource]:
-        """Build every requested Gaussian density in one exact distance pass pair."""
+        """Build all requested Gaussian densities from shared distances."""
 
         parameters = tuple(key.parameter for key in keys)
         if not keys or any(
@@ -235,7 +355,7 @@ class NumpyResourceProvider:
         return [
             BuiltResource(
                 values[sigma],
-                "scipy",
+                "numpy" if details["distance_method"] == "integer_grid" else "scipy",
                 {**details, "sigma": sigma},
             )
             for sigma in sigmas
@@ -261,17 +381,49 @@ class NumpyResourceProvider:
             min(n_samples, working_memory_bytes // bytes_per_row),
         )
 
+        exponent = 0
+        method = "geodesic"
+        workspace = block_rows * bytes_per_row
+        if not geodesic:
+            points, exponent, distance = dtm.euclidean(points, cdist)
+            method = "cdist" if distance is cdist else "hypot"
+            if (
+                distance is cdist
+                and block_rows >= 32
+                and ranking.can_use_grid_tiles(points)
+            ):
+                # Reserve the norms while the distance and kernel blocks coexist.
+                method = "integer_grid"
+                block_rows -= 1
+                workspace = block_rows * bytes_per_row + 8 * n_samples
+
+        def blocks(triangular):
+            if method == "integer_grid":
+                yield from dtm.grid_distances(points, block_rows, triangular=triangular)
+                return
+            for start in range(0, n_samples, block_rows):
+                left = points[start : start + block_rows]
+                if geodesic:
+                    block = cls.geodesic_distance_block(left, points)
+                    np.fill_diagonal(block[:, start:], 0)
+                    yield start, block
+                    del block
+                else:
+                    yield start, distance(
+                        left, points[start:] if triangular else points
+                    )
+
         maximum = 0.0
         block_count = 0
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            distances = (
-                cls.geodesic_distance_block(points[start:stop], points)
-                if geodesic
-                else cdist(points[start:stop], points)
-            )
-            maximum = max(maximum, float(np.max(distances)))
+        retained = None
+        for _, distances in blocks(triangular=True):
+            peak = float(np.max(distances))
+            if not np.isfinite(peak):
+                raise ValueError("Density-based measures require finite distances")
+            maximum = max(maximum, peak)
             block_count += 1
+            if block_rows == n_samples:
+                retained = distances
             del distances
         if maximum <= 0:
             raise ValueError(
@@ -280,32 +432,32 @@ class NumpyResourceProvider:
             )
 
         values = {sigma: np.empty(n_samples, dtype=np.float64) for sigma in sigmas}
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            squared = (
-                cls.geodesic_distance_block(points[start:stop], points)
-                if geodesic
-                else cdist(points[start:stop], points)
-            )
-            squared /= maximum
-            np.square(squared, out=squared)
+        rows = [(0, retained)] if retained is not None else blocks(triangular=False)
+        for start, relative in rows:
+            stop = start + len(relative)
+            relative /= maximum
+            kernel = relative if len(sigmas) == 1 else np.empty_like(relative)
             for sigma in sigmas:
-                kernel = np.empty_like(squared)
-                np.divide(squared, -sigma, out=kernel)
-                np.exp(kernel, out=kernel)
+                pdist.gaussian_kernel(relative, sigma, kernel)
                 values[sigma][start:stop] = np.sum(kernel, axis=1)
-            del kernel, squared
+            del kernel, relative
 
         for density in values.values():
             density /= np.sum(density)
         return values, {
-            "algorithm": "blockwise_two_pass_gaussian_density",
+            "algorithm": (
+                "single_block_gaussian_density"
+                if retained is not None
+                else "blockwise_two_pass_gaussian_density"
+            ),
             "source": "points",
-            "distance_passes": 2,
+            "distance_passes": 1 if retained is not None else 2,
             "block_rows": block_rows,
             "block_count": block_count,
-            "working_bytes": block_rows * bytes_per_row,
+            "working_bytes": workspace,
+            "distance_method": method,
             "maximum_distance": maximum,
+            "distance_exponent": exponent,
             "fused_sigmas": list(sigmas),
         }
 
@@ -320,8 +472,22 @@ class NumpyResourceProvider:
         orig_condensed: npt.NDArray | None,
         emb_condensed: npt.NDArray | None,
         geodesic: bool,
+        distance_exponents: tuple[int, int] = (0, 0),
     ) -> BuiltResource:
+        stream_orig, stream_emb = orig, emb
+        if plan.strategy in {PairStrategy.STREAMING, PairStrategy.EXTERNAL}:
+            if set(plan.metric_ids) & {"stress", "scale_normalized_stress"}:
+                dx = 0 if geodesic else stress.point_exponent(orig)
+                dy = stress.point_exponent(emb)
+                distance_exponents = dx, dy
+                stream_orig = stress.scale_points(orig, dx)
+                stream_emb = stress.scale_points(emb, dy)
+            elif set(plan.metric_ids) == {"pearson_r"}:
+                if not geodesic:
+                    stream_orig = pearson.scaled_points(orig)
+                stream_emb = pearson.scaled_points(emb)
         accumulator = PairAccumulator(
+            distance_exponents=distance_exponents,
             needs_stress="stress" in plan.metric_ids,
             needs_scale="scale_normalized_stress" in plan.metric_ids,
             needs_pearson="pearson_r" in plan.metric_ids,
@@ -353,10 +519,11 @@ class NumpyResourceProvider:
             else:
                 assert plan.block_rows is not None
                 blocks = self._stream_pair_blocks(
-                    orig,
-                    emb,
+                    stream_orig,
+                    stream_emb,
                     plan.block_rows,
                     geodesic=geodesic,
+                    check_short=accumulator.needs_stress or accumulator.needs_scale,
                 )
 
             return blocks
@@ -368,30 +535,17 @@ class NumpyResourceProvider:
             block_rows=plan.block_rows,
             chunk_pairs=plan.chunk_pairs,
         )
-        refined_scale = False
-        if accumulator.needs_scale and statistics.sum_emb_squared > 0:
-            alpha = statistics.sum_product / statistics.sum_emb_squared
-            residual = (
-                statistics.sum_orig_squared
-                - 2 * alpha * statistics.sum_product
-                + alpha**2 * statistics.sum_emb_squared
+        if accumulator.needs_pearson:
+            statistics = pearson.refine(
+                statistics,
+                orig,
+                emb,
+                geodesic_block=self.geodesic_distance_block if geodesic else None,
             )
-            # Near a perfect fit, sufficient-statistic subtraction loses the
-            # residual. Revisit the same bounded pair source instead.
-            threshold = np.sqrt(np.finfo(float).eps) * statistics.sum_orig_squared
-            if residual <= threshold:
-
-                def squared_residuals():
-                    for original, embedded in pair_blocks():
-                        delta = np.multiply(embedded, alpha, dtype=np.float64)
-                        np.subtract(original, delta, out=delta)
-                        yield float(np.vdot(delta, delta))
-
-                statistics = replace(
-                    statistics,
-                    scale_residual_squared=math.fsum(squared_residuals()),
-                )
-                refined_scale = True
+        if accumulator.needs_scale:
+            statistics = replace(
+                statistics, fitted_stress=stress.fit(statistics, pair_blocks())
+            )
         if statistics.count != plan.pair_count:
             raise RuntimeError(
                 "Pair provider produced an unexpected number of distances "
@@ -408,7 +562,11 @@ class NumpyResourceProvider:
                 "chunk_pairs": plan.chunk_pairs,
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.metric_ids),
-                "reduction_passes": 2 if refined_scale else 1,
+                "distance_exponents": list(distance_exponents),
+                "pearson_refined": statistics.refined_pearson is not None,
+                "reduction_passes": 1
+                + int(accumulator.needs_scale)
+                + int(statistics.refined_pearson is not None),
             },
         )
 
@@ -428,6 +586,14 @@ class NumpyResourceProvider:
                 build_external_ordered_pair_statistics,
             )
 
+            if plan.stress_ties:
+                if not geodesic:
+                    orig = stress.scale_points(orig, stress.point_exponent(orig))
+                emb = stress.scale_points(emb, stress.point_exponent(emb))
+            elif set(plan.ordered_metric_ids) == {"spearman_rho"}:
+                if not geodesic:
+                    orig = pearson.scaled_points(orig)
+                emb = pearson.scaled_points(emb)
             statistics, details = build_external_ordered_pair_statistics(
                 plan,
                 orig,
@@ -450,43 +616,36 @@ class NumpyResourceProvider:
                 "Ordered pair provider produced an unexpected number of distances"
             )
 
+        # Gather once. Stress may reorder this copy within original ties
+        # only after the pairwise correspondence for Spearman has been used.
+        ordered_emb = pair_ranks.gather(emb_distances, pair_order.indices)
         spearman_rho = None
         if "spearman_rho" in plan.ordered_metric_ids:
-            if pair_order.min_distance == pair_order.max_distance or float(
-                np.min(emb_distances)
-            ) == float(np.max(emb_distances)):
+            if pair_order.min_distance == pair_order.max_distance:
                 raise ValueError(
                     "Spearman correlation is undefined for constant distances"
                 )
-            embedded_ranks = rankdata(emb_distances)
-            spearman_rho = float(
-                np.corrcoef(
-                    pair_order.sorted_ranks,
-                    embedded_ranks[pair_order.indices],
-                )[0, 1]
+            spearman.validate_distances(emb_distances)
+            spearman_rho = spearman.ordered_correlation(
+                pair_order.sorted_ranks, ordered_emb
             )
 
-        non_metric_stress = None
-        if "non_metric_stress" in plan.ordered_metric_ids:
-            if pair_order.max_distance <= 0 or float(np.max(emb_distances)) <= 0:
+        fitted, blocks = {}, {}
+        if plan.stress_ties:
+            if pair_order.max_distance <= 0:
                 raise ValueError(
-                    "Non-metric stress is undefined when all pairwise distances "
-                    "are zero"
+                    "Non-metric stress is undefined when all pairwise distances are zero"
                 )
-            emb_sorted = emb_distances[pair_order.indices]
-            isotonic = IsotonicRegression().fit(
+            fitted, blocks = isotonic.scores(
                 pair_order.sorted_ranks,
-                emb_sorted,
+                ordered_emb,
+                plan.stress_ties,
             )
-            d_hat = isotonic.predict(pair_order.sorted_ranks)
-            residual = emb_sorted - d_hat
-            raw_stress = float(np.vdot(residual, residual))
-            normalization_factor = float(np.vdot(emb_sorted, emb_sorted))
-            non_metric_stress = math.sqrt(raw_stress / normalization_factor)
 
         statistics = OrderedPairStatistics(
             spearman_rho=spearman_rho,
-            non_metric_stress=non_metric_stress,
+            non_metric_stress=fitted.get("secondary"),
+            primary_stress=fitted.get("primary"),
             strategy=plan.strategy,
             pair_count=plan.pair_count,
         )
@@ -499,6 +658,8 @@ class NumpyResourceProvider:
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.ordered_metric_ids),
                 "ordering_reused": True,
+                "ties": list(plan.stress_ties),
+                "pava_blocks": blocks,
             },
         )
 
@@ -530,74 +691,21 @@ class NumpyResourceProvider:
             plan.block_rows,
             max(1, plan.work_budget_bytes // bytes_per_row),
         )
+        scores = topographic.scores(
+            orig,
+            emb,
+            orig_indices,
+            emb_indices,
+            block_rows,
+            geodesic=self.selected_distances if plan.geodesic else None,
+        )
         totals = np.full(plan.k, np.nan, dtype=np.float64)
         for requested_k in plan.requested_ks:
-            totals[requested_k - 1] = 0.0
-        prefix_lengths = np.arange(1, plan.k + 1, dtype=np.float64)
-        block_count = 0
-        for start in range(0, orig.shape[0], block_rows):
-            stop = min(start + block_rows, orig.shape[0])
-            orig_neighbors = orig_indices[start:stop]
-            emb_neighbors = emb_indices[start:stop]
-
-            orig_to_emb = self.selected_distances(
-                orig,
-                emb_neighbors,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            orig_to_orig = self.selected_distances(
-                orig,
-                orig_neighbors,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            if np.any(orig_to_orig <= 0):
-                raise ValueError(
-                    "Topographic Product is undefined for zero-distance "
-                    "original-space neighbors"
-                )
-            orig_to_emb /= orig_to_orig
-
-            emb_to_emb = self.selected_distances(
-                emb,
-                emb_neighbors,
-                start,
-                stop,
-                geodesic=False,
-            )
-            emb_to_orig = self.selected_distances(
-                emb,
-                orig_neighbors,
-                start,
-                stop,
-                geodesic=False,
-            )
-            if np.any(emb_to_orig <= 0):
-                raise ValueError(
-                    "Topographic Product is undefined for zero-distance "
-                    "embedded-space neighbors"
-                )
-            emb_to_emb /= emb_to_orig
-            orig_to_emb *= emb_to_emb
-            if np.any(orig_to_emb <= 0) or not np.all(np.isfinite(orig_to_emb)):
-                raise ValueError(
-                    "Topographic Product is undefined for coincident points"
-                )
-
-            np.log(orig_to_emb, out=orig_to_emb)
-            np.cumsum(orig_to_emb, axis=1, out=orig_to_emb)
-            orig_to_emb /= 2 * prefix_lengths
-            for requested_k in plan.requested_ks:
-                totals[requested_k - 1] += float(np.sum(orig_to_emb[:, :requested_k]))
-            block_count += 1
-
-        for requested_k in plan.requested_ks:
-            totals[requested_k - 1] /= orig.shape[0] * requested_k
+            totals[requested_k - 1] = scores[requested_k - 1]
+        block_count = math.ceil(len(orig) / block_rows)
         statistics = TopographicProductStatistics(
             scores=totals,
+            n=len(orig),
             block_count=block_count,
             block_rows=block_rows,
         )
@@ -606,6 +714,8 @@ class NumpyResourceProvider:
             "numpy",
             {
                 "algorithm": "blockwise_selected_distances",
+                "n": len(orig),
+                "ties": "index",
                 "k": plan.k,
                 "requested_ks": list(plan.requested_ks),
                 "block_count": block_count,
@@ -614,6 +724,84 @@ class NumpyResourceProvider:
                 "fused_metrics": list(plan.metric_ids),
             },
         )
+
+    def build_expected_tnc(
+        self,
+        orig: npt.NDArray,
+        emb: npt.NDArray,
+        ks: tuple[int, ...],
+        *,
+        ca_ks: tuple[int, ...] = (),
+        labels: npt.NDArray | None = None,
+        work_bytes: int,
+        geodesic: bool,
+        comparisons: RankComparisons | None = None,
+    ) -> BuiltResource:
+        rows = work_bytes // (EXPECTED_CELL_BYTES * len(orig))
+        details = {
+            "requested_ks": sorted(set(ks + ca_ks)),
+            "ordinary_ks": list(ks),
+            "class_aware_ks": list(ca_ks),
+            "algorithm": "shared_priority_expectation",
+            "block_rows": rows,
+            "block_count": math.ceil(len(orig) / rows),
+            "working_bytes": work_bytes,
+        }
+        if self.name != "numpy":
+            details.update(
+                requested_provider=self.name,
+                provider_fallback=True,
+                fallback_reason="shared_priority_requires_numpy",
+            )
+        x_stats, y_stats = RankStats(), RankStats()
+        penalties = expected_penalties(
+            orig,
+            emb,
+            ks,
+            ca_ks=ca_ks,
+            labels=labels,
+            work_bytes=work_bytes,
+            distance_block=self.geodesic_distance_block if geodesic else None,
+            comparisons=comparisons,
+            x_stats=x_stats,
+            y_stats=y_stats,
+        )
+        details.update(orig_refinement=vars(x_stats), emb_refinement=vars(y_stats))
+        return BuiltResource(penalties, "numpy", details)
+
+    @staticmethod
+    def _rank_buffers(plan, orig_knn):
+        n = len(orig_knn)
+        shape = (n, plan.k)
+        dtype = compact_index_dtype(n)
+        return RankComparisons(
+            orig_indices=np.asarray(orig_knn)[:, : plan.k],
+            emb_indices=np.empty(shape, dtype=dtype),
+            orig_ranks_of_emb=np.empty(shape, dtype=dtype),
+            emb_ranks_of_orig=np.empty(shape, dtype=dtype),
+            emb_in_orig={},
+            orig_in_emb={},
+        )
+
+    def build_shared_ranks(self, orig, emb, key, plan, *, orig_knn, labels, work_bytes):
+        """One distance traversal, separate expected and index tie rules."""
+        value = self._rank_buffers(plan, orig_knn)
+        penalties = self.build_expected_tnc(
+            orig,
+            emb,
+            key.ks,
+            ca_ks=key.ca_ks,
+            labels=labels,
+            work_bytes=work_bytes,
+            geodesic=False,
+            comparisons=value,
+        )
+        penalties.details["shared_with"] = "rank_comparisons"
+        ranks = self._finish_ranks(plan, value, None, penalties.details)
+        ranks.details.update(
+            shared_with="expected_tnc", algorithm="shared_selected_ranks"
+        )
+        return penalties, ranks
 
     def build_rank_comparisons(
         self,
@@ -628,7 +816,7 @@ class NumpyResourceProvider:
         """Build exact cross-space ranks without retaining full inverse rankings."""
 
         n_samples = orig.shape[0]
-        bytes_per_sort_row = n_samples * 24
+        bytes_per_sort_row = n_samples * RANK_CELL_BYTES
         largest_membership_k = max(plan.membership_ks, default=0)
         bytes_per_row = max(1, bytes_per_sort_row, largest_membership_k**2)
         if plan.work_budget_bytes < bytes_per_row:
@@ -636,69 +824,55 @@ class NumpyResourceProvider:
                 "Selected-rank sorting requires enough working memory for one row"
             )
 
-        index_dtype = compact_index_dtype(n_samples)
-        orig_indices = np.asarray(orig_knn)[:, : plan.k]
-        emb_indices = np.empty((n_samples, plan.k), dtype=index_dtype)
-        orig_ranks_of_emb = np.empty((n_samples, plan.k), dtype=index_dtype)
-        emb_ranks_of_orig = np.empty((n_samples, plan.k), dtype=index_dtype)
-        positions = np.arange(n_samples, dtype=np.intp)
-        block_count = 0
+        value = self._rank_buffers(plan, orig_knn)
+        orig_indices, emb_indices = value.orig_indices, value.emb_indices
+        orig_ranks_of_emb = value.orig_ranks_of_emb
+        emb_ranks_of_orig = value.emb_ranks_of_orig
+        # Always rank Euclidean coordinates from their input values. A rounded
+        # matrix built for a different metric must not alter this ordering.
+        x_stats, y_stats = RankStats(), RankStats()
+        for i, query in enumerate(rank_queries(emb, plan.k, plan.block_rows, y_stats)):
+            emb_indices[i] = query.row.indices[: plan.k]
+            emb_ranks_of_orig[i] = query.lookup(
+                orig_indices[i], plan.k, intervals=False
+            )[0]
 
-        for start in range(0, n_samples, plan.block_rows):
-            stop = min(start + plan.block_rows, n_samples)
-            local_rows = np.arange(stop - start)[:, None]
-            global_rows = np.arange(start, stop)
-
-            emb_distances = self._rank_distance_block(
-                emb,
-                emb_distance_matrix,
-                start,
-                stop,
-                geodesic=False,
-            )
-            emb_distances[np.arange(stop - start), global_rows] = -np.inf
-            emb_order = np.argsort(emb_distances, axis=1, kind="stable")
-            emb_indices[start:stop] = emb_order[:, 1 : plan.k + 1]
-            del emb_distances
-
-            inverse = np.empty_like(emb_order)
-            inverse[local_rows, emb_order] = positions
-            emb_ranks_of_orig[start:stop] = inverse[
-                local_rows, orig_indices[start:stop]
-            ]
-            del emb_order, inverse
-
-            orig_distances = self._rank_distance_block(
-                orig,
-                orig_distance_matrix,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            orig_distances[np.arange(stop - start), global_rows] = -np.inf
-            selected_targets = emb_indices[start:stop]
-            columns = positions[None, :]
-            for rank_column in range(plan.k):
-                target_indices = selected_targets[:, rank_column]
-                target_distances = orig_distances[
-                    np.arange(stop - start), target_indices
-                ][:, None]
-                selected_ranks = np.count_nonzero(
-                    orig_distances < target_distances,
-                    axis=1,
+        block_count = math.ceil(n_samples / plan.block_rows)
+        if plan.geodesic:
+            for start in range(0, n_samples, plan.block_rows):
+                stop = min(start + plan.block_rows, n_samples)
+                distances = self._rank_distance_block(
+                    orig, orig_distance_matrix, start, stop, geodesic=True
                 )
-                tied_before_target = columns < target_indices[:, None]
-                np.logical_and(
-                    orig_distances == target_distances,
-                    tied_before_target,
-                    out=tied_before_target,
-                )
-                selected_ranks += np.count_nonzero(tied_before_target, axis=1)
-                orig_ranks_of_emb[start:stop, rank_column] = selected_ranks
-            block_count += 1
+                for i, values in enumerate(distances, start):
+                    values[i] = -np.inf
+                    inverse = np.argsort(np.argsort(values, kind="stable"))
+                    orig_ranks_of_emb[i] = inverse[emb_indices[i]]
+        else:
+            for i, query in enumerate(
+                rank_queries(orig, plan.k, plan.block_rows, x_stats, prefix=False)
+            ):
+                orig_ranks_of_emb[i] = query.lookup(
+                    emb_indices[i], plan.k, intervals=False
+                )[0]
 
-        emb_in_orig = {}
-        orig_in_emb = {}
+        return self._finish_ranks(
+            plan,
+            value,
+            orig_distance_matrix,
+            {
+                "orig_refinement": vars(x_stats),
+                "emb_refinement": vars(y_stats),
+                "block_rows": plan.block_rows,
+                "block_count": block_count,
+                "working_bytes": plan.working_bytes,
+            },
+        )
+
+    @staticmethod
+    def _finish_ranks(plan, value, orig_distance_matrix, traversal):
+        orig_indices, emb_indices = value.orig_indices, value.emb_indices
+        emb_in_orig, orig_in_emb = value.emb_in_orig, value.orig_in_emb
         for k in plan.membership_ks:
             emb_in_orig[k] = rowwise_membership(
                 emb_indices[:, :k],
@@ -710,14 +884,14 @@ class NumpyResourceProvider:
                 emb_indices[:, :k],
                 max_block_bytes=plan.work_budget_bytes,
             )
-        value = RankComparisons(
-            orig_ranks_of_emb=orig_ranks_of_emb,
-            emb_ranks_of_orig=emb_ranks_of_orig,
-            orig_indices=orig_indices,
-            emb_indices=emb_indices,
-            emb_in_orig=emb_in_orig,
-            orig_in_emb=orig_in_emb,
-        )
+
+        def algorithm(stats):
+            if stats["histogram_rows"]:
+                return "selected_histogram"
+            if stats["selected_rows"]:
+                return "selected_counts"
+            return "index_inverse_scatter"
+
         return BuiltResource(
             value,
             "numpy",
@@ -726,28 +900,26 @@ class NumpyResourceProvider:
                 "k": plan.k,
                 "requested_ks": list(plan.requested_ks),
                 "membership_ks": list(plan.membership_ks),
-                "block_count": block_count,
-                "block_rows": plan.block_rows,
+                "block_count": traversal["block_count"],
+                "block_rows": traversal["block_rows"],
                 "work_budget_bytes": plan.work_budget_bytes,
-                "working_bytes": plan.working_bytes,
-                "index_dtype": index_dtype.name,
+                "working_bytes": traversal["working_bytes"],
+                "index_dtype": emb_indices.dtype.name,
                 "original_neighbor_source": "cached_stable_knn",
-                "original_rank_algorithm": "stable_distance_count",
-                "embedded_rank_algorithm": "stable_sort_inverse_scatter",
+                "original_rank_algorithm": algorithm(traversal["orig_refinement"]),
+                "embedded_rank_algorithm": algorithm(traversal["emb_refinement"]),
+                "orig_refinement": traversal["orig_refinement"],
+                "emb_refinement": traversal["emb_refinement"],
                 "original_distance_source": (
-                    "shared_distance_matrix"
-                    if orig_distance_matrix is not None
-                    else (
-                        "blockwise_geodesic"
-                        if plan.geodesic
-                        else "blockwise_scipy_cdist"
+                    (
+                        "shared_distance_matrix"
+                        if orig_distance_matrix is not None
+                        else "blockwise_geodesic"
                     )
+                    if plan.geodesic
+                    else "filtered_squared_euclidean"
                 ),
-                "embedded_distance_source": (
-                    "shared_distance_matrix"
-                    if emb_distance_matrix is not None
-                    else "blockwise_scipy_cdist"
-                ),
+                "embedded_distance_source": "filtered_squared_euclidean",
                 "fused_metrics": list(plan.metric_ids),
             },
         )
@@ -792,47 +964,27 @@ class NumpyResourceProvider:
         embedded = np.asarray(embedded_value)[:, : plan.k]
         n_samples = original.shape[0]
         local_lcmc = {}
+        global_lcmc = {}
         for k in plan.lcmc_ks:
-            intersections = rowwise_intersection_count(
+            global_lcmc[k], local_lcmc[k] = overlap_scores(
                 original[:, :k],
                 embedded[:, :k],
                 max_block_bytes=plan.work_budget_bytes,
             )
-            local_lcmc[k] = (intersections - (k * k) / (n_samples - 1)) / k
 
         neighbor_dissimilarity = {}
         nd_block_count = 0
-        for k in plan.nd_ks:
-            orig_graph = self._symmetric_neighbor_graph(original[:, :k])
-            emb_graph = self._symmetric_neighbor_graph(embedded[:, :k])
-            orig_transpose = orig_graph.T.tocsr()
-            emb_transpose = emb_graph.T.tocsr()
-            positive_squared = 0.0
-            negative_squared = 0.0
-            for start in range(0, n_samples, plan.block_rows):
-                stop = min(start + plan.block_rows, n_samples)
-                difference = (
-                    orig_graph[start:stop] @ orig_transpose
-                    - emb_graph[start:stop] @ emb_transpose
-                ).tocsr()
-                row_indices = np.repeat(
-                    np.arange(stop - start),
-                    np.diff(difference.indptr),
-                )
-                off_diagonal = difference.indices != start + row_indices
-                values = difference.data[off_diagonal].astype(np.float64) / k
-                positive_values = values[values > 0]
-                negative_values = values[values < 0]
-                positive_squared += float(np.vdot(positive_values, positive_values))
-                negative_squared += float(np.vdot(negative_values, negative_values))
-                nd_block_count += 1
-            neighbor_dissimilarity[k] = max(
-                math.sqrt(positive_squared),
-                math.sqrt(negative_squared),
+        for k, mode in plan.nd_requests:
+            sums = nd.energies(
+                original[:, :k], embedded[:, :k], mode, block_rows=plan.block_rows
             )
+            neighbor_dissimilarity[k, mode] = nd.score(sums, k)
+            if k < n_samples - 1:
+                nd_block_count += math.ceil(n_samples / plan.block_rows)
 
         value = NeighborStatistics(
             local_lcmc=local_lcmc,
+            global_lcmc=global_lcmc,
             neighbor_dissimilarity=neighbor_dissimilarity,
         )
         return BuiltResource(
@@ -842,26 +994,16 @@ class NumpyResourceProvider:
                 "algorithm": "fused_neighbor_statistics",
                 "k": plan.k,
                 "lcmc_ks": list(plan.lcmc_ks),
-                "neighbor_dissimilarity_ks": list(plan.nd_ks),
+                "neighbor_dissimilarity_ks": sorted({k for k, _ in plan.nd_requests}),
+                "nd_requests": [
+                    {"k": k, "graph_mode": mode} for k, mode in plan.nd_requests
+                ],
                 "block_count": nd_block_count,
                 "block_rows": plan.block_rows,
                 "working_bytes": plan.working_bytes,
                 "fused_metrics": list(plan.metric_ids),
             },
         )
-
-    @staticmethod
-    def _symmetric_neighbor_graph(indices: npt.NDArray) -> csr_matrix:
-        n_samples, k = indices.shape
-        rows = np.repeat(np.arange(n_samples), k)
-        directed = csr_matrix(
-            (
-                np.ones(rows.size, dtype=np.int32),
-                (rows, indices.reshape(-1)),
-            ),
-            shape=(n_samples, n_samples),
-        )
-        return ((directed + directed.T) > 0).astype(np.int32).tocsr()
 
     @classmethod
     def stable_knn(
@@ -872,65 +1014,29 @@ class NumpyResourceProvider:
         working_memory_bytes: int,
         geodesic: bool,
         distance_matrix: npt.NDArray | None = None,
+        stats: RankStats | None = None,
     ) -> tuple[npt.NDArray, int, int]:
         n_samples = points.shape[0]
-        bytes_per_row = n_samples * 32
+        bytes_per_row = n_samples * RANK_CELL_BYTES
         if working_memory_bytes < bytes_per_row:
             raise MemoryError("Stable kNN requires at least one distance row")
         block_rows = max(
             1,
             min(n_samples, working_memory_bytes // bytes_per_row),
         )
-        result = np.empty(
-            (n_samples, k),
-            dtype=compact_index_dtype(n_samples),
-        )
-        block_count = 0
-        for start in range(0, n_samples, block_rows):
-            stop = min(start + block_rows, n_samples)
-            if distance_matrix is not None:
-                distances = np.array(distance_matrix[start:stop], copy=True)
-            else:
-                distances = (
-                    cls.geodesic_distance_block(points[start:stop], points)
-                    if geodesic
-                    else cdist(points[start:stop], points)
+        if not geodesic:
+            result, _ = neighbors(points, k, block_rows=block_rows, stats=stats)
+        else:
+            result = np.empty((n_samples, k), dtype=compact_index_dtype(n_samples))
+            for start in range(0, n_samples, block_rows):
+                stop = min(start + block_rows, n_samples)
+                block = cls._rank_distance_block(
+                    points, distance_matrix, start, stop, geodesic=True
                 )
-            distances[np.arange(stop - start), np.arange(start, stop)] = -np.inf
-            candidates = np.argpartition(distances, k, axis=1)[:, : k + 1]
-            candidate_distances = np.take_along_axis(
-                distances,
-                candidates,
-                axis=1,
-            )
-            candidate_order = np.lexsort(
-                (candidates, candidate_distances),
-                axis=1,
-            )
-            candidates = np.take_along_axis(candidates, candidate_order, axis=1)
-            candidate_distances = np.take_along_axis(
-                candidate_distances,
-                candidate_order,
-                axis=1,
-            )
-            thresholds = candidate_distances[:, -1]
-            tie_counts = np.count_nonzero(
-                distances == thresholds[:, None],
-                axis=1,
-            )
-            for row in np.flatnonzero(tie_counts > 1):
-                below_threshold = candidates[
-                    row,
-                    candidate_distances[row] < thresholds[row],
-                ]
-                needed = k + 1 - below_threshold.size
-                stable_boundary = np.flatnonzero(distances[row] == thresholds[row])[
-                    :needed
-                ]
-                candidates[row] = np.concatenate((below_threshold, stable_boundary))
-            result[start:stop] = candidates[:, 1 : k + 1]
-            block_count += 1
-        return result, block_count, block_rows
+                for i, values in enumerate(block, start):
+                    values[i] = np.inf
+                    result[i] = np.argsort(values, kind="stable")[:k]
+        return result, math.ceil(n_samples / block_rows), block_rows
 
     @classmethod
     def selected_distances(
@@ -1023,6 +1129,7 @@ class NumpyResourceProvider:
         block_rows: int,
         *,
         geodesic: bool,
+        check_short: bool = False,
     ) -> Iterator[tuple[npt.NDArray, npt.NDArray]]:
         n_samples = orig.shape[0]
         for left_start in range(0, n_samples, block_rows):
@@ -1036,6 +1143,10 @@ class NumpyResourceProvider:
                         orig_left, geodesic=geodesic
                     )
                     emb_distances = scipy_pdist(emb_left)
+                    if check_short:
+                        if not geodesic:
+                            stress.repair_short_lengths(orig_distances, orig_left)
+                        stress.repair_short_lengths(emb_distances, emb_left)
                 else:
                     orig_right = orig[right_start:right_stop]
                     emb_right = emb[right_start:right_stop]
@@ -1045,6 +1156,12 @@ class NumpyResourceProvider:
                         else cdist(orig_left, orig_right)
                     )
                     emb_distances = cdist(emb_left, emb_right)
+                    if check_short:
+                        if not geodesic:
+                            stress.repair_short_lengths(
+                                orig_distances, orig_left, orig_right
+                            )
+                        stress.repair_short_lengths(emb_distances, emb_left, emb_right)
                 yield orig_distances, emb_distances
 
     @classmethod

@@ -1,11 +1,12 @@
 import json
+from fractions import Fraction
 
 import numpy as np
 import pytest
 from scipy.spatial.distance import cdist
 
 from zadu import ZADU, ExecutionConfig
-from zadu.backends import NumpyResourceProvider, numpy_backend
+from zadu.backends import NumpyResourceProvider
 from zadu.engine.resources import (
     PairStrategy,
     ResourceKind,
@@ -13,6 +14,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
+from zadu.kernels import ranking
 from zadu.measures import stress, topographic_product
 from zadu.measures.utils.knn import knn_from_distance_matrix
 
@@ -76,13 +78,13 @@ def test_tight_budget_bounds_stable_knn_distance_blocks(monkeypatch):
     k = 10
     budget = 32_000
     block_shapes = []
-    original_cdist = numpy_backend.cdist
+    original_block = ranking.squared_block
 
-    def recording_cdist(left, right):
-        block_shapes.append((len(left), len(right)))
-        return original_cdist(left, right)
+    def recording_block(points, start, stop):
+        block_shapes.append((stop - start, len(points)))
+        return original_block(points, start, stop)
 
-    monkeypatch.setattr(numpy_backend, "cdist", recording_cdist)
+    monkeypatch.setattr(ranking, "squared_block", recording_block)
     runner = ZADU(
         [{"id": "topo", "params": {"k": k}}],
         orig,
@@ -173,7 +175,7 @@ def test_stable_neighbors_preserve_dense_tie_order():
     actual, block_count, block_rows = NumpyResourceProvider.stable_knn(
         points,
         4,
-        working_memory_bytes=len(points) * 32,
+        working_memory_bytes=len(points) * 64,
         geodesic=False,
     )
 
@@ -189,6 +191,23 @@ def test_topographic_product_preserves_geodesic_dense_result():
     orig_distances = provider.pairwise_geodesic_distance_matrix(orig)
     emb_distances = cdist(emb, emb)
     k = 2
+
+    # Geodesic applies only to X. For Y, cdist reverses two near ties in row 1.
+    def squared(i, j):
+        return sum(
+            (Fraction(a) - Fraction(b)) ** 2
+            for a, b in zip(emb[i], emb[j], strict=True)
+        )
+
+    exact_ids = np.array(
+        [
+            sorted(
+                (j for j in range(len(emb)) if i != j), key=lambda j, i=i: squared(i, j)
+            )[:k]
+            for i in range(len(emb))
+        ]
+    )
+    assert exact_ids[1].tolist() == [0, 3]
     expected = topographic_product.measure(
         orig,
         emb,
@@ -196,7 +215,7 @@ def test_topographic_product_preserves_geodesic_dense_result():
         distance_matrices=(orig_distances, emb_distances),
         knn_info=(
             knn_from_distance_matrix(orig_distances, k),
-            knn_from_distance_matrix(emb_distances, k),
+            exact_ids,
         ),
     )
 
@@ -232,7 +251,7 @@ def test_topographic_memory_guard_fails_before_knn_allocation(monkeypatch):
     def unexpected_cdist(*args, **kwargs):
         raise AssertionError("distance allocation should not start")
 
-    monkeypatch.setattr(numpy_backend, "cdist", unexpected_cdist)
+    monkeypatch.setattr(ranking, "squared_block", unexpected_cdist)
     with pytest.raises(MemoryError, match="peak working memory"):
         ZADU(
             [{"id": "topo", "params": {"k": 10}}],

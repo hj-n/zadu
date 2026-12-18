@@ -91,6 +91,7 @@ class ExactResourceProvider(Protocol):
         orig_condensed: npt.NDArray | None,
         emb_condensed: npt.NDArray | None,
         geodesic: bool,
+        distance_exponents: tuple[int, int] = (0, 0),
     ) -> BuiltResource: ...
 
     def build_ordered_pair_statistics(
@@ -113,6 +114,18 @@ class ExactResourceProvider(Protocol):
         *,
         orig_knn: npt.NDArray,
         emb_knn: npt.NDArray,
+    ) -> BuiltResource: ...
+
+    def build_expected_tnc(
+        self,
+        orig: npt.NDArray,
+        emb: npt.NDArray,
+        ks: tuple[int, ...],
+        *,
+        ca_ks: tuple[int, ...] = (),
+        labels: npt.NDArray | None = None,
+        work_bytes: int,
+        geodesic: bool,
     ) -> BuiltResource: ...
 
     def build_rank_comparisons(

@@ -1,25 +1,29 @@
 # Installation
 
-ZADU requires Python 3.10 or newer.
+ZADU 0.6.0 requires Python 3.10 or newer. If you have an older
+installation, see [Migrating from 0.5.4](../guides/migration.md).
 
 ## Base package
 
-Install the default NumPy/SciPy execution path from PyPI:
+Install the version used in these examples and check which module Python loads.
 
 ```bash
-python -m pip install zadu
+python -m pip install "zadu==0.6.0"
+python -c "import zadu; print(zadu.__version__, zadu.__file__)"
 ```
 
 The base package supports all 22 measures and installs NumPy, SciPy,
 scikit-learn, Numba, HDBSCAN, and threadpoolctl. Matplotlib, MLX, and PyTorch
 are optional.
 
+Continue to the [quickstart](quickstart.md) for a first evaluation.
+
 ## Optional visualization
 
 Install Matplotlib and ZADUVis helpers with:
 
 ```bash
-python -m pip install "zadu[vis]"
+python -m pip install "zadu[vis]==0.6.0"
 ```
 
 See [Visualization](../guides/visualization.md) for an example.
@@ -29,13 +33,13 @@ See [Visualization](../guides/visualization.md) for an example.
 Apple Silicon users can install MLX separately:
 
 ```bash
-python -m pip install "zadu[mlx]"
+python -m pip install "zadu[mlx]==0.6.0"
 ```
 
 Install PyTorch support with:
 
 ```bash
-python -m pip install "zadu[torch]"
+python -m pip install "zadu[torch]==0.6.0"
 ```
 
 Installing an accelerator does not select it. Set `backend`, `device`, and
@@ -51,9 +55,28 @@ cd zadu
 python -m pip install -e ".[dev]"
 ```
 
-Documentation dependencies are separate:
+For a source checkout, also record the revision with `git rev-parse HEAD`.
+To add optional features locally, install the matching extra, for example
+`python -m pip install -e ".[vis]"`.
+
+Documentation dependencies are separate.
 
 ```bash
 python -m pip install -e ".[docs]"
 python -m mkdocs serve
 ```
+
+## SciPy import error on Apple Silicon with Python 3.10
+
+On macOS 27.0.1 with Python 3.10, we observed an `_spropack` loading
+error with SciPy 1.15.3. To check for this issue, run
+`python -c "import scipy.sparse.linalg"`. If it fails with an error
+mentioning `__thread_bss`, use a fresh Python 3.11 or newer environment
+or install this tested combination in a separate Python 3.10 environment.
+
+```bash
+python -m pip install "zadu==0.6.0" "scipy==1.14.1" "numpy==1.26.4"
+python -c "import scipy.sparse.linalg, zadu; print(zadu.__version__)"
+```
+
+These pins are specific to this workaround.

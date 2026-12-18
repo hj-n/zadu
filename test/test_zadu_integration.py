@@ -33,7 +33,7 @@ def test_zadu_label_metric_variants_run():
     raw, emb, label = _sample_data(seed=1)
     spec = [
         {"id": "l_tnc", "params": {"cvm": "dsc"}},
-        {"id": "l_tnc", "params": {"cvm": "ch_btw"}},
+        {"id": "l_tnc", "params": {"cvm": "ch_a"}},
     ]
 
     scores = ZADU(spec, raw).measure(emb, label)

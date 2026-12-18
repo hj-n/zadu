@@ -1,0 +1,635 @@
+{
+  "metric_id": "non_metric_stress",
+  "zadu": "0.5.4",
+  "revision": "43cbfa4d31ab7b0810c178b217d9c7ba2963dcd4",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "numba": "0.68.1",
+    "hdbscan": "0.8.44"
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (joint P1)"
+  },
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The reference enumerates contiguous partitions of up to ten ordered units. Each distinct input distance defines a unit for secondary ties. Primary ties use each pair in ascending (u, v) order. The reference minimizes the residual over nondecreasing block means. Nine shared secondary cases also use exact rational squared scores.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Exhaustive fitting beyond ten ordered groups"
+    ]
+  },
+  "reference_only": [],
+  "comparisons": [
+    {
+      "case": "permuted_1",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "scores": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "permuted_1",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "scores": {
+        "non_metric_stress": 0.4330127018922193
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "preserved_2",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_3",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "scores": {
+        "non_metric_stress": 0.2050097205189217
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "tied_3",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.20500972051892166
+      },
+      "scores": {
+        "non_metric_stress": 0.2050097205189217
+      },
+      "local_keys": [],
+      "max_abs_error": 2.7755575615628914e-17
+    },
+    {
+      "case": "tied_4",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0659380473395787
+      },
+      "scores": {
+        "non_metric_stress": 0.0659380473395787
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "tied_4",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0659380473395787
+      },
+      "scores": {
+        "non_metric_stress": 0.0659380473395787
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_2",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_2",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_move_3",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.5773502691896257
+      },
+      "scores": {
+        "non_metric_stress": 0.5773502691896257
+      },
+      "local_keys": [],
+      "max_abs_error": 3.3450280739356345e-17
+    },
+    {
+      "case": "stress_move_3",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.5773502691896257
+      },
+      "scores": {
+        "non_metric_stress": 0.5773502691896257
+      },
+      "local_keys": [],
+      "max_abs_error": 3.3450280739356345e-17
+    },
+    {
+      "case": "stress_move_5",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.7745966692414834
+      },
+      "scores": {
+        "non_metric_stress": 0.7745966692414833
+      },
+      "local_keys": [],
+      "max_abs_error": 8.378024072758829e-17
+    },
+    {
+      "case": "stress_move_5",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.7745966692414834
+      },
+      "scores": {
+        "non_metric_stress": 0.7745966692414833
+      },
+      "local_keys": [],
+      "max_abs_error": 8.378024072758829e-17
+    },
+    {
+      "case": "stress_move_10",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.8944271909999159
+      },
+      "scores": {
+        "non_metric_stress": 0.894427190999916
+      },
+      "local_keys": [],
+      "max_abs_error": 8.786584261446631e-17
+    },
+    {
+      "case": "stress_move_10",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.8944271909999159
+      },
+      "scores": {
+        "non_metric_stress": 0.894427190999916
+      },
+      "local_keys": [],
+      "max_abs_error": 8.786584261446631e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.9486832980505138
+      },
+      "scores": {
+        "non_metric_stress": 0.9486832980505139
+      },
+      "local_keys": [],
+      "max_abs_error": 7.944091140465294e-17
+    },
+    {
+      "case": "stress_move_20",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.9486832980505138
+      },
+      "scores": {
+        "non_metric_stress": 0.9486832980505139
+      },
+      "local_keys": [],
+      "max_abs_error": 7.944091140465294e-17
+    },
+    {
+      "case": "stress_move_100",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.9899494936611666
+      },
+      "scores": {
+        "non_metric_stress": 0.9899494936611666
+      },
+      "local_keys": [],
+      "max_abs_error": 4.546659270166726e-17
+    },
+    {
+      "case": "stress_move_100",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.9899494936611666
+      },
+      "scores": {
+        "non_metric_stress": 0.9899494936611666
+      },
+      "local_keys": [],
+      "max_abs_error": 4.546659270166726e-17
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_3",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "stress_scale_1001",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_exact_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.1889822365046136
+      },
+      "scores": {
+        "non_metric_stress": 0.1889822365046136
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_exact_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.1889822365046136
+      },
+      "scores": {
+        "non_metric_stress": 0.1889822365046136
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_exact_primary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_exact_primary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_apart_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_apart_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_apart_primary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_apart_primary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_scaled_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_scaled_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_scaled_primary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_scaled_primary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_tiny_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_tiny_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_residual_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 2.886751313970225e-09
+      },
+      "scores": {
+        "non_metric_stress": 2.886751313970225e-09
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_residual_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 2.886751313970225e-09
+      },
+      "scores": {
+        "non_metric_stress": 2.886751313970225e-09
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_residual_primary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_residual_primary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_duplicate_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.46827033691419634
+      },
+      "scores": {
+        "non_metric_stress": 0.4682703369141963
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "nm_duplicate_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.46827033691419634
+      },
+      "scores": {
+        "non_metric_stress": 0.4682703369141963
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "nm_duplicate_primary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.4619019524256403
+      },
+      "scores": {
+        "non_metric_stress": 0.46190195242564025
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "nm_duplicate_primary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.4619019524256403
+      },
+      "scores": {
+        "non_metric_stress": 0.46190195242564025
+      },
+      "local_keys": [],
+      "max_abs_error": 5.551115123125783e-17
+    },
+    {
+      "case": "nm_repeat_secondary",
+      "path": "direct",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    },
+    {
+      "case": "nm_repeat_secondary",
+      "path": "runner",
+      "expected": {
+        "non_metric_stress": 0.0
+      },
+      "scores": {
+        "non_metric_stress": 0.0
+      },
+      "local_keys": [],
+      "max_abs_error": 0.0
+    }
+  ],
+  "max_abs_error": 8.786584261446631e-17
+}

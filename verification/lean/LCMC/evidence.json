@@ -1,0 +1,226 @@
+{
+  "metric_id": "local_continuity_meta_criteria",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "source_sha256": "1353137bdbf9fd5ee3e6d476caef29067d0fd97ddf38704a3afa61ce6a28744b",
+  "theorems": {
+    "P1": [
+      "LCMC.expected_overlap",
+      "LCMC.chance_zero",
+      "LCMC.global_chance_zero"
+    ],
+    "P2": [
+      "LCMC.local_bounds",
+      "LCMC.bounds",
+      "LCMC.endpoints",
+      "LCMC.floor_bound",
+      "LCMC.full"
+    ],
+    "P3": [
+      "LCMC.local_max_iff",
+      "LCMC.max_iff"
+    ],
+    "P4": [
+      "LCMC.symmetry",
+      "LCMC.membership_invariance"
+    ]
+  },
+  "dependencies": {
+    "LCMC.expected_overlap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.chance_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.global_chance_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.local_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.endpoints": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.floor_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.local_max_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.max_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.symmetry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LCMC.membership_invariance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "id": "permuted_1",
+      "lower": "-1/4",
+      "rows": [
+        "-1/4",
+        "-1/4",
+        "-1/4",
+        "-1/4",
+        "-1/4"
+      ],
+      "score": "-1/4",
+      "upper": "3/4"
+    },
+    {
+      "id": "preserved_2",
+      "lower": "-1/2",
+      "rows": [
+        "1/2",
+        "1/2",
+        "1/2",
+        "1/2",
+        "1/2"
+      ],
+      "score": "1/2",
+      "upper": "1/2"
+    },
+    {
+      "id": "tied_3",
+      "lower": "-1/2",
+      "rows": [
+        "1/2",
+        "1/2",
+        "1/2",
+        "0",
+        "0"
+      ],
+      "score": "3/10",
+      "upper": "1/2"
+    },
+    {
+      "id": "cloud_4",
+      "lower": "-2/5",
+      "rows": [
+        "1/10",
+        "-2/5",
+        "1/10",
+        "3/5",
+        "3/5",
+        "1/10"
+      ],
+      "score": "11/60",
+      "upper": "3/5"
+    },
+    {
+      "id": "permuted_5",
+      "lower": "0",
+      "rows": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "score": "0",
+      "upper": "0"
+    },
+    {
+      "id": "only_neighbor",
+      "lower": "0",
+      "rows": [
+        "0",
+        "0"
+      ],
+      "score": "0",
+      "upper": "0"
+    },
+    {
+      "id": "disjoint",
+      "lower": "-1/2",
+      "rows": [
+        "-1/2",
+        "-1/2",
+        "-1/2"
+      ],
+      "score": "-1/2",
+      "upper": "1/2"
+    },
+    {
+      "id": "forced_overlap",
+      "lower": "-1/6",
+      "rows": [
+        "-1/6",
+        "-1/6",
+        "-1/6",
+        "-1/6"
+      ],
+      "score": "-1/6",
+      "upper": "1/3"
+    },
+    {
+      "id": "cutoff_abc",
+      "lower": "-1/2",
+      "rows": [
+        "1/2",
+        "1/2",
+        "-1/2"
+      ],
+      "score": "1/6",
+      "upper": "1/2"
+    },
+    {
+      "id": "cutoff_acb",
+      "lower": "-1/2",
+      "rows": [
+        "-1/2",
+        "-1/2",
+        "1/2"
+      ],
+      "score": "-1/6",
+      "upper": "1/2"
+    },
+    {
+      "id": "within_top",
+      "lower": "-2/5",
+      "rows": [
+        "3/5",
+        "3/5",
+        "3/5",
+        "3/5",
+        "3/5",
+        "3/5"
+      ],
+      "score": "3/5",
+      "upper": "3/5"
+    }
+  ]
+}

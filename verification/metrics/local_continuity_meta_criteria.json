@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "metric_id": "local_continuity_meta_criteria",
+  "documentation": "docs/measures/local-continuity-meta-criteria.md",
+  "sources": [
+    {
+      "work": "Lisha Chen, Andreas Buja (2009). Local Multidimensional Scaling for Nonlinear Dimension Reduction, Graph Drawing, and Proximity Analysis",
+      "url": "https://doi.org/10.1198/jasa.2009.0111",
+      "location": "Pages 212–213, adjusted overlap in equation (10)"
+    }
+  ],
+  "interpretation": {
+    "purpose": "LCMC measures how much the original and projected neighborhoods overlap after accounting for the overlap expected by chance.",
+    "definition": "Let Xᵢ and Yᵢ contain the *k* nearest row IDs to anchor *i* before and after projection. The local score is |Xᵢ ∩ Yᵢ| / k − k / (n − 1). The global score is the mean over anchors.\n\nEach original neighbor has probability k / (n − 1) of appearing in an independently drawn uniform set of size k. Subtracting that fraction makes the baseline depend on neighborhood size. Report the chosen size with each score.",
+    "interpretation": "At fixed k, the sharp interval is [max(0, 2k − m) / k − k / m, 1 − k / m] with m = n − 1. Zero is the expected score under uniform sampling, and the only possible score at k = m."
+  },
+  "outputs": {
+    "global_keys": [
+      "lcmc"
+    ],
+    "local_keys": [
+      "local_lcmc"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Exclude the anchor by row identity. Resolve equal distances by ascending row index. Apply the chance correction to integer overlap counts before dividing for local and global scores.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/lcmc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-14,
+    "relative_tolerance": 0,
+    "rationale": "Small integer layouts keep ranks and counts exact. Allow rounding in division and averaging.",
+    "reference": "Lean computes exact rational local and global scores. An independent Python calculation checks the fractions and both endpoints using integer squared distances and sets of row IDs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P4)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/LCMC",
+    "evidence": "lean/LCMC/evidence.json",
+    "domain": "1 <= k < n. Exclude the anchor and break distance ties by row index.",
+    "scope": "The chance model fixes the original neighbors and draws a uniform k-subset of the other rows. Bounds and equality conditions apply to rank rows. Reordering tied rows can change membership at the cutoff.",
+    "theorems": {
+      "P1": [
+        "LCMC.expected_overlap",
+        "LCMC.chance_zero",
+        "LCMC.global_chance_zero"
+      ],
+      "P2": [
+        "LCMC.local_bounds",
+        "LCMC.bounds",
+        "LCMC.endpoints",
+        "LCMC.floor_bound",
+        "LCMC.full"
+      ],
+      "P3": [
+        "LCMC.local_max_iff",
+        "LCMC.max_iff"
+      ],
+      "P4": [
+        "LCMC.symmetry",
+        "LCMC.membership_invariance"
+      ]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "metric_id": "steadiness_cohesiveness",
+  "documentation": "docs/measures/steadiness-cohesiveness.md",
+  "sources": [
+    {
+      "work": "Hyeon Jeon, Hyung-Kwon Ko, Jaemin Jo, Youngtaek Kim, Jinwook Seo (2022). Measuring and Explaining the Inter-Cluster Reliability of Multidimensional Projections",
+      "url": "https://doi.org/10.1109/TVCG.2021.3114833",
+      "location": "Section 4.2.3 and the pointwise construction on pp. 4–5 of the manuscript"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Steadiness asks whether groups that look cohesive in a projection were already close in the original data. Cohesiveness asks whether groups that were close originally stay together.",
+    "definition": "Use index order on ties. Theoretical and paper modes weight ranks from k down to 1. Legacy weights ranks from k+1 down to 2. Normalize each weighted shared-neighbor graph by its off-diagonal maximum. For Steadiness walk in the projection and cluster the selected points in the original space. Reverse the spaces for Cohesiveness. Compare each pair of groups using 1/(alpha + mean cross-group similarity). Weight the positive part of the resulting distance decrease by the number of cross-group pairs. Subtract the weighted mean loss divided by the scale from 1. Theoretical uses 1/(alpha*(1+alpha)). Paper uses the largest observed point loss. Legacy uses the observed scale and retains only positive losses. Repeat registrations of a point pair are averaged before summing incident strengths.",
+    "interpretation": "Higher scores indicate better preservation. In theoretical and paper modes, directions without comparisons and unobserved rows have NaN scores. Legacy mode preserves the historical display convention."
+  },
+  "outputs": {
+    "global_keys": [
+      "steadiness",
+      "cohesiveness"
+    ],
+    "local_keys": [
+      "local_steadiness",
+      "local_cohesiveness"
+    ]
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "reference_only": {
+      "target": "2.0",
+      "scope": "Fixed groups for the two mathematical normalizers. Sampled API comparisons separately exercise all three modes.",
+      "ties": "index"
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Theoretical default, paper and legacy modes, with index ties and explicit coverage."
+    }
+  },
+  "fixtures": "fixtures/snc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The verifier observes the row IDs and partition labels from each sampled walk. It rebuilds weighted similarities, cluster distances, global scores and both local arrays with a separate calculation. Walk sampling and cluster fitting are shared inputs.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Independent verification of walk sampling and clustering"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1–P2, fixed groups)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/SNC",
+    "evidence": "lean/SNC/evidence.json",
+    "domain": "Positive alpha, similarities in [0, 1] and positive total pair weight. A block lists all cross-group similarities for one comparison. Each direction may have its own sampled blocks.",
+    "scope": "Theoretical bound and paper counterexample on fixed groups. Sampling, clustering, local scores and legacy aggregation are outside the proof.",
+    "theorems": {
+      "P1": [
+        "SNC.scale_eq",
+        "SNC.sum_bounds",
+        "SNC.avg_bounds",
+        "SNC.loss_bounds",
+        "SNC.total_bounds",
+        "SNC.bounded"
+      ],
+      "P2": [
+        "SNC.Witness.no_ties",
+        "SNC.Witness.peaks",
+        "SNC.Witness.point_maxima",
+        "SNC.Witness.cross",
+        "SNC.Witness.gap",
+        "SNC.Witness.negative"
+      ]
+    }
+  }
+}

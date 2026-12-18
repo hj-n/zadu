@@ -1,0 +1,174 @@
+name: T&C, MRRE, LCMC, NH, ND, CA-T&C, Label T&C, DTM, KL, DSC, Pearson, Spearman, Silhouette, SNC, Topographic Product, Procrustes, Stress, CADI and Gap Index proofs
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tnc-lean.yml"
+      - "verification/lean/**"
+      - "verification/lean_tnc.py"
+      - "verification/lean_common.py"
+      - "verification/lean_gi.py"
+      - "verification/test_gi.py"
+      - "verification/gi_witness.py"
+      - "verification/fixtures/gi.json"
+      - "verification/metrics/gap_index.json"
+      - "verification/reference/gap.py"
+      - "verification/lean_cadi.py"
+      - "verification/test_cadi.py"
+      - "verification/cadi_witness.py"
+      - "verification/fixtures/cadi.json"
+      - "verification/metrics/class_angular_distortion_index.json"
+      - "verification/reference/classes.py"
+      - "verification/lean_stress.py"
+      - "verification/test_stress.py"
+      - "verification/stress_witness.py"
+      - "verification/fixtures/stress.json"
+      - "verification/fixtures/sn_stress.json"
+      - "verification/fixtures/nm_stress.json"
+      - "verification/metrics/stress.json"
+      - "verification/metrics/scale_normalized_stress.json"
+      - "verification/metrics/non_metric_stress.json"
+      - "verification/reference/pairs.py"
+      - "verification/lean_proc.py"
+      - "verification/test_proc.py"
+      - "verification/proc_grid.py"
+      - "verification/fixtures/proc.json"
+      - "verification/metrics/procrustes.json"
+      - "verification/lean_topo.py"
+      - "verification/test_topo.py"
+      - "verification/topo_grid.py"
+      - "verification/fixtures/topo.json"
+      - "verification/metrics/topographic_product.json"
+      - "verification/reference/neighbors.py"
+      - "verification/lean_snc.py"
+      - "verification/test_snc.py"
+      - "verification/metrics/steadiness_cohesiveness.json"
+      - "verification/fixtures/snc.json"
+      - "verification/reference/snc.py"
+      - "verification/lean_ivm.py"
+      - "verification/test_ivm.py"
+      - "verification/metrics/internal_validation_measure.json"
+      - "verification/fixtures/ivm.json"
+      - "verification/lean_srho.py"
+      - "verification/test_srho.py"
+      - "verification/metrics/spearman_rho.json"
+      - "verification/fixtures/srho.json"
+      - "verification/lean_pr.py"
+      - "verification/test_pr.py"
+      - "verification/metrics/pearson_r.json"
+      - "verification/fixtures/pr.json"
+      - "verification/lean_dsc.py"
+      - "verification/test_dsc.py"
+      - "verification/metrics/distance_consistency.json"
+      - "verification/fixtures/dsc.json"
+      - "verification/lean_kl_div.py"
+      - "verification/test_kl_div.py"
+      - "verification/metrics/kl_divergence.json"
+      - "verification/fixtures/kl_div.json"
+      - "verification/lean_dtm.py"
+      - "verification/test_dtm.py"
+      - "verification/metrics/distance_to_measure.json"
+      - "verification/fixtures/dtm.json"
+      - "verification/lean_l_tnc.py"
+      - "verification/test_l_tnc.py"
+      - "verification/metrics/label_trustworthiness_and_continuity.json"
+      - "verification/fixtures/l_tnc.json"
+      - "verification/lean_ca_tnc.py"
+      - "verification/test_ca_tnc.py"
+      - "verification/metrics/class_aware_trustworthiness_continuity.json"
+      - "verification/fixtures/ca_tnc.json"
+      - "verification/lean_nd.py"
+      - "verification/nd_maxima.py"
+      - "verification/test_nd.py"
+      - "verification/metrics/neighbor_dissimilarity.json"
+      - "verification/fixtures/nd.json"
+      - "verification/lean_nh.py"
+      - "verification/test_nh.py"
+      - "verification/metrics/neighborhood_hit.json"
+      - "verification/fixtures/nh.json"
+      - "verification/lean_lcmc.py"
+      - "verification/test_lcmc.py"
+      - "verification/metrics/local_continuity_meta_criteria.json"
+      - "verification/fixtures/lcmc.json"
+      - "verification/lean_mrre.py"
+      - "verification/test_mrre.py"
+      - "verification/mrre_witness.py"
+      - "verification/checks.py"
+      - "verification/reference/**"
+      - "verification/metrics/mean_relative_rank_error.json"
+      - "verification/fixtures/mrre.json"
+      - "verification/fixtures/datasets.json"
+      - "verification/tnc.py"
+      - "verification/test_tnc.py"
+      - "verification/metrics/trustworthiness_continuity.json"
+      - "verification/fixtures/trustworthiness_continuity.json"
+      - "src/zadu/**"
+      - "pyproject.toml"
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rank-proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ZADU
+        run: python -m pip install -e .
+      - name: Install elan
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz" | sha256sum --check
+          tar -xzf elan.tar.gz
+          ./elan-init -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned Mathlib dependencies
+        working-directory: verification/lean
+        run: lake exe cache get $(awk '/^import Mathlib\./ {print $2}' TNC/*.lean MRRE/*.lean LCMC/*.lean NH/*.lean ND/*.lean CATNC/*.lean LTNC/*.lean DTM/*.lean KL/*.lean DSC/*.lean PR/*.lean SRho/*.lean IVM/*.lean SNC/*.lean Topo/*.lean Proc/*.lean Stress/*.lean CADI/*.lean GI/*.lean)
+      - name: Check T&C proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_tnc
+      - name: Check MRRE proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_mrre
+      - name: Check LCMC proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_lcmc
+      - name: Check NH proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_nh
+      - name: Check ND bounds, replication, zero condition and released paths
+        run: python -m verification.lean_nd
+      - name: Check CA-T&C proofs, exact scores and both ZADU entry points
+        run: python -m verification.lean_ca_tnc
+      - name: Check Label T&C joint bounds and exact DSC cases
+        run: python -m verification.lean_l_tnc
+      - name: Check DTM bounds, geometric witness and numerical enclosures
+        run: python -m verification.lean_dtm
+      - name: Check KL bounds, perplexity feasibility and t-SNE scale minima
+        run: python -m verification.lean_kl_div
+      - name: Check DSC bounds, pairwise preservation and centroid ties
+        run: python -m verification.lean_dsc
+      - name: Check Pearson correlation and nearest-neighbor changes
+        run: python -m verification.lean_pr
+      - name: Check Spearman midranks and nearest-neighbor changes
+        run: python -m verification.lean_srho
+      - name: Check sharp Silhouette bounds and endpoint constructions
+        run: python -m verification.lean_ivm
+      - name: Check SNC reference bounds and the observed-scale counterexample
+        run: python -m verification.lean_snc
+      - name: Check Topographic Product cancellation and disjoint neighborhoods
+        run: python -m verification.lean_topo
+      - name: Check matched Procrustes and Topographic Product on the same grids
+        run: python -m verification.lean_proc
+      - name: Check sharp finite-sample bounds for all three Stress scores
+        run: python -m verification.lean_stress
+      - name: Check sharp CADI bounds for exhaustive pair means
+        run: python -m verification.lean_cadi
+      - name: Check Gap Index diagonal changes and sharp bounds
+        run: python -m verification.lean_gi

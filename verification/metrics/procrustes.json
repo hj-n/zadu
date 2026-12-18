@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "metric_id": "procrustes",
+  "documentation": "docs/measures/procrustes.md",
+  "sources": [
+    {
+      "work": "Yair Goldberg, Ya’acov Ritov (2009). Local procrustes for manifold embedding: a measure of embedding quality and embedding algorithms",
+      "url": "https://doi.org/10.1007/s10994-009-5107-9",
+      "location": "Section 3, equations (1), (3) and (4), local orthogonal fit"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Procrustes measures how closely a projected neighborhood can be aligned with the corresponding local configuration in the input space.",
+    "definition": "For each anchor, choose the k nearest original rows excluding the anchor, breaking ties by row index. Gather those same rows in the projection. Center each patch at its own centroid to obtain matrices A and B.\n\nWrite AᵀB = UΣVᵀ for the thin singular value decomposition and R = UVᵀ. The row residual is ‖A − BRᵀ‖²<sub>F</sub> / ‖A‖²<sub>F</sub>. Average these residuals across anchors. The fit has no free scale factor.",
+    "interpretation": "procrustes is a nonnegative residual. Lower is better. Translation, rotation and reflection can be absorbed by the fit. Changing the scale of the projection can change the score. Every original neighborhood must have positive variance."
+  },
+  "outputs": {
+    "global_keys": [
+      "procrustes"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "index"
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Use the original neighbor IDs in both spaces, excluding the anchor. Allow reflections, with no free scale factor.",
+      "ties": "index"
+    }
+  },
+  "fixtures": "fixtures/proc.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "The independent calculation uses the sum of singular values without constructing a rotation. Three planar grids also use exact centered coordinates. Three line examples have analytical targets.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Output dimension greater than input dimension"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (P1, matched IDs)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/Proc",
+    "evidence": "lean/Proc/evidence.json",
+    "domain": "For every k ≥ 2, two aligned tie-free planar grids have (k+1)² points. The fit allows reflections, excludes the anchor and has no free scale.",
+    "scope": "With original IDs in both spaces, every local residual and the global mean vanish despite disjoint top-k sets. The same coordinates have zero Topographic Product at every cutoff.",
+    "theorems": {
+      "P1": [
+        "Proc.normSq_nn",
+        "Proc.energy_pos",
+        "Proc.centered_translation",
+        "Proc.minimum_zero",
+        "Proc.translated",
+        "Proc.scaled_length",
+        "Proc.scaled_rank",
+        "Proc.scaled_neighbors",
+        "Proc.scaled_pick",
+        "Proc.scaled_strict",
+        "Proc.scaled_injective",
+        "Proc.scaled_ratio",
+        "Proc.scaled_tp",
+        "Proc.factor_pos",
+        "Proc.compression",
+        "Proc.row_fit",
+        "Proc.proc_zero",
+        "Proc.joint"
+      ]
+    }
+  }
+}

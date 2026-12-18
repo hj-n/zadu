@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "metric_id": "internal_validation_measure",
+  "documentation": "docs/measures/internal-validation-measure.md",
+  "sources": [
+    {
+      "work": "Peter J. Rousseeuw (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis",
+      "url": "https://doi.org/10.1016/0377-0427%2887%2990125-7",
+      "location": "Section 2, pp. 55–57 and p. 59"
+    },
+    {
+      "work": "T. Caliński, J Harabasz (1974). A dendrite method for cluster analysis",
+      "url": "https://doi.org/10.1080/03610927408827101",
+      "location": "Section 2, equations (1)–(2), pp. 8 and 10"
+    },
+    {
+      "work": "David L. Davies, Donald W. Bouldin (1979). A Cluster Separation Measure",
+      "url": "https://doi.org/10.1109/TPAMI.1979.4766909",
+      "location": "Definitions 4 and 5, p. 225"
+    }
+  ],
+  "interpretation": {
+    "purpose": "Evaluate a fixed labeling in the projection. Choose a statistic according to whether you care about individual neighborhoods, overall dispersion or the most similar rival of each group.",
+    "definition": "| measure | What it compares | Direction |\n| --- | --- | --- |\n| silhouette | Within-class and nearest other-class mean distances | −1 to 1, higher is better |\n| calinski_harabasz | Between-class and within-class scatter | Nonnegative, higher is better |\n| davies_bouldin | Class radii relative to centroid separation | Nonnegative, lower is better |\n\n### Silhouette\n\nFor each point let a be the mean Euclidean distance to the other members of its own class and b the smallest mean distance to any other class. Average (b − a) / max(a, b) across rows. A singleton or a zero denominator contributes zero.\n\n### Caliński–Harabasz\n\nFor g classes and n rows, sum squared distances from points to their class centroids to get W. Sum squared distances from each class centroid to the grand mean, weighted by class size, to get B. The variance ratio is (B / (g − 1)) / (W / (n − g)). Interpret this ratio on inputs with positive within-class scatter.\n\n### Davies–Bouldin\n\nLet Sᵢ be the power mean of order q of the Euclidean distances to class centroid i. For each class choose the largest (Sᵢ + Sⱼ) / ‖μᵢ − μⱼ‖ₚ over other classes j, then average these maxima across classes. Require distinct centroids and finite p ≥ 1 and q > 0. Defaults are p = 2 and q = 1.",
+    "interpretation": "Use every row, including label −1. Require 2 ≤ classes < observations. Return only the selected score, defaulting to silhouette."
+  },
+  "outputs": {
+    "global_keys": [
+      "silhouette",
+      "calinski_harabasz",
+      "davies_bouldin"
+    ],
+    "local_keys": []
+  },
+  "profiles": {
+    "released": {
+      "version": "0.5.4",
+      "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "DB defaults to p=2 for center distances and q=1 for the within-class power mean. Reject coincident centers for DB and zero within scatter for CH."
+    }
+  },
+  "fixtures": "fixtures/ivm.json",
+  "comparison": {
+    "backend": "numpy",
+    "dtype": "float64",
+    "absolute_tolerance": 1e-12,
+    "relative_tolerance": 0,
+    "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
+    "reference": "Check class means and distances, rational pairwise CH scatter, Table II, translations, DB exponents and close centers. Twelve additional Silhouette cases compare exact rational row scores and both attainable endpoints with Lean.",
+    "out_of_scope": [
+      "optional accelerators",
+      "user-provided intermediate arrays",
+      "large datasets",
+      "Singular dispersion ratios"
+    ]
+  },
+  "review": {
+    "source": "reviewed",
+    "formal_proof": "proved (Silhouette only)"
+  },
+  "formal_specification": {
+    "project": "verification/lean/IVM",
+    "evidence": "lean/IVM/evidence.json",
+    "domain": "N rows in a pseudometric space and K nonempty classes with 2 ≤ K < N. Singleton and zero-denominator scores are zero. Different rows may coincide.",
+    "scope": "Sharp lower and upper bounds on the sample mean Silhouette at fixed N and K, with both endpoints attained on the real line. Class sizes may vary. CH and DB retain numerical checks only.",
+    "theorems": {
+      "P1": [
+        "IVM.Data.mp",
+        "IVM.Data.other",
+        "IVM.Data.avg_nn",
+        "IVM.Data.a_nn",
+        "IVM.Data.rival",
+        "IVM.Data.b_le",
+        "IVM.Data.b_nn",
+        "IVM.Data.cost_bounds",
+        "IVM.Data.mass_nn",
+        "IVM.Data.single_mass",
+        "IVM.Data.low_cost",
+        "IVM.Data.total_eq",
+        "IVM.Data.radius_nn",
+        "IVM.Data.sum_a",
+        "IVM.Data.avg_sum",
+        "IVM.Data.within_sum",
+        "IVM.Data.a_le",
+        "IVM.Data.radius_le",
+        "IVM.Data.avg_triangle",
+        "IVM.Data.zero_radius",
+        "IVM.Data.mass_le_total",
+        "IVM.Data.two_le_total",
+        "IVM.Data.positive_radius",
+        "IVM.Data.support",
+        "IVM.Data.class_support",
+        "IVM.Data.ordinary",
+        "IVM.Data.one_single",
+        "IVM.Data.basic_lower",
+        "IVM.Data.forced_le",
+        "IVM.Data.single_bounds",
+        "IVM.Data.score_eq",
+        "IVM.Data.bounds",
+        "IVM.size_one",
+        "IVM.size_ge",
+        "IVM.initial",
+        "IVM.size_sum",
+        "IVM.constant_avg",
+        "IVM.separate_mass",
+        "IVM.upper_attained",
+        "IVM.mixed_mass",
+        "IVM.lower_attained",
+        "IVM.sharp"
+      ]
+    }
+  }
+}

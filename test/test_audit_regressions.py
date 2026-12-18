@@ -16,7 +16,7 @@ from zadu.measures import gap_index, scale_normalized_stress
 def test_original_snapshot_survives_caller_mutation(surface, budget):
     source = np.random.default_rng(0).normal(size=(50, 4))
     original = source.copy()
-    specs = [{"id": "stress"}, {"id": "tnc", "params": {"k": 5}}]
+    specs = [{"id": "stress"}, {"id": "tnc", "params": {"k": 5, "tie_method": "index"}}]
     config = ExecutionConfig(memory_budget=budget)
     runner = ZADU(specs, source.view(), execution=config)
     source[:] = np.random.default_rng(1).normal(size=source.shape)
@@ -127,7 +127,7 @@ def test_gap_index_rejects_impossible_budget_before_triangulation(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Delaunay must not start before the workspace guard")
 
-    monkeypatch.setattr(gap_index, "Delaunay", unexpected)
+    monkeypatch.setattr(gap_index, "triangulate", unexpected)
     with pytest.raises(MemoryError):
         ZADU([{"id": "gi"}], x, max_memory_bytes=1024).measure(x[:, :2])
 
@@ -192,3 +192,40 @@ def test_direct_distance_kernel_handles_near_pairs_and_feature_changes(backend):
         )
         expected = squareform(pdist(points))
         np.testing.assert_allclose(built.value, expected, rtol=2e-6, atol=1e-7)
+
+
+@pytest.mark.parametrize(
+    "backend,device",
+    [("torch", "cpu"), ("torch", "mps"), ("mlx", "cpu"), ("mlx", "gpu")],
+)
+def test_ordered_pairs_use_same_backend_with_or_without_stress(backend, device):
+    if backend == "torch":
+        torch = pytest.importorskip("torch")
+        if device == "mps" and not torch.backends.mps.is_available():
+            pytest.skip("MPS unavailable")
+    else:
+        mx = pytest.importorskip("mlx.core")
+        if device == "gpu" and not mx.metal.is_available():
+            pytest.skip("Metal unavailable")
+    # Two distinct distances in binary64 round to the same binary32 length.
+    x = np.array([[0.0], [1.0], [2.0 + 1e-8], [5.0]])
+    y = np.array([[0.0], [1.0], [4.0], [8.0]])
+    specs = [{"id": "srho"}, {"id": "nm_stress"}]
+    config = ExecutionConfig(
+        backend=backend, device=device, dtype="float32", embedding_workers=2
+    )
+    single = ZADU(specs, x, execution=config)
+    mixed = ZADU([*specs, {"id": "stress"}], x, execution=config)
+    expected = ZADU(specs, x.astype(np.float32)).measure(y)
+    for result in (single.measure(y), mixed.measure(y)[:2]):
+        for a, b in zip(result, expected, strict=True):
+            assert a == pytest.approx(b, abs=1e-12, rel=0)
+    record = next(
+        r
+        for r in single.last_run_info["resources"]
+        if r["kind"] == "condensed_pairs" and r["space"] == "orig"
+    )
+    assert record["provider"] == backend and record["released"]
+    assert single.measure_many([y, 2 * y]) == [
+        row[:2] for row in mixed.measure_many([y, 2 * y])
+    ]

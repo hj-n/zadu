@@ -9,6 +9,11 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from zadu.kernels.nd import NEIGHBOR_PRODUCT_BYTES_PER_CELL
+from zadu.kernels.ranking import RANK_CELL_BYTES
+from zadu.kernels.snc import GRAPH_BYTES_PER_CELL, ITERATION_BYTES_PER_CELL
+from zadu.kernels.tnc import EXPECTED_CELL_BYTES
+
 from .resources import (
     PairStrategy,
     ResourceKey,
@@ -20,7 +25,7 @@ from .resources import (
 )
 
 if TYPE_CHECKING:
-    from zadu.registry import MetricDefinition
+    from .resolve import ResolvedMetric
 
 
 DEFAULT_PAIR_CACHE_BYTES = 256 * 1024**2
@@ -30,6 +35,12 @@ CONDENSED_WORK_BYTES_PER_PAIR = 48
 ORDERED_WORK_BYTES_PER_PAIR = 64
 EXTERNAL_ORDER_WORK_BYTES_PER_PAIR = 64
 DENSITY_WORK_BYTES_PER_CELL = 16
+PROFILE_KINDS = (
+    ResourceKind.DENSITY,
+    ResourceKind.CHAZAL,
+    ResourceKind.CONDITIONAL,
+    ResourceKind.KL_OUTPUT,
+)
 # Binary merges stay inside the compiled NumPy/Numba kernel. Wider fan-in falls
 # back to a Python heap operation for every pair record and is substantially
 # slower even though it needs fewer passes over the temporary files.
@@ -41,9 +52,6 @@ SELECTED_RANK_WORK_BYTES_PER_CELL = 24
 RANK_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_WORK_BYTES_PER_COMPARISON = 1
 NEIGHBOR_GRAPH_BYTES_PER_EDGE = 16
-NEIGHBOR_PRODUCT_BYTES_PER_CELL = 48
-SNC_SPARSE_BYTES_PER_ENTRY = 16
-SNC_ITERATION_BYTES_PER_CELL = 24
 MLX_PAIRWISE_WORK_ARRAYS = 4
 MLX_NEIGHBOR_FLOAT_WORK_ARRAYS = 4
 MLX_KNN_INDEX_WORK_ARRAYS = 2
@@ -61,6 +69,7 @@ class ResourceBinding:
 @dataclass(frozen=True, slots=True)
 class MetricPlan:
     metric_id: str
+    resolved: ResolvedMetric
     bindings: tuple[ResourceBinding, ...]
 
 
@@ -82,6 +91,7 @@ class PairExecutionPlan:
     temporary_budget_bytes: int | None = None
     planned_temporary_bytes: int = 0
     merge_fan_in: int = EXTERNAL_MERGE_FAN_IN
+    stress_ties: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,7 +130,7 @@ class NeighborStatisticsExecutionPlan:
     embedded_knn_key: ResourceKey
     k: int
     lcmc_ks: tuple[int, ...]
-    nd_ks: tuple[int, ...]
+    nd_requests: tuple[tuple[int, str], ...]
     block_rows: int
     work_budget_bytes: int
     working_bytes: int
@@ -165,12 +175,10 @@ class ExecutionPlan:
 
 
 def build_execution_plan(
-    definitions: list[MetricDefinition],
-    specs: list[dict],
+    metrics: tuple[ResolvedMetric, ...],
     *,
     n_samples: int,
     original_dimension: int,
-    default_k: int,
     memory_budget: int | None = None,
     geodesic: bool = False,
     backend: str = "numpy",
@@ -186,33 +194,28 @@ def build_execution_plan(
 
     metric_plans = []
     all_requests: list[ResourceRequest] = []
-    for definition, spec in zip(definitions, specs, strict=True):
+    for metric in metrics:
         bindings = []
-        for requirement in definition.resources:
-            if requirement.uses_k:
-                requirement_default_k = (
-                    math.isqrt(n_samples)
-                    if requirement.k_default_rule == "sqrt"
-                    else default_k
-                )
-                k = spec["params"].get("k", requirement_default_k)
-            else:
-                k = None
+        for requirement in metric.requirements:
+            k = metric.params["k"] if requirement.uses_k else None
             parameter = (
-                spec["params"].get(
-                    requirement.parameter_name,
-                    requirement.default_parameter,
-                )
+                metric.params[requirement.parameter_name]
                 if requirement.parameter_name is not None
                 else None
             )
             requests = tuple(
-                ResourceRequest(requirement.kind, space, k, parameter)
+                ResourceRequest(
+                    requirement.kind,
+                    space,
+                    k,
+                    parameter,
+                    class_aware=requirement.class_aware,
+                )
                 for space in requirement.spaces
             )
             bindings.append(ResourceBinding(requirement, requests))
             all_requests.extend(requests)
-        metric_plans.append(MetricPlan(definition.id, tuple(bindings)))
+        metric_plans.append(MetricPlan(metric.definition.id, metric, tuple(bindings)))
 
     maxima: dict[tuple[ResourceKind, Space], int] = {}
     requested_pairs = {(request.kind, request.space) for request in all_requests}
@@ -236,6 +239,22 @@ def build_execution_plan(
             requested_pairs.add(pair)
             maxima[pair] = max(maxima.get(pair, -1), neighbor_statistics_k)
 
+    # NumPy implements both requests with the very same index ordering. Collapse
+    # widths before estimating memory as well as allocating the concrete keys.
+    # Other providers must first demonstrate equivalent semantics for both kinds.
+    shared_prefixes = set()
+    if backend == "numpy":
+        for space in (Space.ORIGINAL, Space.EMBEDDED):
+            ordinary = (ResourceKind.KNN, space)
+            stable = (ResourceKind.STABLE_KNN, space)
+            if (
+                ordinary in maxima
+                and stable in maxima
+                and (ResourceKind.NEIGHBOR_RANKING, space) not in maxima
+            ):
+                maxima[ordinary] = max(maxima[ordinary], maxima.pop(stable))
+                shared_prefixes.add(space)
+
     pair_count = n_samples * (n_samples - 1) // 2
     has_pair_statistics = (
         ResourceKind.PAIR_STATISTICS,
@@ -246,44 +265,49 @@ def build_execution_plan(
         Space.PAIRED,
     ) in requested_pairs
     has_pair_resources = has_pair_statistics or has_ordered_pair_statistics
-    rank_membership_ks = tuple(
-        sorted(
-            {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id
-                in {
-                    "trustworthiness_continuity",
-                    "class_aware_trustworthiness_continuity",
+
+    def widths(*aliases: str) -> tuple[int, ...]:
+        return tuple(
+            sorted(
+                {
+                    metric.params["k"]
+                    for metric in metrics
+                    if metric.definition.alias in aliases
                 }
-            }
+            )
         )
+
+    # Both index measures use positive rank excess directly.
+    rank_membership_ks: tuple[int, ...] = ()
+    expected = [r for r in all_requests if r.kind is ResourceKind.EXPECTED_TNC]
+    expected_key = (
+        ResourceKey(
+            ResourceKind.EXPECTED_TNC,
+            Space.PAIRED,
+            ks=tuple(sorted({r.k for r in expected if not r.class_aware})),
+            ca_ks=tuple(sorted({r.k for r in expected if r.class_aware})),
+        )
+        if expected
+        else None
     )
-    lcmc_ks = tuple(
+    lcmc_ks = widths("lcmc")
+    nd_requests = tuple(
         sorted(
             {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id == "local_continuity_meta_criteria"
-            }
-        )
-    )
-    nd_ks = tuple(
-        sorted(
-            {
-                spec["params"].get("k", default_k)
-                for definition, spec in zip(definitions, specs, strict=True)
-                if definition.id == "neighbor_dissimilarity"
+                (metric.params["k"], metric.params["graph_mode"])
+                for metric in metrics
+                if metric.definition.alias == "nd"
             }
         )
     )
     non_pair_cache_bytes = _estimate_non_pair_cache_bytes(
         all_requests,
         maxima,
+        expected_key=expected_key,
         n_samples=n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     pair_strategy = None
     if has_pair_resources:
@@ -339,32 +363,24 @@ def build_execution_plan(
             resources.append(key)
             canonical_by_pair[distance_pair] = key
         elif pair_strategy is PairStrategy.CONDENSED and (
-            space is Space.EMBEDDED or has_pair_statistics
+            # For ordered scores the NumPy provider can compute a transient
+            # original vector inside PAIR_ORDER. Native providers must build
+            # it explicitly, otherwise adding Stress changes distance ties.
+            space is Space.EMBEDDED
+            or has_pair_statistics
+            or backend in {"mlx", "torch"}
         ):
             condensed_pair = (ResourceKind.CONDENSED_PAIRS, space)
             key = ResourceKey(ResourceKind.CONDENSED_PAIRS, space)
             resources.append(key)
             canonical_by_pair[condensed_pair] = key
 
-        density_parameters = sorted(
-            {
-                request.parameter
-                for request in all_requests
-                if request.kind is ResourceKind.DENSITY
-                and request.space is space
-                and request.parameter is not None
-            }
-        )
-        for parameter in density_parameters:
-            key = ResourceKey(ResourceKind.DENSITY, space, parameter=parameter)
-            resources.append(key)
-            parameterized_keys[
-                ResourceRequest(
-                    ResourceKind.DENSITY,
-                    space,
-                    parameter=parameter,
-                )
-            ] = key
+        for kind in PROFILE_KINDS:
+            requests = {r for r in all_requests if r.kind is kind and r.space is space}
+            for request in sorted(requests, key=lambda r: r.parameter):
+                key = ResourceKey(kind, space, parameter=request.parameter)
+                resources.append(key)
+                parameterized_keys[request] = key
 
         ranking_pair = (ResourceKind.NEIGHBOR_RANKING, space)
         knn_pair = (ResourceKind.KNN, space)
@@ -388,6 +404,8 @@ def build_execution_plan(
             key = ResourceKey(ResourceKind.STABLE_KNN, space, stable_knn_k)
             resources.append(key)
             canonical_by_pair[stable_knn_pair] = key
+        elif space in shared_prefixes:
+            canonical_by_pair[stable_knn_pair] = canonical_by_pair[knn_pair]
 
     order_key = None
     if has_ordered_pair_statistics and pair_strategy is not PairStrategy.EXTERNAL:
@@ -427,6 +445,9 @@ def build_execution_plan(
             (ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS, Space.PAIRED)
         ] = topographic_statistics_key
 
+    if expected_key is not None:
+        resources.append(expected_key)
+        canonical_by_pair[(expected_key.kind, expected_key.space)] = expected_key
     rank_comparison_statistics_key = None
     if rank_comparison_k >= 0:
         rank_comparison_statistics_key = ResourceKey(
@@ -454,7 +475,7 @@ def build_execution_plan(
     request_to_key = {
         request: (
             parameterized_keys[request]
-            if request.kind is ResourceKind.DENSITY
+            if request.kind in PROFILE_KINDS
             else canonical_by_pair[(request.kind, request.space)]
         )
         for request in all_requests
@@ -511,13 +532,13 @@ def build_execution_plan(
         consumer_sets[topographic_original_knn_key].update(topographic_consumers)
         consumer_sets[topographic_embedded_knn_key].update(topographic_consumers)
 
-    for density_key in parameterized_keys.values():
-        density_consumers = consumer_sets[density_key]
+    for profile_key in parameterized_keys.values():
+        profile_consumers = consumer_sets[profile_key]
         distance_key = canonical_by_pair.get(
-            (ResourceKind.DISTANCE_MATRIX, density_key.space)
+            (ResourceKind.DISTANCE_MATRIX, profile_key.space)
         )
         if distance_key is not None:
-            consumer_sets[distance_key].update(density_consumers)
+            consumer_sets[distance_key].update(profile_consumers)
 
     rank_comparison_consumers = (
         set()
@@ -570,19 +591,27 @@ def build_execution_plan(
         )
     )
     release_after_prepare: dict[Space, tuple[ResourceKey, ...]] = {}
+    if (
+        pair_strategy is PairStrategy.CONDENSED
+        and not has_pair_statistics
+        and original_source_key is not None
+    ):
+        # The sorted ranks survive across embeddings. The original lengths
+        # are needed only to create them and are budgeted during preparation.
+        release_after_prepare[Space.ORIGINAL] = (original_source_key,)
     estimated_cache_bytes = _estimate_cache_bytes(
         resources,
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     original_cache_bytes = _estimate_cache_bytes(
         [key for key in resources if key.space is Space.ORIGINAL],
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
     pair_plan = None
     peak_working_bytes = 0
@@ -693,14 +722,45 @@ def build_execution_plan(
             temporary_directory=temporary_directory,
             temporary_budget_bytes=temporary_budget,
             planned_temporary_bytes=planned_temporary_bytes,
+            stress_ties=tuple(
+                dict.fromkeys(
+                    metrics[i].params["ties"]
+                    for i in sorted(ordered_pair_consumers)
+                    if metric_plans[i].metric_id == "non_metric_stress"
+                )
+            ),
         )
 
     resource_working_bytes = {}
+    if backend == "numpy" and pair_strategy is PairStrategy.CONDENSED:
+        # Distance construction finishes before pair reductions. Lend it
+        # their scratch budget without increasing the planned peak.
+        for key in resources:
+            if key.kind is ResourceKind.CONDENSED_PAIRS:
+                resource_working_bytes[key] = pair_plan.working_bytes
+    if expected_key is not None:
+        bytes_per_row = n_samples * EXPECTED_CELL_BYTES
+        rows = max(1, min(n_samples, available_work_bytes // bytes_per_row))
+        resource_working_bytes[expected_key] = rows * bytes_per_row
+        peak_working_bytes = max(peak_working_bytes, rows * bytes_per_row)
     for key in resources:
-        if key.kind is not ResourceKind.DENSITY:
+        if key.kind not in PROFILE_KINDS:
             continue
         distance_key = canonical_by_pair.get((ResourceKind.DISTANCE_MATRIX, key.space))
-        if distance_key is not None:
+        if key.kind is ResourceKind.CONDITIONAL:
+            # One fit per input perplexity. Squared distances plus row scratch.
+            # A standalone geodesic fit must first produce the input matrix.
+            matrices = 2 if geodesic and distance_key is None else 1
+            working_bytes = matrices * 8 * n_samples**2 + 128 * n_samples
+        elif key.kind is ResourceKind.KL_OUTPUT:
+            # Allow for upper-triangle indices, masses, log distances and the
+            # temporary arrays used to evaluate a Student scale candidate.
+            # SNE alone processes output rows individually.
+            joint = any(
+                metrics[i].params["method"] == "tsne" for i in consumer_sets[key]
+            )
+            working_bytes = 80 * n_samples**2 if joint else 160 * n_samples
+        elif distance_key is not None and key.kind is ResourceKind.DENSITY:
             working_bytes = n_samples * n_samples * np.dtype(np.float64).itemsize
         else:
             bytes_per_row = n_samples * DENSITY_WORK_BYTES_PER_CELL
@@ -720,6 +780,12 @@ def build_execution_plan(
                 bytes_per_row = (
                     n_samples * resource_dtype_bytes * MLX_PAIRWISE_WORK_ARRAYS
                 )
+            elif (
+                geodesic
+                and key.space is Space.ORIGINAL
+                and key.kind in {ResourceKind.KNN, ResourceKind.STABLE_KNN}
+            ):
+                bytes_per_row = n_samples * RANK_CELL_BYTES
             elif backend == "mlx" and key.kind in {
                 ResourceKind.KNN,
                 ResourceKind.STABLE_KNN,
@@ -787,7 +853,11 @@ def build_execution_plan(
             or key in resource_working_bytes
         ):
             continue
-        bytes_per_row = n_samples * KNN_WORK_BYTES_PER_CELL
+        bytes_per_row = n_samples * (
+            RANK_CELL_BYTES
+            if backend == "numpy" or geodesic
+            else KNN_WORK_BYTES_PER_CELL
+        )
         block_rows = max(
             1,
             min(n_samples, available_work_bytes // bytes_per_row),
@@ -839,7 +909,11 @@ def build_execution_plan(
     if rank_comparison_statistics_key is not None:
         assert rank_original_knn_key is not None
         largest_membership_k = max(rank_membership_ks, default=0)
-        sort_bytes_per_row = n_samples * SELECTED_RANK_WORK_BYTES_PER_CELL
+        sort_bytes_per_row = n_samples * (
+            RANK_CELL_BYTES
+            if backend == "numpy" or geodesic
+            else SELECTED_RANK_WORK_BYTES_PER_CELL
+        )
         membership_bytes_per_row = (
             largest_membership_k**2 * RANK_WORK_BYTES_PER_COMPARISON
         )
@@ -891,9 +965,9 @@ def build_execution_plan(
             min(n_samples, available_work_bytes // lcmc_bytes_per_row),
         )
         lcmc_working_bytes = lcmc_block_rows * lcmc_bytes_per_row
-        graph_bytes = (
-            4 * n_samples * max(nd_ks, default=0) * NEIGHBOR_GRAPH_BYTES_PER_EDGE
-        )
+        # Full neighborhoods have identical counts in both spaces.
+        nd_width = max((k for k, _ in nd_requests if k < n_samples - 1), default=0)
+        graph_bytes = 4 * n_samples * nd_width * NEIGHBOR_GRAPH_BYTES_PER_EDGE
         product_bytes_per_row = n_samples * NEIGHBOR_PRODUCT_BYTES_PER_CELL
         product_budget = max(0, available_work_bytes - graph_bytes)
         product_block_rows = max(
@@ -901,7 +975,7 @@ def build_execution_plan(
             min(n_samples, product_budget // product_bytes_per_row),
         )
         nd_working_bytes = (
-            graph_bytes + product_block_rows * product_bytes_per_row if nd_ks else 0
+            graph_bytes + product_block_rows * product_bytes_per_row if nd_width else 0
         )
         working_bytes = max(lcmc_working_bytes, nd_working_bytes)
         peak_working_bytes = max(peak_working_bytes, working_bytes)
@@ -911,7 +985,7 @@ def build_execution_plan(
             embedded_knn_key=neighbor_embedded_key,
             k=neighbor_statistics_k,
             lcmc_ks=lcmc_ks,
-            nd_ks=nd_ks,
+            nd_requests=nd_requests,
             block_rows=product_block_rows,
             work_budget_bytes=available_work_bytes,
             working_bytes=working_bytes,
@@ -924,8 +998,8 @@ def build_execution_plan(
     snc_plan = None
     snc_metric_indices = [
         index
-        for index, definition in enumerate(definitions)
-        if definition.id == "steadiness_cohesiveness"
+        for index, metric in enumerate(metrics)
+        if metric.definition.id == "steadiness_cohesiveness"
     ]
     if snc_metric_indices:
         requested_workers = {}
@@ -934,20 +1008,20 @@ def build_execution_plan(
         metric_iteration_bytes = {}
         metric_working_bytes = {}
         for metric_index in snc_metric_indices:
-            params = specs[metric_index]["params"]
-            k = params.get("k", math.isqrt(n_samples))
-            walk_num = max(1, int(n_samples * params.get("walk_num_ratio", 0.3)))
-            workers = params.get("n_jobs", 1)
-            usable_workers = min(workers, params.get("iteration", 150))
+            params = metrics[metric_index].params
+            k = params["k"]
+            walk_num = max(1, int(n_samples * params["walk_num_ratio"]))
+            workers = params["n_jobs"]
+            usable_workers = min(workers, params["iteration"])
             graph_entries = n_samples * n_samples
             graph_bytes = (
-                2 * graph_entries * SNC_SPARSE_BYTES_PER_ENTRY
+                graph_entries * GRAPH_BYTES_PER_CELL
                 + 2 * n_samples * k * np.dtype(np.float64).itemsize
             )
             cluster_size = min(n_samples, walk_num + k + 1)
             iteration_bytes = max(
                 1,
-                SNC_ITERATION_BYTES_PER_CELL * cluster_size * cluster_size,
+                ITERATION_BYTES_PER_CELL * cluster_size * cluster_size,
             )
             if memory_budget is None:
                 planned_workers = usable_workers
@@ -1000,29 +1074,28 @@ def _estimate_non_pair_cache_bytes(
     requests: list[ResourceRequest],
     maxima: dict[tuple[ResourceKind, Space], int],
     *,
+    expected_key: ResourceKey | None,
     n_samples: int,
     rank_membership_ks: tuple[int, ...],
     lcmc_ks: tuple[int, ...],
-    nd_ks: tuple[int, ...],
+    nd_requests: tuple[tuple[int, str], ...],
 ) -> int:
     """Estimate resources that coexist with either exact pair strategy."""
 
     requested_pairs = {(request.kind, request.space) for request in requests}
     resources: list[ResourceKey] = []
+    if expected_key is not None:
+        resources.append(expected_key)
     for space in (Space.ORIGINAL, Space.EMBEDDED):
         if (ResourceKind.DISTANCE_MATRIX, space) in requested_pairs:
             resources.append(ResourceKey(ResourceKind.DISTANCE_MATRIX, space))
 
-        density_parameters = {
-            request.parameter
-            for request in requests
-            if request.kind is ResourceKind.DENSITY
-            and request.space is space
-            and request.parameter is not None
-        }
         resources.extend(
-            ResourceKey(ResourceKind.DENSITY, space, parameter=parameter)
-            for parameter in density_parameters
+            {
+                ResourceKey(r.kind, space, parameter=r.parameter)
+                for r in requests
+                if r.kind in PROFILE_KINDS and r.space is space
+            }
         )
 
         ranking_k = maxima.get((ResourceKind.NEIGHBOR_RANKING, space), -1)
@@ -1086,7 +1159,7 @@ def _estimate_non_pair_cache_bytes(
         n_samples,
         rank_membership_ks=rank_membership_ks,
         lcmc_ks=lcmc_ks,
-        nd_ks=nd_ks,
+        nd_requests=nd_requests,
     )
 
 
@@ -1096,7 +1169,7 @@ def _estimate_cache_bytes(
     *,
     rank_membership_ks: tuple[int, ...] = (),
     lcmc_ks: tuple[int, ...] = (),
-    nd_ks: tuple[int, ...] = (),
+    nd_requests: tuple[tuple[int, str], ...] = (),
     excluded_keys: set[ResourceKey] | None = None,
 ) -> int:
     index_bytes = compact_index_dtype(n_samples).itemsize
@@ -1106,7 +1179,9 @@ def _estimate_cache_bytes(
             continue
         if key.kind is ResourceKind.DISTANCE_MATRIX:
             total += n_samples * n_samples * np.dtype(np.float64).itemsize
-        elif key.kind is ResourceKind.DENSITY:
+        elif key.kind in {ResourceKind.KL_OUTPUT, ResourceKind.CONDITIONAL}:
+            total += n_samples**2 * np.dtype(np.float64).itemsize
+        elif key.kind in PROFILE_KINDS:
             total += n_samples * np.dtype(np.float64).itemsize
         elif key.kind is ResourceKind.CONDENSED_PAIRS:
             total += n_samples * (n_samples - 1) // 2 * np.dtype(np.float64).itemsize
@@ -1124,11 +1199,18 @@ def _estimate_cache_bytes(
         elif key.kind is ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS:
             assert key.k is not None
             total += key.k * np.dtype(np.float64).itemsize
+        elif key.kind is ResourceKind.EXPECTED_TNC:
+            total += (
+                2
+                * n_samples
+                * (len(key.ks) + len(key.ca_ks))
+                * np.dtype(np.float64).itemsize
+            )
         elif key.kind is ResourceKind.RANK_COMPARISONS:
             assert key.k is not None
             total += 3 * n_samples * key.k * index_bytes
             total += 2 * n_samples * sum(rank_membership_ks)
         elif key.kind is ResourceKind.NEIGHBOR_STATISTICS:
-            total += n_samples * len(lcmc_ks) * np.dtype(np.float64).itemsize
-            total += len(nd_ks) * np.dtype(np.float64).itemsize
+            total += (n_samples + 1) * len(lcmc_ks) * np.dtype(np.float64).itemsize
+            total += len(nd_requests) * np.dtype(np.float64).itemsize
     return int(total)

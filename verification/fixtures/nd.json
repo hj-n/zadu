@@ -1,0 +1,194 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "permuted_1",
+    "expected": {
+      "neighbor_dissimilarity": 2.449489742783178
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "preserved_2",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "tied_3",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "cloud_4",
+    "expected": {
+      "neighbor_dissimilarity": 2.23606797749979
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 4,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "permuted_5",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "cloud_6",
+    "expected": {
+      "neighbor_dissimilarity": 2.1213203435596424
+    }
+  },
+  {
+    "dataset": "nd_pairs",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "pairs_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "nd_pairs",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "pairs_directed",
+    "expected": {
+      "neighbor_dissimilarity": 0.0
+    }
+  },
+  {
+    "dataset": "nd_max_5",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "nd_max_5_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 3.4641016151377544
+    }
+  },
+  {
+    "dataset": "nd_max_5",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "nd_max_5_directed",
+    "expected": {
+      "neighbor_dissimilarity": 3.4641016151377544
+    }
+  },
+  {
+    "dataset": "nd_max_6",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "nd_max_6_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 4.47213595499958
+    }
+  },
+  {
+    "dataset": "nd_max_6",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "nd_max_6_directed",
+    "expected": {
+      "neighbor_dissimilarity": 4.47213595499958
+    }
+  },
+  {
+    "dataset": "nd_copies_1",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "nd_copies_1_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 2.0
+    }
+  },
+  {
+    "dataset": "nd_copies_1",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "nd_copies_1_directed",
+    "expected": {
+      "neighbor_dissimilarity": 1.4142135623730951
+    }
+  },
+  {
+    "dataset": "nd_copies_2",
+    "params": {
+      "k": 1,
+      "graph_mode": "undirected",
+      "tie_method": "index"
+    },
+    "id": "nd_copies_2_undirected",
+    "expected": {
+      "neighbor_dissimilarity": 2.8284271247461903
+    }
+  },
+  {
+    "dataset": "nd_copies_2",
+    "params": {
+      "k": 1,
+      "graph_mode": "directed",
+      "tie_method": "index"
+    },
+    "id": "nd_copies_2_directed",
+    "expected": {
+      "neighbor_dissimilarity": 2.0
+    }
+  }
+]

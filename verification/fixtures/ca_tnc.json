@@ -1,0 +1,138 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "permuted_1",
+    "expected": {
+      "ca_trustworthiness": 0.4666666666666667,
+      "ca_continuity": 0.4666666666666667
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "preserved_2",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "tied_3",
+    "expected": {
+      "ca_trustworthiness": 0.8666666666666667,
+      "ca_continuity": 0.9333333333333333
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "cloud_4",
+    "expected": {
+      "ca_trustworthiness": 0.7666666666666667,
+      "ca_continuity": 0.8666666666666667
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "k": 2,
+      "tie_method": "expected"
+    },
+    "profile": "development",
+    "id": "tied_5",
+    "expected": {
+      "ca_trustworthiness": 0.9333333333333333,
+      "ca_continuity": 0.9666666666666667
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 4,
+      "tie_method": "expected"
+    },
+    "profile": "development",
+    "id": "cloud_6",
+    "expected": {
+      "ca_trustworthiness": 0.25,
+      "ca_continuity": 0.6666666666666666
+    }
+  },
+  {
+    "dataset": "ca_rectangle",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "ca_rectangle_released",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_reverse",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "ca_reverse_released",
+    "expected": {
+      "ca_trustworthiness": 0.0,
+      "ca_continuity": 0.0
+    }
+  },
+  {
+    "dataset": "ca_coincident",
+    "params": {
+      "k": 1,
+      "tie_method": "index"
+    },
+    "id": "ca_coincident_released",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_coincident",
+    "params": {
+      "k": 1,
+      "tie_method": "expected"
+    },
+    "id": "ca_coincident_expected",
+    "profile": "development",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  },
+  {
+    "dataset": "ca_rectangle",
+    "params": {
+      "k": 2,
+      "tie_method": "index"
+    },
+    "id": "ca_rectangle_index",
+    "profile": "development",
+    "expected": {
+      "ca_trustworthiness": 1.0,
+      "ca_continuity": 1.0
+    }
+  }
+]

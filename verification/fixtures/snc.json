@@ -1,0 +1,394 @@
+[
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "hdbscan",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "theoretical",
+      "tie_method": "index"
+    },
+    "id": "walk_1_theoretical"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "hdbscan",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "paper",
+      "tie_method": "index"
+    },
+    "id": "walk_1_paper"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "dbscan",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "legacy",
+      "tie_method": "index"
+    },
+    "id": "walk_1_legacy"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "theoretical",
+      "tie_method": "index"
+    },
+    "id": "walk_2_theoretical"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "paper",
+      "tie_method": "index"
+    },
+    "id": "walk_2_paper"
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "iteration": 8,
+      "walk_num_ratio": 0.5,
+      "clustering_strategy": "3-means",
+      "random_state": 123,
+      "n_jobs": 1,
+      "mode": "legacy",
+      "tie_method": "index"
+    },
+    "id": "walk_2_legacy"
+  },
+  {
+    "id": "sampled_five_theoretical",
+    "dataset": "snc_five",
+    "params": {
+      "iteration": 1,
+      "clustering_strategy": "2-means",
+      "random_state": 3,
+      "k": 3,
+      "mode": "theoretical"
+    }
+  },
+  {
+    "id": "sampled_five_paper",
+    "dataset": "snc_five",
+    "params": {
+      "iteration": 1,
+      "clustering_strategy": "2-means",
+      "random_state": 3,
+      "k": 3,
+      "mode": "paper"
+    }
+  },
+  {
+    "dataset": "walk",
+    "params": {
+      "k": 5,
+      "profile": "theoretical"
+    },
+    "profile": "reference_only",
+    "id": "walk_3",
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          2,
+          2,
+          1,
+          2,
+          0
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          2,
+          2,
+          1,
+          2,
+          0
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.960499176157889,
+      "cohesiveness": 0.9845754001228368
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "k": 2,
+      "profile": "paper"
+    },
+    "profile": "reference_only",
+    "id": "paper_groups",
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
+          1,
+          2
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.9437593984962406,
+      "cohesiveness": 0.9137254901960784
+    }
+  },
+  {
+    "id": "snc_five_paper",
+    "dataset": "snc_five",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "paper"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": -0.02932119426964788,
+      "cohesiveness": 1.0
+    }
+  },
+  {
+    "id": "snc_five_theoretical",
+    "dataset": "snc_five",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "theoretical"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 0.9360824742268041,
+      "cohesiveness": 1.0
+    }
+  },
+  {
+    "id": "snc_five_swapped_paper",
+    "dataset": "snc_five_swapped",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "paper"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 1.0,
+      "cohesiveness": -0.02932119426964788
+    }
+  },
+  {
+    "id": "snc_five_swapped_theoretical",
+    "dataset": "snc_five_swapped",
+    "profile": "reference_only",
+    "params": {
+      "k": 3,
+      "alpha": 0.1,
+      "profile": "theoretical"
+    },
+    "events": [
+      [
+        "steadiness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      [
+        "cohesiveness",
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": {
+      "steadiness": 1.0,
+      "cohesiveness": 0.9360824742268041
+    }
+  }
+]

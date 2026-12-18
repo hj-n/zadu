@@ -1,0 +1,65 @@
+name = "zaduProofs"
+version = "0.1.0"
+defaultTargets = ["TNC"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.24.0"
+
+[[lean_lib]]
+name = "TNC"
+
+[[lean_lib]]
+name = "MRRE"
+
+[[lean_lib]]
+name = "LCMC"
+
+[[lean_lib]]
+name = "NH"
+
+[[lean_lib]]
+name = "ND"
+
+[[lean_lib]]
+name = "CATNC"
+
+[[lean_lib]]
+name = "LTNC"
+
+[[lean_lib]]
+name = "DTM"
+
+[[lean_lib]]
+name = "KL"
+
+[[lean_lib]]
+name = "DSC"
+
+[[lean_lib]]
+name = "PR"
+
+[[lean_lib]]
+name = "SRho"
+
+[[lean_lib]]
+name = "IVM"
+
+[[lean_lib]]
+name = "SNC"
+
+[[lean_lib]]
+name = "Topo"
+
+[[lean_lib]]
+name = "Proc"
+
+[[lean_lib]]
+name = "Stress"
+
+[[lean_lib]]
+name = "CADI"
+
+[[lean_lib]]
+name = "GI"

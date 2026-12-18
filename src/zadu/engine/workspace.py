@@ -33,12 +33,19 @@ class MetricWorkspace:
 def procrustes_workspace(n: int, d: int, e: int, k: int, itemsize: int = 8):
     """Include gathers, centered copies, SVD matrices and residual temporaries."""
     width = max(8, itemsize)
+    # The high-precision fallback handles one patch at a time. It keeps
+    # projected columns and the cross matrix, streaming original columns.
+    precise_bytes = 192 * (k * (e + 3) + d * (e + 2))
     return MetricWorkspace(
-        fixed_bytes=64 * 1024 + n * (width + d + e),
+        fixed_bytes=64 * 1024 + n * (width + d + e) + precise_bytes,
         bytes_per_row=width
         * (6 * k * (d + e) + 8 * d * e + 8 * min(d, e) ** 2 + 8 * (d + e)),
         rows=min(n, 256),
     )
+
+
+def gap_row_bytes(d: int, itemsize: int = 8):
+    return max(8, itemsize) * (64 * max(2, d) + 128)
 
 
 def gap_workspace(
@@ -46,13 +53,14 @@ def gap_workspace(
 ):
     """Allow for linear-size 2D triangulation, results, validation and blocks.
 
-    Qhull's native allocator is estimated, not intercepted. User-defined
+    The estimate includes Python face adjacency and blocked integer coordinates.
+    Qhull's native allocator and variable-width integers are estimated. User-defined
     distance functions may allocate additional memory outside this contract.
     """
     return MetricWorkspace(
         fixed_bytes=(
-            64 * 1024 + n * (1024 + d + e) + (32 * n * n if precomputed else 0)
+            64 * 1024 + n * (4096 + d + e) + (32 * n * n if precomputed else 0)
         ),
-        bytes_per_row=max(8, itemsize) * (6 * max(2 if precomputed else d, e) + 64),
+        bytes_per_row=gap_row_bytes(2 if precomputed else d, itemsize),
         rows=max(1, 2 * n),
     )

@@ -1,0 +1,311 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "scale_normalized_stress": 0.7402736126324905
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "scale_normalized_stress": 0.24626658969819887
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {},
+    "id": "cloud_4",
+    "expected": {
+      "scale_normalized_stress": 0.3343485930312904
+    }
+  },
+  {
+    "id": "stress_move_2",
+    "dataset": "stress_move_2",
+    "params": {},
+    "spike": {
+      "n": 2,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_move_3",
+    "dataset": "stress_move_3",
+    "params": {},
+    "spike": {
+      "n": 3,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.8660254037844386
+    }
+  },
+  {
+    "id": "stress_move_5",
+    "dataset": "stress_move_5",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.9682458365518543
+    }
+  },
+  {
+    "id": "stress_move_10",
+    "dataset": "stress_move_10",
+    "params": {},
+    "spike": {
+      "n": 10,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.9938079899999065
+    }
+  },
+  {
+    "id": "stress_move_20",
+    "dataset": "stress_move_20",
+    "params": {},
+    "spike": {
+      "n": 20,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.9986139979479093
+    }
+  },
+  {
+    "id": "stress_move_100",
+    "dataset": "stress_move_100",
+    "params": {},
+    "spike": {
+      "n": 100,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.9999489834961278
+    }
+  },
+  {
+    "id": "stress_scale_1",
+    "dataset": "stress_scale_1",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1
+    },
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_3",
+    "dataset": "stress_scale_3",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 3
+    },
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_1001",
+    "dataset": "stress_scale_1001",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1001
+    },
+    "expected": {
+      "scale_normalized_stress": 0.0
+    }
+  },
+  {
+    "dataset": "sn_scale_half",
+    "params": {},
+    "id": "sn_scale_half",
+    "expected": {
+      "scale_normalized_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_ratio",
+    "params": {},
+    "id": "sn_ratio",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_scale_overflow",
+    "params": {},
+    "id": "sn_scale_overflow",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e-155
+        ],
+        [
+          3e-155
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_opposite_units",
+    "params": {},
+    "id": "sn_opposite_units",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e+200
+        ],
+        [
+          2e+200
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e-200
+        ],
+        [
+          3e-200
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_near",
+    "params": {},
+    "id": "sn_near",
+    "expected": {
+      "scale_normalized_stress": 4.301594681203597e-09
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.000000014901161
+        ]
+      ]
+    }
+  }
+]

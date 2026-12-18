@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/docs.yml"
       - "docs/**"
+      - "verification/**"
       - "mkdocs.yml"
       - "pyproject.toml"
       - "README.md"
@@ -16,6 +17,7 @@ on:
     paths:
       - ".github/workflows/docs.yml"
       - "docs/**"
+      - "verification/**"
       - "mkdocs.yml"
       - "pyproject.toml"
       - "README.md"

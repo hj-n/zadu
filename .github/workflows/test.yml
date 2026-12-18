@@ -24,7 +24,7 @@ jobs:
       - name: Ruff
         run: ruff check .
       - name: Black
-        run: black --check src test scalability_eval benchmarks
+        run: black --check src test scalability_eval benchmarks verification
 
   test:
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - name: Run tests with coverage
         run: python -m pytest --cov=zadu --cov=zaduvis --cov-fail-under=85
       - name: Compile Python sources
-        run: python -m compileall -q src test scalability_eval benchmarks
+        run: python -m compileall -q src test scalability_eval benchmarks verification
 
   snc-compat:
     runs-on: ubuntu-latest
@@ -124,6 +124,7 @@ jobs:
 
           with zipfile.ZipFile(wheel) as archive:
               names = archive.namelist()
+              assert not any("/verification/" in f"/{name}" for name in names)
               assert any(name.endswith("gap-index-MIT.txt") for name in names)
               assert any(name.endswith("THIRD_PARTY_NOTICES.md") for name in names)
               metadata_name = next(name for name in names if name.endswith("/METADATA"))
@@ -151,6 +152,7 @@ jobs:
 
           with tarfile.open(sdist) as archive:
               names = archive.getnames()
+              assert not any("/verification/" in f"/{name}" for name in names)
               assert any(name.endswith("gap-index-MIT.txt") for name in names)
               assert any(name.endswith("THIRD_PARTY_NOTICES.md") for name in names)
           PY

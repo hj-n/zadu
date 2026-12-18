@@ -1,0 +1,591 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "non_metric_stress": 0.4330127018922193
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {},
+    "id": "tied_3",
+    "expected": {
+      "non_metric_stress": 0.20500972051892166
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "ties": "primary"
+    },
+    "id": "tied_4",
+    "expected": {
+      "non_metric_stress": 0.0659380473395787
+    }
+  },
+  {
+    "id": "stress_move_2",
+    "dataset": "stress_move_2",
+    "params": {},
+    "spike": {
+      "n": 2,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_move_3",
+    "dataset": "stress_move_3",
+    "params": {},
+    "spike": {
+      "n": 3,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.5773502691896257
+    }
+  },
+  {
+    "id": "stress_move_5",
+    "dataset": "stress_move_5",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.7745966692414834
+    }
+  },
+  {
+    "id": "stress_move_10",
+    "dataset": "stress_move_10",
+    "params": {},
+    "spike": {
+      "n": 10,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.8944271909999159
+    }
+  },
+  {
+    "id": "stress_move_20",
+    "dataset": "stress_move_20",
+    "params": {},
+    "spike": {
+      "n": 20,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.9486832980505138
+    }
+  },
+  {
+    "id": "stress_move_100",
+    "dataset": "stress_move_100",
+    "params": {},
+    "spike": {
+      "n": 100,
+      "moved": true,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.9899494936611666
+    }
+  },
+  {
+    "id": "stress_scale_1",
+    "dataset": "stress_scale_1",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_3",
+    "dataset": "stress_scale_3",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 3
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "stress_scale_1001",
+    "dataset": "stress_scale_1001",
+    "params": {},
+    "spike": {
+      "n": 5,
+      "moved": false,
+      "scale": 1001
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    }
+  },
+  {
+    "id": "nm_exact_secondary",
+    "dataset": "nm_exact",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_exact_primary",
+    "dataset": "nm_exact",
+    "params": {
+      "ties": "primary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_apart_secondary",
+    "dataset": "nm_apart",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0000000000000004
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_apart_primary",
+    "dataset": "nm_apart",
+    "params": {
+      "ties": "primary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0000000000000004
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_scaled_secondary",
+    "dataset": "nm_scaled",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          4.0
+        ],
+        [
+          8.000000000000002
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_scaled_primary",
+    "dataset": "nm_scaled",
+    "params": {
+      "ties": "primary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          4.0
+        ],
+        [
+          8.000000000000002
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          3.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_tiny_secondary",
+    "dataset": "nm_tiny",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e-20
+        ],
+        [
+          2.5e-20
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          4.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_residual_secondary",
+    "dataset": "nm_residual",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 2.886751313970225e-09
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.00000001
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_residual_primary",
+    "dataset": "nm_residual",
+    "params": {
+      "ties": "primary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.00000001
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_duplicate_secondary",
+    "dataset": "nm_duplicate",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.46827033691419634
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          4.0
+        ],
+        [
+          1.0
+        ],
+        [
+          7.0
+        ],
+        [
+          5.0
+        ],
+        [
+          0.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_duplicate_primary",
+    "dataset": "nm_duplicate",
+    "params": {
+      "ties": "primary"
+    },
+    "expected": {
+      "non_metric_stress": 0.4619019524256403
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          4.0
+        ],
+        [
+          1.0
+        ],
+        [
+          7.0
+        ],
+        [
+          5.0
+        ],
+        [
+          0.0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nm_repeat_secondary",
+    "dataset": "nm_repeat",
+    "params": {
+      "ties": "secondary"
+    },
+    "expected": {
+      "non_metric_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          0.1
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          0.0
+        ],
+        [
+          0.1
+        ]
+      ]
+    }
+  }
+]

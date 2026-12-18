@@ -20,16 +20,16 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from numbers import Real
 
 import numpy as np
 import numpy.typing as npt
-from scipy.spatial import Delaunay, QhullError, distance
+from scipy.spatial import distance
 
-from zadu.engine.workspace import gap_workspace
+from zadu.engine.workspace import gap_row_bytes, gap_workspace
+from zadu.kernels.gap import integer_rows, triangulate
 
 DistanceMetric = str | Callable[[npt.NDArray, npt.NDArray], float]
-_DEFORMATION_EPSILON = 1e-6
-_TRIANGLE_TOLERANCE = 1e-12
 _AREA_WORK_BYTES = 16 * 1024**2
 
 
@@ -79,9 +79,9 @@ def _validate_inputs(
             raise ValueError("The precomputed distance matrix must be finite")
         if np.any(orig_array < 0):
             raise ValueError("The precomputed distance matrix must be non-negative")
-        if not np.allclose(orig_array, orig_array.T):
+        if not np.array_equal(orig_array, orig_array.T):
             raise ValueError("The precomputed distance matrix must be symmetric")
-        if not np.allclose(np.diag(orig_array), 0):
+        if np.any(np.diag(orig_array) != 0):
             raise ValueError("The precomputed distance matrix diagonal must be zero")
     elif not np.all(np.isfinite(orig_array)):
         raise ValueError("orig must contain only finite values")
@@ -96,7 +96,7 @@ def _resolve_metric(metric: DistanceMetric) -> Callable:
         raise TypeError("metric must be a scipy distance function or a metric name")
 
     metric_fn = getattr(distance, metric, None)
-    if not callable(metric_fn):
+    if metric.startswith("_") or not callable(metric_fn):
         raise ValueError(
             f"Unknown scipy distance metric '{metric}'. Pass a callable distance "
             "function or use 'precomputed'."
@@ -104,137 +104,226 @@ def _resolve_metric(metric: DistanceMetric) -> Callable:
     return metric_fn
 
 
-def _triangle_area_from_sides(a: float, b: float, c: float) -> float:
-    if not np.all(np.isfinite([a, b, c])) or min(a, b, c) < 0:
-        raise ValueError("Triangle edge lengths must be finite and non-negative")
+def resolve_options(n_samples, *, metric, denominator_floor):
+    if n_samples < 3:
+        raise ValueError("Gap Index requires at least 3 points")
+    if metric != "precomputed":
+        _resolve_metric(metric)
+    if isinstance(denominator_floor, bool) or not isinstance(denominator_floor, Real):
+        raise TypeError("denominator_floor must be a real number")
+    floor = float(denominator_floor)
+    if not math.isfinite(floor) or floor < 0:
+        raise ValueError("denominator_floor must be finite and non-negative")
+    return dict(metric=metric, denominator_floor=floor)
 
-    semiperimeter = (a + b + c) / 2.0
-    radicand = (
-        semiperimeter * (semiperimeter - a) * (semiperimeter - b) * (semiperimeter - c)
-    )
-    scale = max(a, b, c, 1.0) ** 4
-    if radicand < -_TRIANGLE_TOLERANCE * scale:
+
+def _heron_squared(sides):
+    """16 times area squared. Allow 32 binary64 epsilons on the longest side."""
+    a, b, c = sorted(sides, reverse=True)
+    if (a - b - c) * (1 << 47) > a:
         raise ValueError("Triangle edge lengths do not satisfy the triangle inequality")
-    return math.sqrt(max(radicand, 0.0))
+    return (a + (b + c)) * max(0, c - (a - b)) * (c + (a - b)) * (a + (b - c))
 
 
-def _triangle_areas_from_sides(
-    sides: npt.NDArray,
-) -> npt.NDArray[np.float64]:
-    """Vectorized Heron areas with the scalar path's validation semantics."""
-
-    side_array = np.asarray(sides, dtype=float)
-    if side_array.ndim != 2 or side_array.shape[1] != 3:
-        raise ValueError(
-            f"Triangle sides must have shape (n, 3), got {side_array.shape}"
+def _coordinate_squared(a, b, c, cityblock):
+    """Use one common integer unit so even a vanishing Gram determinant is exact."""
+    u = [x - y for x, y in zip(b, a, strict=True)]
+    v = [x - y for x, y in zip(c, a, strict=True)]
+    if cityblock:
+        return _heron_squared(
+            (
+                sum(map(abs, u)),
+                sum(map(abs, v)),
+                sum(abs(x - y) for x, y in zip(b, c, strict=True)),
+            )
         )
-    if not np.all(np.isfinite(side_array)) or np.any(side_array < 0):
-        raise ValueError("Triangle edge lengths must be finite and non-negative")
-
-    semiperimeters = np.sum(side_array, axis=1) / 2.0
-    radicands = semiperimeters * (semiperimeters - side_array[:, 0])
-    radicands *= semiperimeters - side_array[:, 1]
-    radicands *= semiperimeters - side_array[:, 2]
-    scales = np.maximum(np.max(side_array, axis=1), 1.0) ** 4
-    if np.any(radicands < -_TRIANGLE_TOLERANCE * scales):
-        raise ValueError("Triangle edge lengths do not satisfy the triangle inequality")
-    return np.sqrt(np.maximum(radicands, 0.0))
+    uu = sum(x * x for x in u)
+    vv = sum(y * y for y in v)
+    uv = sum(x * y for x, y in zip(u, v, strict=True))
+    return uu * vv - uv * uv
 
 
 def _area_block_rows(points: npt.NDArray, work_bytes: int | None = None) -> int:
     work_bytes = _AREA_WORK_BYTES if work_bytes is None else work_bytes
-    dtype = np.asarray(points).dtype
-    itemsize = max(dtype.itemsize, np.dtype(np.float64).itemsize)
-    bytes_per_row = max(1, itemsize * (6 * points.shape[1] + 64))
-    return max(1, work_bytes // bytes_per_row)
+    return max(1, work_bytes // gap_row_bytes(points.shape[1], points.dtype.itemsize))
 
 
-def _euclidean_triangle_areas(
-    points: npt.NDArray,
-    triangles: npt.NDArray,
-    work_bytes: int | None = None,
-) -> npt.NDArray[np.float64]:
-    """Compute exact Euclidean triangle areas in bounded vectorized blocks."""
+def _integer_area_squares(points, indices, cityblock):
+    """Return exact squared areas for bounded integer coordinates, or decline."""
+    if points.dtype.kind not in "iuf" or not points.size:
+        return None
+    d = points.shape[1]
+    lo, hi = int(points.min()), int(points.max())
+    limit = np.iinfo(np.int64).max
+    if lo < -limit - 1 or hi > limit:
+        return None
+    # For integral inputs every coordinate difference is bounded by the
+    # span. Bound each Gram product or all four Heron factors before casting.
+    span = hi - lo
+    bound = (3 * d * span) ** 4 if cityblock else (d * span**2) ** 2
+    if bound > limit:
+        return None
+    rows = points.astype(np.int64, copy=False)
+    if points.dtype.kind == "f" and not np.array_equal(points, rows):
+        return None
 
-    areas = np.empty(len(triangles), dtype=float)
-    block_rows = _area_block_rows(points, work_bytes)
-    edge_columns = ((0, 1), (0, 2), (1, 2))
-    for start in range(0, len(triangles), block_rows):
-        stop = min(start + block_rows, len(triangles))
-        block = triangles[start:stop]
-        sides = np.empty((len(block), 3), dtype=float)
-        for side_index, (left, right) in enumerate(edge_columns):
-            # Cast before subtracting: integer subtraction can wrap around.
-            differences = np.asarray(points[block[:, left]], dtype=float) - np.asarray(
-                points[block[:, right]], dtype=float
-            )
-            sides[:, side_index] = np.linalg.norm(differences, axis=1)
-        areas[start:stop] = _triangle_areas_from_sides(sides)
-    return areas
-
-
-def _precomputed_triangle_areas(
-    distances: npt.NDArray,
-    triangles: npt.NDArray,
-    work_bytes: int | None = None,
-) -> npt.NDArray[np.float64]:
-    """Gather precomputed triangle edges without Python per-triangle calls."""
-
-    areas = np.empty(len(triangles), dtype=float)
-    work_bytes = _AREA_WORK_BYTES if work_bytes is None else work_bytes
-    block_rows = max(1, work_bytes // 512)
-    for start in range(0, len(triangles), block_rows):
-        stop = min(start + block_rows, len(triangles))
-        block = triangles[start:stop]
-        sides = np.column_stack(
-            (
-                distances[block[:, 0], block[:, 1]],
-                distances[block[:, 0], block[:, 2]],
-                distances[block[:, 1], block[:, 2]],
-            )
-        )
-        areas[start:stop] = _triangle_areas_from_sides(sides)
-    return areas
+    i, j, k = indices.T
+    a = rows[i]
+    u, v = rows[j] - a, rows[k] - a
+    if cityblock:
+        x = np.abs(u).sum(axis=1)
+        y = np.abs(v).sum(axis=1)
+        z = np.abs(u - v).sum(axis=1)
+        # Manhattan distances satisfy the triangle inequality exactly.
+        return ((x + y + z) * (y + z - x) * (x + z - y) * (x + y - z)).tolist()
+    uu = np.einsum("ij,ij->i", u, u)
+    vv = np.einsum("ij,ij->i", v, v)
+    uv = np.einsum("ij,ij->i", u, v)
+    return (uu * vv - uv * uv).tolist()
 
 
-def _scalar_triangle_areas(
-    points: npt.NDArray,
-    triangles: npt.NDArray,
-    metric: DistanceMetric,
-) -> npt.NDArray[np.float64]:
-    """Compatibility path for arbitrary SciPy metrics and callables."""
+def _split_coordinates(points):
+    """Split each coordinate into three signed chunks in a shared binary unit."""
+    if points.dtype.kind != "f" or points.dtype.itemsize > 8 or not points.size:
+        return None
+    x = points.astype(np.float64, copy=False)
+    # x = m * 2**(e-53). The lowest bit of m determines the exact
+    # denominator, including for subnormals. Match integer_rows' unit
+    # so alignment and integer square roots stay independent of block size.
+    frac, e = np.frexp(x)
+    m = (frac * (1 << 53)).astype(np.int64)
+    low_exp = np.frexp(m & -m)[1]
+    shift = int(np.max(54 - e - low_exp, where=m != 0, initial=0))
+    # Choose the smallest width with |scaled| < 2**(3*width - 1).
+    # The largest coefficient of a squared length
+    # sums three products per dimension, each at most base**2 in magnitude.
+    bits = int(e.max(where=m != 0, initial=-1074)) + shift
+    width = max(1, (bits + 3) // 3)
+    if 3 * points.shape[1] * (1 << (2 * width)) >= 1 << 63:
+        return None
 
-    metric_fn = _resolve_metric(metric)
-    return np.array(
-        [
-            _triangle_area_from_sides(
-                metric_fn(points[a], points[b]),
-                metric_fn(points[a], points[c]),
-                metric_fn(points[b], points[c]),
-            )
-            for a, b, c in triangles
-        ],
-        dtype=float,
+    # Every subtraction removes the nearest multiple of a power of two.
+    # These residuals are exact and each digit has magnitude <= base/2.
+    base = float(1 << width)
+    scaled = np.ldexp(x, shift)
+    high = np.rint(scaled / base**2)
+    rest = scaled - high * base**2
+    middle = np.rint(rest / base)
+    low = rest - middle * base
+    return (
+        tuple(part.astype(np.int64) for part in (high, middle, low)),
+        1 << shift,
+        width,
     )
 
 
-def _compute_areas(
-    points: npt.NDArray,
-    triangles: npt.NDArray,
-    metric: DistanceMetric,
-    work_bytes: int | None = None,
-) -> npt.NDArray[np.float64]:
-    if metric == "precomputed":
-        areas = _precomputed_triangle_areas(points, triangles, work_bytes)
-    elif metric == "euclidean":
-        areas = _euclidean_triangle_areas(points, triangles, work_bytes)
-    else:
-        areas = _scalar_triangle_areas(points, triangles, metric)
+def _split_area_squares(points, indices, cityblock):
+    """Batch exact side lengths or their squares for binary floating inputs."""
+    split = _split_coordinates(points)
+    if split is None:
+        return None
+    digits, scale, width = split
+    i, j, k = indices.T
+    left = np.concatenate((i, i, j))
+    right = np.concatenate((j, k, k))
+    a, b, c = (part[left] - part[right] for part in digits)
 
-    total_area = float(np.sum(areas))
-    if not np.isfinite(total_area) or total_area <= 0:
+    def dot(u, v):
+        return np.einsum("ij,ij->i", u, v)
+
+    n = len(indices)
+    if cityblock:
+        sign = np.where(points[left] < points[right], -1, 1)
+        parts = (dot(sign, digit).tolist() for digit in (a, b, c))
+        lengths = [
+            (x << (2 * width)) + (y << width) + z
+            for x, y, z in zip(*parts, strict=True)
+        ]
+        sides = zip(lengths[:n], lengths[n : 2 * n], lengths[2 * n :], strict=True)
+        return [_heron_squared(row) for row in sides], scale
+
+    # Expand the square of a*B**2 + b*B + c with B = 2**width.
+    coefficients = (
+        dot(a, a),
+        2 * dot(a, b),
+        dot(b, b) + 2 * dot(a, c),
+        2 * dot(b, c),
+        dot(c, c),
+    )
+    squares = [
+        (p << (4 * width)) + (q << (3 * width)) + (r << (2 * width)) + (s << width) + t
+        for p, q, r, s, t in zip(*(v.tolist() for v in coefficients), strict=True)
+    ]
+    edges = zip(squares[:n], squares[n : 2 * n], squares[2 * n :], strict=True)
+    # Recover the exact Gram product from squared edge lengths.
+    return [u * v - ((u + v - w) // 2) ** 2 for u, v, w in edges], scale
+
+
+def _area_block(points, block, metric):
+    if metric in ("euclidean", "cityblock"):
+        ids, inverse = np.unique(block, return_inverse=True)
+        indices = inverse.reshape(-1, 3)
+        coords = points[ids]
+        city = metric == "cityblock"
+        squares = _integer_area_squares(coords, indices, city)
+        if squares is not None:
+            return squares, 1
+        if len(indices) >= 32:
+            split = _split_area_squares(coords, indices, city)
+            if split is not None:
+                return split
+        rows, scale = integer_rows(coords.tolist())
+        return [
+            _coordinate_squared(rows[i], rows[j], rows[k], city)
+            for i, j, k in indices.tolist()
+        ], scale
+    if metric == "precomputed":
+        i, j, k = block.T
+        sides = np.column_stack((points[i, j], points[i, k], points[j, k]))
+    else:
+        fn = _resolve_metric(metric)
+        sides = np.asarray(
+            [
+                (
+                    fn(points[i], points[j]),
+                    fn(points[i], points[k]),
+                    fn(points[j], points[k]),
+                )
+                for i, j, k in block
+            ],
+            dtype=float,
+        )
+    if (
+        sides.shape != (len(block), 3)
+        or not np.isfinite(sides).all()
+        or np.any(sides < 0)
+    ):
+        raise ValueError(
+            "Triangle edge lengths must be finite and non-negative scalars"
+        )
+    rows, scale = integer_rows(sides.tolist())
+    return [_heron_squared(row) for row in rows], scale
+
+
+def _compute_areas(points, triangles, metric, work_bytes=None):
+    """Normalize before converting to float so extreme coordinate scales cancel."""
+    if metric == "precomputed":
+        budget = _AREA_WORK_BYTES if work_bytes is None else work_bytes
+        size = max(1, budget // gap_row_bytes(2))
+    else:
+        size = _area_block_rows(points, work_bytes)
+    areas = []
+    for start in range(0, len(triangles), size):
+        squares, scale = _area_block(points, triangles[start : start + size], metric)
+        areas.extend((a, scale) for a in squares)
+    # Align squared areas before taking roots so changing the block size
+    # cannot change rounding. The metric-specific area factor cancels.
+    unit = max(d for _, d in areas)
+    aligned = [math.isqrt((a << 128) * (unit // d) ** 4) for a, d in areas]
+    total = sum(aligned)
+    if total == 0:
         raise ValueError("Gap Index is undefined when all triangle areas are zero")
-    return areas / total_area
+    return np.array([a / total for a in aligned])
 
 
 def compute(
@@ -242,6 +331,7 @@ def compute(
     emb: npt.NDArray,
     metric: DistanceMetric = "euclidean",
     *,
+    denominator_floor: float = 0.0,
     working_memory_bytes: int | None = None,
 ) -> GapIndexResult:
     """Compute the Gap Index score and per-triangle regional distortions.
@@ -249,11 +339,15 @@ def compute(
     ``metric`` may be a scipy distance function, the name of one, or
     ``"precomputed"`` when ``orig`` is an ``(n, n)`` distance matrix.
     The embedding is always measured with Euclidean distance, matching the
-    original formulation.
+    original formulation. Set denominator_floor=1e-6 for the earlier
+    deformation denominator. The weights always use the larger area share.
     """
 
     orig_array, emb_array = _validate_inputs(orig, emb, metric)
 
+    floor = resolve_options(
+        len(orig_array), metric=metric, denominator_floor=denominator_floor
+    )["denominator_floor"]
     workspace = gap_workspace(
         len(orig_array),
         orig_array.shape[1],
@@ -262,18 +356,15 @@ def compute(
         precomputed=metric == "precomputed",
     )
     work_bytes = workspace.block_bytes(working_memory_bytes)
-    try:
-        triangles = Delaunay(emb_array).simplices
-    except QhullError as exc:
-        raise ValueError(
-            "Gap Index requires at least three non-collinear embedded points"
-        ) from exc
-
+    triangles, embedded_areas = triangulate(emb_array)
     original_areas = _compute_areas(orig_array, triangles, metric, work_bytes)
-    embedded_areas = _compute_areas(emb_array, triangles, "euclidean", work_bytes)
     max_areas = np.maximum(original_areas, embedded_areas)
-    deformations = (embedded_areas - original_areas) / np.maximum(
-        max_areas, _DEFORMATION_EPSILON
+    denominator = np.maximum(max_areas, floor)
+    deformations = np.divide(
+        embedded_areas - original_areas,
+        denominator,
+        out=np.zeros_like(max_areas),
+        where=denominator > 0,
     )
     score = float(np.sum(np.abs(deformations) * max_areas) / np.sum(max_areas))
 
@@ -291,12 +382,17 @@ def gap_index(
     emb: npt.NDArray,
     metric: DistanceMetric = "euclidean",
     *,
+    denominator_floor: float = 0.0,
     working_memory_bytes: int | None = None,
 ) -> float:
     """Return the scalar Gap Index using the original API naming."""
 
     return compute(
-        orig, emb, metric=metric, working_memory_bytes=working_memory_bytes
+        orig,
+        emb,
+        metric=metric,
+        denominator_floor=denominator_floor,
+        working_memory_bytes=working_memory_bytes,
     ).score
 
 
@@ -305,12 +401,17 @@ def measure(
     emb: npt.NDArray,
     metric: DistanceMetric = "euclidean",
     *,
+    denominator_floor: float = 0.0,
     working_memory_bytes: int | None = None,
 ) -> dict[str, float]:
     """Return the Gap Index through ZADU's standard measure contract."""
 
     return {
         "gap_index": gap_index(
-            orig, emb, metric=metric, working_memory_bytes=working_memory_bytes
+            orig,
+            emb,
+            metric=metric,
+            denominator_floor=denominator_floor,
+            working_memory_bytes=working_memory_bytes,
         )
     }

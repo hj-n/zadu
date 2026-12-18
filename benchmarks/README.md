@@ -28,6 +28,35 @@ The PR targets are 10x for T&C and class-aware T&C, 4x for MRRE, 5x for LCMC,
 on a representative large input. These are review targets, not shared-CI timing
 gates; noisy pull-request runners only enforce correctness.
 
+## 0.6.0 candidate comparison
+
+The [report](../docs/performance/0.6.0-benchmarks.md) and
+[recorded timings](../docs/assets/benchmark-060-m4.csv) compare two Git snapshots on
+the same Apple M4. Use a full clone with the release tag and candidate commit.
+From the repository root on Apple Silicon, run the following in a fresh
+environment with Python 3.12.
+
+```bash
+python -m pip install -e ".[dev,mlx]"
+work=$(mktemp -d)
+mkdir "$work/base" "$work/candidate"
+git archive v0.5.4 src/zadu | tar -xf - -C "$work/base"
+git archive 12d99b7976baa5aaeb93aeda8ceb9c0bab106090 src/zadu | tar -xf - -C "$work/candidate"
+python benchmarks/benchmark_060.py --base "$work/base" --candidate "$work/candidate" --out "$work/results"
+```
+
+For a CPU run on macOS or Linux, install `.[dev]` and add `--backend numpy`.
+Use `--backend mlx` for the Metal subset. An interrupted run can resume with
+`--resume` in the same directory if the sources, script and environment are
+unchanged. Each JSON file contains input hashes, specifications, scores,
+timings, providers and memory measurements. The combined run writes
+`timings-both.csv`. The `base` and `candidate` profiles use version defaults
+with fixed seeds. The `earlier` profile switches the candidate to earlier
+scoring conventions where possible. Blank speed ratios indicate the baseline,
+a changed convention, an unmatched comparison, or an MLX request that ran
+entirely on the CPU. To regenerate the chart
+from the committed CSV, run `python benchmarks/plot_060.py`.
+
 ## Release-history comparison
 
 Compare the current source against the stable 2023 tag and the release
@@ -134,17 +163,22 @@ providers, and maximum score delta. The Apple M4 record is stored in
 
 ## Gap Index triangle kernels
 
-Compare the original scalar per-edge calls with exact bounded Euclidean
-triangle blocks:
+Compare scalar arbitrary-precision integer arithmetic with the current
+blocked Euclidean area calculation. Both use the same integer square root
+and normalize before converting to float.
 
 ```bash
 python benchmarks/benchmark_gap_index.py \
   --samples 50000 --dimension 20 --repeat 3
 ```
 
-Both isolated workers reuse the same deterministic Delaunay triangles and
-report median triangle-area time, process peak RSS, block shape, retained area
-bytes, Gap Index score, and score delta. The Apple M4 record is stored in
+The two isolated workers use the same deterministic SciPy Delaunay triangles.
+They report median area time for both spaces, process peak RSS, original block
+shape, retained area bytes, score and score delta. The benchmark checks the
+digest of the triangle IDs and both normalized area arrays. It excludes
+mesh construction and certification. For end-to-end GI timings, use
+`benchmark_060.py`. The historical Apple M4 record from the earlier
+floating-point benchmark is stored in
 [gap-index-vectorized-m4.json](results/post-0.5.1/gap-index-vectorized-m4.json).
 
 ## Topographic Product resources

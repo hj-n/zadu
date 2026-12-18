@@ -1,0 +1,561 @@
+[
+  {
+    "dataset": "separated",
+    "params": {
+      "measure": "arand",
+      "clustering": "kmeans",
+      "clustering_args": {
+        "n_clusters": 2,
+        "n_init": 5,
+        "random_state": 7
+      }
+    },
+    "id": "separated_1",
+    "expected": {
+      "kmeans_arand": -0.11111111111111108
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "arand",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      },
+      "noise_policy": "as_cluster"
+    },
+    "id": "islands_2",
+    "expected": {
+      "dbscan_arand": -0.11594202898550728
+    }
+  },
+  {
+    "dataset": "separated",
+    "params": {
+      "measure": "ami",
+      "clustering": "kmeans",
+      "clustering_args": {
+        "n_clusters": 2,
+        "n_init": 5,
+        "random_state": 7
+      }
+    },
+    "id": "separated_3",
+    "expected": {
+      "kmeans_ami": -0.11111111111111112
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      },
+      "noise_policy": "as_cluster"
+    },
+    "id": "islands_4",
+    "expected": {
+      "dbscan_ami": -0.12404781049731635
+    }
+  },
+  {
+    "dataset": "separated",
+    "params": {
+      "measure": "vmeasure",
+      "clustering": "kmeans",
+      "clustering_args": {
+        "n_clusters": 2,
+        "n_init": 5,
+        "random_state": 7
+      }
+    },
+    "id": "separated_5",
+    "expected": {
+      "kmeans_vmeasure": 0.0817041659455104
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "vmeasure",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      },
+      "noise_policy": "as_cluster"
+    },
+    "id": "islands_6",
+    "expected": {
+      "dbscan_vmeasure": 0.1627887085918715
+    }
+  },
+  {
+    "dataset": "separated",
+    "params": {
+      "measure": "nmi",
+      "clustering": "kmeans",
+      "clustering_args": {
+        "n_clusters": 2,
+        "n_init": 5,
+        "random_state": 7
+      }
+    },
+    "id": "separated_7",
+    "expected": {
+      "kmeans_nmi": 0.0817041659455104
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "nmi",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      },
+      "noise_policy": "as_cluster"
+    },
+    "id": "islands_8",
+    "expected": {
+      "dbscan_nmi": 0.1627887085918715
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "clustering": "dbscan",
+      "measure": "ami",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_9",
+    "expected": {
+      "dbscan_ami": -0.11111111111111112
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "clustering": "dbscan",
+      "measure": "vmeasure",
+      "beta": 2,
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      },
+      "noise_policy": "as_cluster"
+    },
+    "id": "islands_10",
+    "expected": {
+      "dbscan_vmeasure": 0.15307076590142132
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "arand",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "exclude_arand",
+    "expected": {
+      "dbscan_arand": -0.11111111111111108
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "nmi",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "exclude_nmi",
+    "expected": {
+      "dbscan_nmi": 0.0817041659455104
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "vmeasure",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "exclude_vmeasure",
+    "expected": {
+      "dbscan_vmeasure": 0.0817041659455104
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "min",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_ami_min",
+    "expected": {
+      "dbscan_ami": -0.16666666666666663
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "geometric",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_ami_geometric",
+    "expected": {
+      "dbscan_ami": -0.12717328123682353
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "max",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_ami_max",
+    "expected": {
+      "dbscan_ami": -0.09878674264098722
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "nmi",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "min",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_nmi_min",
+    "expected": {
+      "dbscan_nmi": 0.20108786369811482
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "nmi",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "geometric",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_nmi_geometric",
+    "expected": {
+      "dbscan_nmi": 0.16582411994906343
+    }
+  },
+  {
+    "dataset": "islands",
+    "params": {
+      "measure": "nmi",
+      "clustering": "dbscan",
+      "noise_policy": "as_cluster",
+      "average_method": "max",
+      "clustering_args": {
+        "eps": 1.5,
+        "min_samples": 2
+      }
+    },
+    "id": "islands_nmi_max",
+    "expected": {
+      "dbscan_nmi": 0.13674439745484826
+    }
+  },
+  {
+    "dataset": "rand_six",
+    "params": {
+      "measure": "arand",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 0.1,
+        "min_samples": 1
+      }
+    },
+    "id": "rand_six",
+    "expected": {
+      "dbscan_arand": 0.11764705882352938
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "partition": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "dataset": "negative_ami",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 0.1,
+        "min_samples": 1
+      }
+    },
+    "id": "negative_ami",
+    "expected": {
+      "dbscan_ami": -0.49999999999999994
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "labels": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "partition": [
+        0,
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "dataset": "singleton_ami",
+    "params": {
+      "measure": "ami",
+      "clustering": "dbscan",
+      "clustering_args": {
+        "eps": 0.1,
+        "min_samples": 1
+      }
+    },
+    "id": "singleton_ami",
+    "expected": {
+      "dbscan_ami": 1.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "labels": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "partition": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  {
+    "dataset": "evm_reference_minus_one",
+    "params": {
+      "clustering": "dbscan",
+      "measure": "arand",
+      "clustering_args": {
+        "eps": 0.1,
+        "min_samples": 2
+      }
+    },
+    "id": "evm_reference_minus_one",
+    "expected": {
+      "dbscan_arand": 0.5714285714285714
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          5
+        ]
+      ],
+      "labels": [
+        -1,
+        0,
+        1,
+        1,
+        2
+      ],
+      "partition": [
+        0,
+        0,
+        1,
+        1,
+        -1
+      ]
+    }
+  }
+]

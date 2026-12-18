@@ -1,0 +1,181 @@
+[
+  {
+    "dataset": "permuted",
+    "params": {},
+    "id": "permuted_1",
+    "expected": {
+      "distance_to_measure": 0.3699579525093317
+    }
+  },
+  {
+    "dataset": "preserved",
+    "params": {},
+    "id": "preserved_2",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "sigma": 0.5
+    },
+    "id": "tied_3",
+    "expected": {
+      "distance_to_measure": 0.03524776818306011
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "sigma": 0.2
+    },
+    "id": "cloud_4",
+    "expected": {
+      "distance_to_measure": 0.19541932223416425
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "mass": 0.45,
+      "method": "chazal"
+    },
+    "id": "cloud_5",
+    "expected": {
+      "distance_to_measure": 0.09017665089053523
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 0.001
+    },
+    "id": "tetrahedron_narrow",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 0.1
+    },
+    "id": "tetrahedron_default",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "sigma": 10.0
+    },
+    "id": "tetrahedron_wide",
+    "expected": {
+      "distance_to_measure": 0.0
+    }
+  },
+  {
+    "dataset": "dtm_exchange",
+    "params": {
+      "sigma": 0.001
+    },
+    "id": "exchange",
+    "expected": {
+      "distance_to_measure": 1.2
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.375
+    },
+    "id": "tetrahedron_fractional",
+    "expected": {
+      "distance_to_measure": 0.5773502691896258
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.5
+    },
+    "id": "tetrahedron_two",
+    "expected": {
+      "distance_to_measure": 0.7071067811865476
+    }
+  },
+  {
+    "dataset": "dtm_tetrahedron",
+    "params": {
+      "method": "chazal",
+      "mass": 0.75
+    },
+    "id": "tetrahedron_three",
+    "expected": {
+      "distance_to_measure": 0.2391463117381002
+    }
+  },
+  {
+    "dataset": "dtm_rectangle",
+    "params": {
+      "method": "topoae"
+    },
+    "id": "rectangle_topoae",
+    "expected": {
+      "distance_to_measure": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "dtm_rectangle",
+    "params": {
+      "method": "chazal",
+      "mass": 0.5
+    },
+    "id": "rectangle_chazal",
+    "expected": {
+      "distance_to_measure": 0.18377223398316206
+    }
+  }
+]

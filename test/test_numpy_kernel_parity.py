@@ -7,6 +7,8 @@ should be copied into the optimized implementation.
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
 from scipy.spatial.distance import cdist
@@ -69,7 +71,7 @@ def _reference_tnc(base_knn, base_ranking, target_knn, k):
         for index in missing:
             distortion += base_ranking[row, index] - k
         local.append(distortion)
-    local = 1 - np.asarray(local) * (2 / (k * (2 * n - 3 * k - 1)))
+    local = 1 - np.asarray(local) / sum(range(max(1, n - 2 * k), n - k))
     return float(np.mean(local)), local
 
 
@@ -85,7 +87,7 @@ def _reference_ca_tnc(base_knn, base_ranking, target_knn, labels, k, kind):
             if false_neighbor or missing_neighbor:
                 distortion += base_ranking[row, index] - k
         local.append(distortion)
-    local = 1 - np.asarray(local) * (2 / (k * (2 * n - 3 * k - 1)))
+    local = 1 - np.asarray(local) / sum(range(max(1, n - 2 * k), n - k))
     return float(np.mean(local)), local
 
 
@@ -105,7 +107,7 @@ def _reference_lcmc(orig_knn, emb_knn, n, k):
     local = []
     for row in range(n):
         overlap = np.intersect1d(orig_knn[row], emb_knn[row]).shape[0]
-        local.append((overlap - (k * k) / (n - 1)) / k)
+        local.append(float(Fraction(overlap, k) - Fraction(k, n - 1)))
     local = np.asarray(local)
     return float(np.mean(local)), local
 
@@ -141,11 +143,11 @@ def _reference_topographic_product(orig_dist, emb_dist, orig_knn, emb_knn, k):
     return total / (n * k)
 
 
-def _reference_procrustes(orig, emb, orig_knn, emb_knn):
+def _reference_procrustes(orig, emb, orig_knn):
     scores = []
     for row in range(orig.shape[0]):
         orig_neighbors = orig[orig_knn[row]]
-        emb_neighbors = emb[emb_knn[row]]
+        emb_neighbors = emb[orig_knn[row]]
         k = orig_neighbors.shape[0]
         centering = np.eye(k) - np.ones((k, k)) / k
         u, _, vh = np.linalg.svd(
@@ -183,7 +185,12 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
     expected_trust, local_trust = _reference_tnc(orig_knn, orig_ranking, emb_knn, k)
     expected_cont, local_cont = _reference_tnc(emb_knn, emb_ranking, orig_knn, k)
     tnc_score, tnc_local = tnc.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        tie_method="index",
+        knn_ranking_info=ranking_info,
+        return_local=True,
     )
     assert tnc_score == pytest.approx(
         {"trustworthiness": expected_trust, "continuity": expected_cont}
@@ -202,6 +209,7 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
         emb,
         labels,
         k,
+        tie_method="index",
         knn_ranking_info=ranking_info,
         return_local=True,
     )
@@ -219,7 +227,12 @@ def test_neighborhood_preservation_kernels_match_reference(dtype, k):
         emb_ranking, orig_ranking, orig_knn, k
     )
     mrre_score, mrre_local = mrre.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        knn_ranking_info=ranking_info,
+        return_local=True,
+        normalization="paper",
     )
     assert mrre_score == pytest.approx(
         {"mrre_false": expected_false, "mrre_missing": expected_missing}
@@ -269,7 +282,7 @@ def test_batched_procrustes_matches_loop_reference(dtype, k):
         seed=63, n=24, orig_dim=7, emb_dim=3, k=k, dtype=dtype
     )
     orig, emb, _, _, orig_knn, _, emb_knn, _ = resources
-    expected = _reference_procrustes(orig, emb, orig_knn, emb_knn)
+    expected = _reference_procrustes(orig, emb, orig_knn)
 
     actual = procrustes.measure(orig, emb, k, knn_info=(orig_knn, emb_knn))[
         "procrustes"
@@ -297,11 +310,11 @@ def test_direct_and_precomputed_metric_paths_agree():
     ranking_info = (orig_knn, orig_ranking, emb_knn, emb_ranking)
     knn_info = (orig_knn, emb_knn)
 
-    assert tnc.measure(orig, emb, 5) == pytest.approx(
-        tnc.measure(orig, emb, 5, ranking_info)
+    assert tnc.measure(orig, emb, 5, tie_method="index") == pytest.approx(
+        tnc.measure(orig, emb, 5, ranking_info, tie_method="index")
     )
-    assert ca_tnc.measure(orig, emb, labels, 5) == pytest.approx(
-        ca_tnc.measure(orig, emb, labels, 5, ranking_info)
+    assert ca_tnc.measure(orig, emb, labels, 5, tie_method="index") == pytest.approx(
+        ca_tnc.measure(orig, emb, labels, 5, ranking_info, tie_method="index")
     )
     assert mrre.measure(orig, emb, 5) == pytest.approx(
         mrre.measure(orig, emb, 5, ranking_info)
@@ -333,7 +346,12 @@ def test_duplicate_points_preserve_neighborhood_kernel_results():
 
     expected, expected_local = _reference_tnc(orig_knn, orig_ranking, emb_knn, k)
     score, local = tnc.measure(
-        orig, emb, k, knn_ranking_info=ranking_info, return_local=True
+        orig,
+        emb,
+        k,
+        tie_method="index",
+        knn_ranking_info=ranking_info,
+        return_local=True,
     )
     assert score["trustworthiness"] == pytest.approx(expected)
     np.testing.assert_array_equal(local["local_trustworthiness"], expected_local)
@@ -420,7 +438,7 @@ def test_topographic_product_and_procrustes_keep_degenerate_errors():
 
     constant_orig = np.zeros((4, 2))
     varied_emb = np.arange(8, dtype=float).reshape(4, 2)
-    indices = np.tile(np.asarray([1, 2]), (4, 1))
+    indices = knn_from_distance_matrix(cdist(constant_orig, constant_orig), 2)
     with pytest.raises(ValueError, match="zero variance"):
         procrustes.measure(
             constant_orig,
@@ -575,7 +593,7 @@ def test_procrustes_processes_more_than_one_internal_batch():
     )
     orig, emb, _, _, orig_knn, _, emb_knn, _ = resources
 
-    expected = _reference_procrustes(orig, emb, orig_knn, emb_knn)
+    expected = _reference_procrustes(orig, emb, orig_knn)
     actual = procrustes.measure(orig, emb, 2, knn_info=(orig_knn, emb_knn))[
         "procrustes"
     ]

@@ -30,7 +30,7 @@ def _sample(seed: int = 0, n: int = 60):
 
 def _mixed_specs():
     return [
-        {"id": "tnc", "params": {"k": 5}},
+        {"id": "tnc", "params": {"k": 5, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 10}},
         {"id": "nh", "params": {"k": 7}},
         {"id": "stress"},
@@ -261,7 +261,6 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     ] == [
         (ResourceKind.CONDENSED_PAIRS, Space.ORIGINAL, None),
         (ResourceKind.KNN, Space.ORIGINAL, 10),
-        (ResourceKind.STABLE_KNN, Space.ORIGINAL, 5),
         (ResourceKind.CONDENSED_PAIRS, Space.EMBEDDED, None),
         (ResourceKind.KNN, Space.EMBEDDED, 10),
         (ResourceKind.PAIR_STATISTICS, Space.PAIRED, None),
@@ -275,9 +274,8 @@ def test_plan_deduplicates_resources_and_keeps_selected_ranks_paired():
     expected_bytes = (
         2 * pair_count * 8
         + 2 * n * 10 * index_bytes
-        + 4 * n * 5 * index_bytes
-        + 2 * n * 5
-        + n * 8
+        + 3 * n * 5 * index_bytes
+        + (n + 1) * 8  # LCMC local scores and one global score
     )
     assert first.estimated_cache_bytes == expected_bytes
     assert first.ranking_k == 5
@@ -313,7 +311,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
     )
     labels = np.asarray([0, 0, 1, 1, 0, 0, 1, 1])
     specs = [
-        {"id": "tnc", "params": {"k": 2}},
+        {"id": "tnc", "params": {"k": 2, "tie_method": "index"}},
         {"id": "lcmc", "params": {"k": 3}},
         {"id": "nh", "params": {"k": 1}},
         {"id": "stress"},
@@ -325,6 +323,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
         trustworthiness_continuity.measure(
             orig,
             emb,
+            tie_method="index",
             k=2,
         ),
         local_continuity_meta_criteria.measure(
@@ -350,7 +349,7 @@ def test_mixed_k_plan_preserves_exact_results_with_duplicate_ties():
 
 
 def test_registry_keeps_cache_names_as_typed_compatibility_view():
-    assert METRIC_BY_ALIAS["tnc"].cache == {"rank_comparisons"}
+    assert METRIC_BY_ALIAS["tnc"].cache == {"rank_comparisons", "tnc_penalties"}
     assert METRIC_BY_ALIAS["topo"].cache == {
         "knn_info",
         "topographic_product_statistics",
@@ -405,14 +404,12 @@ def test_last_run_info_is_separate_json_compatible_metadata():
     assert rank_comparisons["details"]["algorithm"] == "blockwise_selected_ranks"
     assert orig_knn["reused"] is True
     assert orig_knn["built_in_run"] is False
-    assert orig_knn["consumers"] == ["local_continuity_meta_criteria"]
-    orig_stable_knn = next(
-        resource
-        for resource in info["resources"]
-        if resource["space"] == "orig" and resource["kind"] == "stable_knn"
-    )
-    assert orig_stable_knn["reused"] is True
-    assert orig_stable_knn["consumers"] == ["trustworthiness_continuity"]
+    assert orig_knn["consumers"] == [
+        "trustworthiness_continuity",
+        "local_continuity_meta_criteria",
+    ]
+    assert orig_knn["consumer_indices"] == [0, 1]
+    assert all(r["kind"] != "stable_knn" for r in info["resources"])
     assert emb_knn["built_in_run"] is True
     assert emb_knn["consumer_count"] == 2
     assert emb_knn["first_consumer"] == 1
@@ -449,25 +446,25 @@ def test_original_resources_are_reused_across_measure_calls(monkeypatch):
     for kind in (
         ResourceKind.CONDENSED_PAIRS,
         ResourceKind.KNN,
-        ResourceKind.STABLE_KNN,
     ):
         assert calls.count((Space.ORIGINAL, kind)) == 1
+    assert calls.count((Space.ORIGINAL, ResourceKind.STABLE_KNN)) == 0
     for kind in (ResourceKind.CONDENSED_PAIRS, ResourceKind.KNN):
         assert calls.count((Space.EMBEDDED, kind)) == 2
     assert calls.count((Space.EMBEDDED, ResourceKind.STABLE_KNN)) == 0
     assert rank_calls == [5, 5]
 
 
-def test_planner_records_exact_stable_scipy_knn_provider():
+def test_planner_records_exact_numpy_knn_provider():
     orig, emb, _ = _sample()
 
     knn_only = ZADU([{"id": "proc", "params": {"k": 5}}], orig)
     knn_only.measure(emb)
     assert {
         resource["provider"] for resource in knn_only.last_run_info["resources"]
-    } == {"scipy"}
+    } == {"numpy"}
     assert all(
-        resource["details"]["algorithm"] == "blockwise_stable_argpartition"
+        resource["details"]["algorithm"] == "filtered_squared_euclidean"
         and resource["details"]["dtype"] == "float64"
         and resource["details"]["stable_ties"] is True
         for resource in knn_only.last_run_info["resources"]
@@ -480,7 +477,7 @@ def test_planner_records_exact_stable_scipy_knn_provider():
         for resource in selected.last_run_info["resources"]
     }
     assert providers == {
-        ("stable_knn", "scipy"),
+        ("stable_knn", "numpy"),
         ("topographic_product_statistics", "numpy"),
     }
 

@@ -1,0 +1,408 @@
+[
+  {
+    "dataset": "right_angle",
+    "params": {
+      "random_seed": 91,
+      "sampling": "legacy"
+    },
+    "id": "right_angle_1",
+    "expected": {
+      "class_angular_distortion_index": 0.2500000000000001
+    }
+  },
+  {
+    "dataset": "cloud",
+    "params": {
+      "random_seed": 123,
+      "n_triplets": 120,
+      "sampling": "legacy"
+    },
+    "id": "cloud_2",
+    "expected": {
+      "class_angular_distortion_index": 0.12487229032587946
+    }
+  },
+  {
+    "dataset": "tied",
+    "params": {
+      "random_seed": 77,
+      "n_triplets": 64,
+      "sampling": "legacy"
+    },
+    "id": "tied_3",
+    "expected": {
+      "class_angular_distortion_index": 0.078125
+    }
+  },
+  {
+    "dataset": "permuted",
+    "params": {
+      "sampling": "exact"
+    },
+    "id": "permuted_4",
+    "expected": {
+      "class_angular_distortion_index": 0.3333333333333333
+    }
+  },
+  {
+    "id": "cadi_min_2",
+    "dataset": "cadi_min_2",
+    "line": {
+      "m": 2,
+      "split": false
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.0
+    }
+  },
+  {
+    "id": "cadi_max_2",
+    "dataset": "cadi_max_2",
+    "line": {
+      "m": 2,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 1.0
+    }
+  },
+  {
+    "id": "cadi_max_3",
+    "dataset": "cadi_max_3",
+    "line": {
+      "m": 3,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6666666666666666
+    }
+  },
+  {
+    "id": "cadi_max_4",
+    "dataset": "cadi_max_4",
+    "line": {
+      "m": 4,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6666666666666666
+    }
+  },
+  {
+    "id": "cadi_max_5",
+    "dataset": "cadi_max_5",
+    "line": {
+      "m": 5,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.6
+    }
+  },
+  {
+    "id": "cadi_max_10",
+    "dataset": "cadi_max_10",
+    "line": {
+      "m": 10,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5555555555555556
+    }
+  },
+  {
+    "id": "cadi_max_99",
+    "dataset": "cadi_max_99",
+    "line": {
+      "m": 99,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5050505050505051
+    }
+  },
+  {
+    "id": "cadi_max_100",
+    "dataset": "cadi_max_100",
+    "line": {
+      "m": 100,
+      "split": true
+    },
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.5050505050505051
+    }
+  },
+  {
+    "id": "cloud_uniform",
+    "dataset": "cloud",
+    "params": {
+      "random_seed": 123
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.09152232128595025
+    }
+  },
+  {
+    "id": "cloud_paper",
+    "dataset": "cloud",
+    "params": {
+      "random_seed": 123,
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.366089285143801
+    }
+  },
+  {
+    "id": "cloud_exact",
+    "dataset": "cloud",
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.10801155944454152
+    }
+  },
+  {
+    "id": "cloud_exact_paper",
+    "dataset": "cloud",
+    "params": {
+      "sampling": "exact",
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.4320462377781661
+    }
+  },
+  {
+    "id": "tied_uniform",
+    "dataset": "tied",
+    "params": {
+      "random_seed": 77
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.135
+    }
+  },
+  {
+    "id": "tied_paper",
+    "dataset": "tied",
+    "params": {
+      "random_seed": 77,
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.54
+    }
+  },
+  {
+    "id": "tied_exact",
+    "dataset": "tied",
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.1111111111111111
+    }
+  },
+  {
+    "id": "tied_exact_paper",
+    "dataset": "tied",
+    "params": {
+      "sampling": "exact",
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.4444444444444444
+    }
+  },
+  {
+    "id": "cadi_zero_ray_exact",
+    "dataset": "cadi_zero_ray",
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "labels": [
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "id": "cadi_zero_ray_exact_paper",
+    "dataset": "cadi_zero_ray",
+    "params": {
+      "sampling": "exact",
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.0
+    }
+  },
+  {
+    "id": "cadi_zero_ray_uniform",
+    "dataset": "cadi_zero_ray",
+    "params": {
+      "random_seed": 17,
+      "n_triplets": 60
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.0
+    }
+  },
+  {
+    "id": "cadi_zero_ray_legacy",
+    "dataset": "cadi_zero_ray",
+    "params": {
+      "random_seed": 17,
+      "sampling": "legacy"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.25
+    }
+  },
+  {
+    "id": "cadi_unequal_exact",
+    "dataset": "cadi_unequal",
+    "params": {
+      "sampling": "exact"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.07692307692307693
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "projection": [
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "labels": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  {
+    "id": "cadi_unequal_exact_paper",
+    "dataset": "cadi_unequal",
+    "params": {
+      "sampling": "exact",
+      "scale": "paper"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.3076923076923077
+    }
+  },
+  {
+    "id": "cadi_unequal_uniform",
+    "dataset": "cadi_unequal",
+    "params": {
+      "random_seed": 17,
+      "n_triplets": 60
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.1
+    }
+  },
+  {
+    "id": "cadi_unequal_legacy",
+    "dataset": "cadi_unequal",
+    "params": {
+      "random_seed": 17,
+      "sampling": "legacy"
+    },
+    "expected": {
+      "class_angular_distortion_index": 0.3
+    }
+  }
+]

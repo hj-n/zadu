@@ -147,7 +147,7 @@ def test_mixed_neighbor_resources_keep_pair_and_knn_work_compact():
         for resource in runner.last_run_info["resources"]
     } == {
         ("condensed_pairs", "scipy"),
-        ("knn", "scipy"),
+        ("knn", "numpy"),
         ("neighbor_statistics", "scipy"),
         ("pair_statistics", "numpy"),
     }

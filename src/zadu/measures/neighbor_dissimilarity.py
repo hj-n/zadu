@@ -1,11 +1,43 @@
+"""Neighbor Dissimilarity (Fujiwara et al., 2023, equation 3)."""
+
 import numpy as np
 import numpy.typing as npt
-from scipy.sparse import issparse
+from scipy.sparse import csr_matrix, issparse
 
 from zadu.engine.resources import NeighborStatistics
+from zadu.kernels import nd
 
 from .utils import knn
-from .utils.validation import validate_pair
+from .utils.validation import validate_nd_options, validate_neighbor_k, validate_pair
+
+
+def _counts(table, n, k, mode):
+    """Check structural constraints on a supplied binary shared-count matrix."""
+    if not issparse(table):
+        table = np.asarray(table)
+    if table.shape != (n, n):
+        raise ValueError("SNN counts must be n by n")
+    if table.dtype.kind not in "biuf":
+        raise TypeError("SNN counts must be numeric")
+    matrix = csr_matrix(table, dtype=np.float64, copy=True)
+    matrix.sum_duplicates()
+    matrix.eliminate_zeros()
+    values = matrix.data
+    lower = max(0, 2 * k - n)
+    upper = min(k, n - 2) if mode == "directed" else n - 2
+    if (
+        not np.isfinite(values).all()
+        or np.any(values != np.floor(values))
+        or np.any(values < lower)
+        or np.any(values > upper)
+        or (lower and matrix.nnz != n * (n - 1))
+    ):
+        raise ValueError(
+            "SNN entries must be valid unscaled binary shared-neighbor counts"
+        )
+    if matrix.diagonal().any() or (matrix != matrix.T).nnz:
+        raise ValueError("SNN counts must be symmetric with zero diagonal")
+    return matrix.astype(np.int64)
 
 
 def measure(
@@ -15,47 +47,43 @@ def measure(
     snn_info: tuple | None = None,
     knn_info: tuple | None = None,
     neighbor_statistics: NeighborStatistics | None = None,
+    *,
+    graph_mode: str = "directed",
+    tie_method: str = "index",
 ) -> dict:
-    """
-    Compute neighbor dissimilarity (ND) of the embedding
-    INPUT:
-            ndarray: orig: original data
-            ndarray: emb: embedded data
-            int: k: number of nearest neighbors to consider
-            tuple: knn_info: precomputed k-nearest neighbors and rankings of the original and embedded data (Optional)
-    OUTPUT:
-            dict: neighbor dissimilarity (ND)
-    """
+    """Compare binary shared-neighbor counts, excluding the diagonal.
 
+    Each row selects 1 <= k < n neighbors by distance then row index.
+    Use graph_mode="undirected" for the 0.5.4 union of outgoing and incoming
+    edges. Supply either ordered ID tables or unscaled shared-count matrices
+    for the requested mode. Both inputs must follow the same convention.
+    """
     orig, emb = validate_pair(orig, emb)
+    n = len(orig)
+    k = validate_neighbor_k(n, k)
+    validate_nd_options(graph_mode, tie_method)
+    if sum(v is not None for v in (snn_info, knn_info, neighbor_statistics)) > 1:
+        raise ValueError("Supply only one ND cache")
     if neighbor_statistics is not None:
-        return {"neighbor_dissimilarity": neighbor_statistics.neighbor_dissimilarity[k]}
+        cache = neighbor_statistics.neighbor_dissimilarity
+        value = cache.get((k, graph_mode))
+        if value is None and graph_mode == "undirected":
+            value = cache.get(k)  # Legacy statistics used the union and keyed by k.
+        if value is None:
+            raise ValueError("ND statistics must cover the requested k and graph_mode")
+        return {"neighbor_dissimilarity": float(value)}
 
-    if snn_info is None:
+    if snn_info is not None:
+        if len(snn_info) != 2:
+            raise ValueError("snn_info requires two count matrices")
+        x, y = (_counts(table, n, k, graph_mode) for table in snn_info)
+        sums = nd.signed_sums(x - y)
+    else:
         if knn_info is None:
-            orig_SNN_graph = knn.snn(orig, k, directed=False)
-            emb_SNN_graph = knn.snn(emb, k, directed=False)
+            ix, iy = knn.knn(orig, k), knn.knn(emb, k)
         else:
-            orig_SNN_graph = knn.snn(orig, k, knn_indices=knn_info[0], directed=False)
-            emb_SNN_graph = knn.snn(emb, k, knn_indices=knn_info[1], directed=False)
-
-    else:
-        orig_SNN_graph, emb_SNN_graph = snn_info
-
-    D = (orig_SNN_graph - emb_SNN_graph) / k
-
-    if issparse(D):
-        # Keep sparse operations sparse-safe: use element-wise square via .power.
-        D_plus = D.maximum(0)
-        D_minus = (-D).maximum(0)
-        dissim_plus = np.sqrt(D_plus.power(2).sum())
-        dissim_minus = np.sqrt(D_minus.power(2).sum())
-    else:
-        D_plus = D[D > 0]
-        D_minus = D[D < 0]
-        dissim_plus = np.sqrt(np.sum(D_plus**2))
-        dissim_minus = np.sqrt(np.sum(D_minus**2))
-
-    nd = float(max(dissim_plus, dissim_minus))
-
-    return {"neighbor_dissimilarity": nd}
+            if len(knn_info) != 2:
+                raise ValueError("knn_info requires two ordered ID tables")
+            ix, iy = (knn.checked_prefix(table, n, k) for table in knn_info)
+        sums = nd.energies(ix, iy, graph_mode)
+    return {"neighbor_dissimilarity": nd.score(sums, k)}
