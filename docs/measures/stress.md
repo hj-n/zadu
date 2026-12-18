@@ -28,6 +28,37 @@ At least two rows and a positive original distance are required. If the projecti
 collapses all rows to one location, the numerator equals the denominator and the
 score is 1.
 
+## Which changes of units preserve the score?
+
+For input coordinates (0, 1, 2) and projection (0, 1, 3), the three
+pair lengths are (1, 2, 1) and (1, 3, 2). The squared errors sum to 2
+and the squared input lengths sum to 6. The result is √(1/3).
+Multiplying both sets of coordinates by the same positive factor
+leaves this ratio unchanged.
+
+If only the projection changes, scale matters. When every projected
+length is c times its input length, the score is |1 − c|. Tripling the
+lengths gives 2, which exceeds the score of a collapsed projection.
+For comparisons across projections, use consistent distance units or
+choose [Scale-Normalized Stress](scale-normalized-stress.md) if a
+uniform change of display scale should have no cost.
+
+## Numerical behavior in development
+
+`stress` returns one global value and has no tuning parameters. The
+NumPy implementation can rescale coordinates by powers of two before
+computing distances. It restores common units before subtracting each
+pair of lengths. The sums of squares track their own scales, which
+keeps small residuals from vanishing during squaring. For example,
+lengths of 10¹⁵⁴ and 5 × 10¹⁵³ give a score of 0.5.
+
+The standalone function accepts either precomputed pair statistics or
+two finite, nonnegative, symmetric `n × n` distance matrices with zero
+diagonals. Supplied distances determine the score. ZADU raises
+`ValueError` for a collapsed input or a result above the finite
+float64 range. At large scores, the spacing between successive
+float64 values can exceed a fixed absolute tolerance.
+
 ## Bounds at a fixed sample count
 
 For n ≥ 2 observations, each score has minimum zero. The two fitted
@@ -50,14 +81,16 @@ fitted scores are always zero on valid inputs.
 
 ## Verification
 
-The reference enumerates pairs explicitly and sums squared residuals. The inputs
-include a change of units, a collapsed projection and a change of geometry.
+The independent reference enumerates pairs and computes the two norms
+with `math.dist` and `math.hypot`. The 19 inputs include common changes
+of units, a collapsed projection, duplicate rows and changes of geometry.
+Nine of these inputs also have exact squared scores checked by Lean.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/stress.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/stress.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/bd140c17a2fe04894fe571072019802c9d4c368d/src/zadu/measures/stress.py)
 
 ## References
 

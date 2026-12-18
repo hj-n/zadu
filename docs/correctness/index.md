@@ -2,8 +2,8 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson and
-Spearman rows cover the development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson,
+Spearman and Normalized Stress rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -37,7 +37,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, fixed groups)` | 16 | 2.22e-16 | 1e-12 |
 | [`topo`](../measures/topographic-product.md) | reviewed | `proved (P1)` | 20 | 4.16e-17 | 1e-12 |
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 20 | 8.88e-16 | 1e-12 |
-| [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 28 | 1.08e-16 | 1e-12 |
+| [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 38 | 2.4e-16 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 26 | 2.22e-16 | 1e-12 |
 | [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 24 | 1.99e-16 | 1e-12 |
 | [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 56 | 1.67e-16 | 1e-12 |
@@ -291,7 +291,9 @@ It constructs a shared maximizer for Scale-Normalized and Non-Metric
 Stress and realizes every nonnegative ordinary Stress. Run
 `python -m verification.lean_stress` to audit this theorem and replay
 nine shared examples through both NumPy paths. The table counts these
-comparisons separately for each score. Non-Metric Stress uses common
+comparisons separately for each score. Normalized Stress also has ten
+independent numerical examples covering ordinary and extreme units.
+Non-Metric Stress uses common
 fitted values for tied original distances.
 
 ## Class Angular Distortion Index

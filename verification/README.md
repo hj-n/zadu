@@ -190,6 +190,9 @@ audit the shared [evidence](lean/Stress/evidence.json) and compare nine
 inputs across three scores and two entry points. Run
 `python -m pytest -q verification/test_stress.py` to check the same
 one-dimensional maximizer for every sample count from 2 through 100.
+Run `python -m verification --metric stress` for all 38 Normalized Stress
+comparisons and `python -m pytest -q src/zadu/tests/test_stress.py` for
+the memory-limited path and very short pair lengths.
 
 ## Reading a result
 

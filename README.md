@@ -126,6 +126,11 @@ global order of pair distances. Equal computed distances receive their
 average rank. The development version accumulates rank products as
 integers even when sorting on disk.
 
+[Normalized Stress](docs/measures/stress.md) compares lengths in the
+same units. Tripling every projected distance gives a score of 2.
+The development version preserves the relative scale when working
+with very large or very small coordinates.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

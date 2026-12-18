@@ -99,7 +99,7 @@ This construction works for every fixed n.
 Run `python -m verification.lean_stress` from the repository root.
 It checks [axiom dependencies](Audit.lean), evaluates nine exact
 [unordered-pair calculations](Check.lean) and compares all three scores
-through both released NumPy paths. The [evidence](evidence.json) stores
+through both NumPy paths. The [evidence](evidence.json) stores
 squared scores as fractions. The comparison tests the tolerance in
 rooted score units by squaring the endpoints of the allowed interval.
 

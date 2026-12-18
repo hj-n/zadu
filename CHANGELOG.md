@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **Normalized Stress preserves relative distance units** when rescaling
+  extreme coordinates. NumPy uses each distinct row pair once and
+  accumulates scaled sums of squares. A collapsed projection scores 1
+  when the input has positive distance energy. The standalone function
+  validates supplied matrices and rejects conflicting caches.
 - **Spearman correlation now uses integer sums of centered rank products**
   in memory and on disk. Ties still receive average ranks. The NumPy
   paths rescale extreme coordinates for correlation-only distances and
