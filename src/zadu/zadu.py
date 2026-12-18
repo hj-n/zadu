@@ -19,7 +19,7 @@ from .engine.config import ExecutionConfig
 from .engine.errors import EmbeddingExecutionError
 from .engine.planner import build_execution_plan
 from .engine.resolve import resolve_specs
-from .engine.resources import ResourceCache, ResourceKind, Space
+from .engine.resources import OriginalLabelPairs, ResourceCache, ResourceKind, Space
 from .engine.result import build_many_run_info, build_run_info, build_stream_run_info
 from .engine.streaming import EmbeddingResult
 from .engine.workspace import gap_workspace, procrustes_workspace
@@ -77,6 +77,12 @@ class ZADU:
 
         self._metrics = resolve_specs(spec_list, len(self.orig))
         self._definitions = [m.definition for m in self._metrics]
+        self._label_pairs = (
+            OriginalLabelPairs(self.orig)
+            if self.max_memory_bytes is None
+            and any(d.alias == "l_tnc" for d in self._definitions)
+            else None
+        )
         # Compatibility view, isolated from the plan and the caller.
         self.spec_list = deepcopy(
             [{"id": m.definition.id, "params": dict(m.params)} for m in self._metrics]
@@ -752,6 +758,11 @@ class ZADU:
                     **exec_params, cache=partitions
                 )
                 metric_info[index] = {"partition": info}
+            elif definition.alias == "l_tnc":
+                result, info = definition.load().evaluate(
+                    **exec_params, cache=self._label_pairs
+                )
+                metric_info[index] = {"l_tnc": info}
             elif definition.alias == "kl_div" or (
                 definition.alias == "dtm" and metric.params["method"] == "chazal"
             ):

@@ -52,6 +52,22 @@ even when only ordered measures are requested. It can discard those
 lengths after sorting if no other measure needs them. Geodesic distances
 use the CPU.
 
+Label T&C computes each class centroid once per space for up to 128
+classes. Each point still competes against each rival separately. A
+conservative error bound selects close comparisons for exact rational
+arithmetic. With many uncertain comparisons or more classes, the metric
+can use the original two-class interval calculation.
+
+A ZADU instance can reuse original Label T&C scores across projections
+for both DSC and CH-A. It keeps only the last successful ordered class
+assignment per option combination. Changes in class membership or
+sorted class order invalidate reuse. The cache is disabled for explicit
+memory budgets, more than 128 classes, or label encodings above 1 MiB.
+Direct measure calls keep no cache. For a single projection, inspect
+`last_run_info["metrics"][i]["l_tnc"]["original_pairs"]` for `built`,
+`reused` or `uncached`. This small label-dependent cache is separate
+from the planned distance and neighbor resources.
+
 Gap Index checks the orientation, boundary and exact circumcircle tests
 of the proposed 2D triangulation. A valid triangulation with the required
 tie choices can skip the edge-flip queue. For Euclidean and cityblock

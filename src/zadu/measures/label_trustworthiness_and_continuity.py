@@ -8,6 +8,8 @@ from typing import Literal, get_args
 import numpy as np
 import numpy.typing as npt
 
+from zadu.kernels.dsc import pairwise_hits
+
 from .utils import label_cvms
 from .utils.validation import validate_dsc_tie_method, validate_labels, validate_pair
 
@@ -51,32 +53,53 @@ def resolve_options(cvm, tie_method=_DEFAULT, dsc_scale=_DEFAULT):
     return {"cvm": cvm, "tie_method": tie_method, "dsc_scale": dsc_scale}
 
 
-def _pair_scores(orig, emb, labels, encoded, options):
+# Bound the square count table and retained pair scores independently of n.
+_MAX_CLASSES = 128
+
+
+def _space_scores(points, groups, labels, encoded, options, name):
+    dsc = options["cvm"] == "dsc"
+    counts = None
+    if dsc and len(groups) <= _MAX_CLASSES:
+        counts = pairwise_hits(points, encoded, groups, options["tie_method"])
+    for i, j in combinations(range(len(groups)), 2):
+        split = len(groups[i])
+        if counts is not None:
+            yield label_cvms.dsc_score(
+                counts[i, j] + counts[j, i],
+                split + len(groups[j]),
+                options["dsc_scale"],
+            )
+            continue
+        rows = np.concatenate((groups[i], groups[j]))
+        if dsc:
+            membership = np.zeros(len(rows), dtype=np.intp)
+            membership[split:] = 1
+            yield label_cvms.pair_dsc(
+                points[rows], membership, options["tie_method"], options["dsc_scale"]
+            )
+        else:
+            try:
+                yield label_cvms.ch_a(points[rows], split)
+            except ValueError as exc:
+                names = (labels[i], labels[j])
+                raise ValueError(
+                    f"CH-A undefined in {name} space for labels {names!r}: {exc}"
+                ) from exc
+
+
+def _pair_scores(orig, emb, labels, encoded, options, cached=None):
     groups = np.split(
         np.argsort(encoded, kind="stable"), np.bincount(encoded).cumsum()[:-1]
     )
-    for i, j in combinations(range(len(groups)), 2):
-        rows = np.concatenate((groups[i], groups[j]))
-        split = len(groups[i])
-        if options["cvm"] == "dsc":
-            membership = np.zeros(len(rows), dtype=np.intp)
-            membership[split:] = 1
-            args = membership, options["tie_method"], options["dsc_scale"]
-            yield (
-                label_cvms.pair_dsc(orig[rows], *args),
-                label_cvms.pair_dsc(emb[rows], *args),
-            )
-        else:
-            pair = []
-            for name, points in (("original", orig), ("embedding", emb)):
-                try:
-                    pair.append(label_cvms.ch_a(points[rows], split))
-                except ValueError as exc:
-                    names = (labels[i], labels[j])
-                    raise ValueError(
-                        f"CH-A undefined in {name} space for labels {names!r}: {exc}"
-                    ) from exc
-            yield tuple(pair)
+    original = (
+        cached
+        if cached is not None
+        else _space_scores(orig, groups, labels, encoded, options, "original")
+    )
+    projected = _space_scores(emb, groups, labels, encoded, options, "embedding")
+    # Keep errors in pair order, original before embedding.
+    yield from zip(original, projected, strict=True)
 
 
 def measure(
@@ -95,6 +118,18 @@ def measure(
     selects first_label and maps accuracy a to 2a-1, allowing negative scores.
     cvm="ch_a" selects deterministic binary CH-A and takes no DSC options.
     """
+    result, _ = evaluate(
+        orig, emb, label, cvm, tie_method=tie_method, dsc_scale=dsc_scale
+    )
+    return result
+
+
+def evaluate(
+    orig, emb, label, cvm="dsc", *, tie_method=_DEFAULT, dsc_scale=_DEFAULT, cache=None
+):
+    """Use a runner-local original cache only for its immutable snapshot."""
+    if cache is not None and (orig is not cache.original or orig.flags.writeable):
+        cache = None
     options = resolve_options(cvm, tie_method, dsc_scale)
     orig, emb = validate_pair(orig, emb)
     label = validate_labels(label, len(orig), min_classes=2)
@@ -105,11 +140,30 @@ def measure(
     if not (np.isfinite(orig).all() and np.isfinite(emb).all()):
         raise ValueError("Label T&C requires finite float64 coordinates")
     labels, encoded = np.unique(label, return_inverse=True)
+    args = orig, emb, labels.tolist(), encoded, options
+    if cache is None or len(labels) > _MAX_CLASSES or encoded.nbytes > 1024**2:
+        return _aggregate(*args), {"original_pairs": "uncached"}
+    policy = tuple(sorted(options.items()))
+    key = encoded.tobytes()
+    with cache.lock:
+        entry = cache.entries.get(policy)
+        if entry is None or entry[0] != key:
+            saved = []
+            result = _aggregate(*args, saved=saved)
+            cache.entries[policy] = key, tuple(saved)
+            return result, {"original_pairs": "built"}
+        original = entry[1]
+    return _aggregate(*args, cached=original), {"original_pairs": "reused"}
+
+
+def _aggregate(orig, emb, labels, encoded, options, *, cached=None, saved=None):
     total = comb(len(labels), 2)
     lost = gained = 0
     for original, projected in _pair_scores(
-        orig, emb, labels.tolist(), encoded, options
+        orig, emb, labels, encoded, options, cached
     ):
+        if saved is not None:
+            saved.append(original)
         delta = original - projected
         lost += max(delta, 0)
         gained += max(-delta, 0)

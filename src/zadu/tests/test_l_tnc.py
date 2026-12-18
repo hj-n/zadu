@@ -150,3 +150,119 @@ def test_mixed_requests_and_repeated_embeddings():
     results = runner.measure_many(ys, LABELS)
     assert results == [[metric.measure(X, y, LABELS, **p) for p in options] for y in ys]
     json.dumps(runner.last_run_info)
+
+
+def _pair_status(runner):
+    return [m["l_tnc"]["original_pairs"] for m in runner.last_run_info["metrics"]]
+
+
+def test_original_scores_are_scoped_to_label_order_and_policy():
+    rng = np.random.default_rng(16)
+    x = rng.normal(size=(27, 8))
+    y = rng.normal(size=(27, 2))
+    labels = np.repeat(["a", "b", "c"], 9)
+    options = [
+        {},
+        {"tie_method": "first_label"},
+        {"dsc_scale": "author"},
+        {"cvm": "ch_a"},
+        {},
+    ]
+    runner = ZADU([make_spec("l_tnc", **p) for p in options], x)
+    snapshot = x.copy()
+    x[:] = 0
+    for step, expected in enumerate(["built", "reused", "built", "built"]):
+        if step == 2:
+            labels[0], labels[-1] = labels[-1], labels[0]
+        if step == 3:
+            labels[:] = np.array(["c", "b", "a"])[
+                np.unique(labels, return_inverse=True)[1]
+            ]
+        y = y[::-1]
+        assert runner.measure(y, labels) == [
+            metric.measure(snapshot, y, labels, **params) for params in options
+        ]
+        assert _pair_status(runner) == [expected] * 4 + ["reused"]
+
+
+def test_ch_a_error_does_not_publish_partial_cache():
+    x = line(0, 3, 5, 6, 8, 10)
+    labels = np.repeat(np.arange(3), 2)
+    runner = ZADU([make_spec("l_tnc", cvm="ch_a")], x)
+    bad = line(0, 3, 6, 6, 9, 9)
+    for expected in ["built", "reused"]:
+        with pytest.raises(ValueError, match=r"embedding space for labels \(1, 2\)"):
+            runner.measure(bad, labels)
+        assert runner.measure(x, labels) == [metric.measure(x, x, labels, cvm="ch_a")]
+        assert _pair_status(runner) == [expected]
+
+
+@pytest.mark.parametrize(
+    "params", [{}, {"tie_method": "first_label"}, {"dsc_scale": "author"}]
+)
+def test_batched_pair_scores_match_pairwise_intervals(monkeypatch, params):
+    rng = np.random.default_rng(12)
+    labels = np.repeat([3, 1, 7, 0], [8, 7, 9, 10])
+    x = rng.normal(size=(len(labels), 11))
+    y = rng.normal(size=(len(labels), 2))
+    # Equal centers and large offsets trigger the dense ambiguity fallback.
+    for orig in [x, x * 1e-250, x * 1e250, x + 1e10, x * 0]:
+        with monkeypatch.context() as m:
+            m.setattr(metric, "_MAX_CLASSES", 2)
+            expected = metric.measure(orig, y, labels, **params)
+            runner = ZADU([make_spec("l_tnc", **params)], orig)
+            assert runner.measure(y, labels) == [expected]
+            assert _pair_status(runner) == ["uncached"]
+        assert metric.measure(orig, y, labels, **params) == expected
+
+
+def test_cache_disabled_with_explicit_budget():
+    runner = ZADU([make_spec("l_tnc")], X, max_memory_bytes=1024**2)
+    for _ in range(2):
+        assert runner.measure(Z, LABELS) == [metric.measure(X, Z, LABELS)]
+        assert _pair_status(runner) == ["uncached"]
+
+
+def test_parallel_embeddings_build_original_only_once(monkeypatch):
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(100, 8))
+    ys = [rng.normal(size=(100, 2)) for _ in range(6)]
+    labels = np.arange(len(x)) % 5
+    expected = [[metric.measure(x, y, labels)] for y in ys]
+    original = metric.pairwise_hits
+    calls = []
+
+    def counted(points, *args):
+        calls.append(points.shape[1])
+        return original(points, *args)
+
+    monkeypatch.setattr(metric, "pairwise_hits", counted)
+    runner = ZADU(
+        [make_spec("l_tnc")], x, execution=ExecutionConfig(embedding_workers=3)
+    )
+    assert runner.measure_many(ys, labels) == expected
+    assert calls.count(8) == 1
+    assert calls.count(2) == len(ys)
+
+
+@pytest.mark.parametrize("policy", ["strict", "first_label"])
+def test_blocked_pair_comparisons_resolve_near_ties(monkeypatch, policy):
+    from zadu.kernels import dsc
+
+    # Competing centroids differ by half an ulp. Resolve both sides and exact ties.
+    x = line(0, 2, 1, np.nextafter(1.0, 2.0), 3, 5)
+    labels = np.repeat([0, 1, 2], 2)
+    groups = np.split(np.arange(6), 3)
+    monkeypatch.setattr(
+        dsc, "iter_row_blocks", lambda n, _: [slice(i, i + 1) for i in range(n)]
+    )
+    hits = dsc.pairwise_hits(x, labels, groups, policy)
+    assert hits is not None
+    for i in range(3):
+        for j in range(i + 1, 3):
+            rows = np.concatenate((groups[i], groups[j]))
+            mask = dsc.centroid_hits(
+                x[rows], (labels[rows] == j).astype(np.intp), policy
+            )
+            assert hits[i, j] == mask[:2].sum()
+            assert hits[j, i] == mask[2:].sum()

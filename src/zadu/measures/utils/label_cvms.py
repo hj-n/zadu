@@ -12,7 +12,11 @@ from zadu.kernels.dsc import centroid_hits
 def pair_dsc(points, membership, tie_method, dsc_scale):
     """Keep the success fraction exact through the two directional sums."""
     hits = int(centroid_hits(points, membership, tie_method).sum())
-    accuracy = Fraction(hits, len(points))
+    return dsc_score(hits, len(points), dsc_scale)
+
+
+def dsc_score(hits, size, dsc_scale):
+    accuracy = Fraction(int(hits), size)
     # Jeon et al. research code, hj-n/ltnc a886f50, src/ltnc/cvm.py.
     return 2 * accuracy - 1 if dsc_scale == "author" else accuracy
 

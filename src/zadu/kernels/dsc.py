@@ -65,10 +65,7 @@ def _exact_hit(point, own, candidates, center, tie_method):
     return True
 
 
-def centroid_hits(points, encoded, tie_method):
-    """Return a boolean per row. Class IDs follow sorted label order."""
-    sizes = np.bincount(encoded)
-    groups = np.split(np.argsort(encoded, kind="stable"), sizes.cumsum()[:-1])
+def _exact_centers(points, groups):
     exact_centers = {}
 
     def center(c):
@@ -79,6 +76,58 @@ def centroid_hits(points, encoded, tie_method):
             ]
         return exact_centers[c]
 
+    return center
+
+
+def pairwise_hits(points, encoded, groups, tie_method):
+    """Count wins against each rival, or defer to pairwise intervals."""
+    n, d = points.shape
+    k = len(groups)
+    if n + d >= 2**40:
+        return None
+    counts = np.zeros((k, k), dtype=np.int64)
+    center = _exact_centers(points, groups)
+    # After common binary scaling, |x| <= 1. Compare 2*x.c - c.c,
+    # cancelling x.x. For eps*(n+d) < 1/100, each partial class sum is
+    # bounded by 2*n, so even serial accumulation and division give a
+    # coordinate mean error <= 4*n*eps (including scaling underflow).
+    # Propagating this through both scores costs <= 40*d*n*eps.
+    # Products, d-term sums and subtraction cost <= 24*d*d*eps.
+    # Ambiguity only selects exact arithmetic, never the tie policy.
+    eps = np.finfo(float).eps
+    margin = 64 * eps * d * (n + d)
+    with np.errstate(under="ignore"):
+        exponent = int(np.frexp(np.abs(points).max())[1])
+        centers = np.stack(
+            [np.ldexp(points[g], -exponent).mean(axis=0) for g in groups]
+        )
+        norm = np.einsum("ij,ij->i", centers, centers)
+        for block in iter_row_blocks(n, 8 * d + 48 * k):
+            rows = np.ldexp(points[block], -exponent)
+            own = encoded[block]
+            scores = 2 * np.einsum("ij,kj->ik", rows, centers) - norm
+            diag = np.arange(len(own)), own
+            gap = scores[diag][:, None] - scores
+            gap[diag] = -np.inf
+            passed = gap > margin
+            uncertain = np.abs(gap) <= margin
+            # A large common offset can hide most gaps. In that case the
+            # original interval method is cheaper than many exact fractions.
+            if np.count_nonzero(uncertain) > max(8, len(own) * (k - 1) // 100):
+                return None
+            for i, j in zip(*np.nonzero(uncertain), strict=True):
+                passed[i, j] = _exact_hit(
+                    points[block.start + i], own[i], (j,), center, tie_method
+                )
+            np.add.at(counts, own, passed)
+    return counts
+
+
+def centroid_hits(points, encoded, tie_method):
+    """Return a boolean per row. Class IDs follow sorted label order."""
+    sizes = np.bincount(encoded)
+    groups = np.split(np.argsort(encoded, kind="stable"), sizes.cumsum()[:-1])
+    center = _exact_centers(points, groups)
     hits = np.empty(len(points), dtype=bool)
     # Bound the row-by-class-by-feature distance temporaries.
     row_bytes = 96 * len(groups) * points.shape[1]

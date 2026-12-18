@@ -7,6 +7,10 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **Label T&C reuses class centroids for binary DSC comparisons.**
+  Repeated projections can also reuse original DSC and CH-A scores
+  when the ordered label assignments and resolved options match.
+
 - **Gap Index accelerates triangle processing.** It checks Delaunay
   edges during mesh validation and batches exact area calculations
   for bounded integer coordinates with Euclidean or cityblock distance.

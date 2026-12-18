@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from threading import Lock
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
@@ -409,6 +410,15 @@ def _freeze_resource(value: Any) -> None:
 
 class _PlannedPrefix(np.ndarray):
     """Internal, read-only view sliced from the current plan's ordered table."""
+
+
+class OriginalLabelPairs:
+    """One immutable class-pair vector per policy for a single original snapshot."""
+
+    def __init__(self, original: npt.NDArray):
+        self.original = original
+        self.lock = Lock()
+        self.entries: dict[tuple, tuple[bytes, tuple]] = {}
 
 
 class ResourceCache:
