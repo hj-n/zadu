@@ -114,7 +114,8 @@ def test_limits_with_and_without_duplicates():
     assert opt(X, Y * 0, 1.5)[1]["location"] == "constant"
     assert opt(X, Y, 4)[1]["location"] == "zero"
     assert opt(X, Y * 1e-200, 4)[1]["location"] == "zero"
-    assert opt(SQUARE, SQUARE, 2)[1]["location"] == "infinity"
+    for factor in (1.0, 1e8, 1e200):
+        assert opt(SQUARE, SQUARE * factor, 2)[1]["location"] == "infinity"
     x = np.array([0, 0, 1, 1])[:, None]
     v, info = opt(x, x, 1)
     assert v == 0 and info["location"] == "infinity"

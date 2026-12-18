@@ -10,7 +10,7 @@ from scipy.special import logsumexp
 from zadu.engine.resources import KLGeometry
 
 from . import dtm
-from .kl_scale import optimize
+from .kl_scale import infinity_delta, optimize
 
 
 def density(p, q):
@@ -209,14 +209,17 @@ def tsne(conditional, output, scale):
     d = output.distances[i, j]
     del i, j
     with np.errstate(divide="ignore"):
-        logs = (1 if output.squared else 2) * np.log(
-            d
-        ) + 2 * output.exponent * math.log(2)
-    raw = (
-        0.0
-        if p.min() == p.max() and logs.min() == logs.max()
-        else student_loss(p, -np.logaddexp(0.0, logs))
-    )
+        power = 1 if output.squared else 2
+        logs = power * np.log(d) + 2 * output.exponent * math.log(2)
+    if p.min() == p.max() and logs.min() == logs.max():
+        raw = 0.0
+    elif logs.min() > 10:
+        # Keep the raw comparison accurate even when all distances are huge.
+        limit = student_loss(p, logs.min() - logs)
+        delta = infinity_delta(p, -logs)
+        raw = limit + delta if delta >= 0 else student_loss(p, -np.logaddexp(0.0, logs))
+    else:
+        raw = student_loss(p, -np.logaddexp(0.0, logs))
     if scale == "none":
         return raw, {}
     return optimize(p, logs, raw, student_loss)

@@ -79,6 +79,18 @@ def _curvature(left, right, smallest, count, zeros):
     return variance + min(0.25, span, high, expit(-left - smallest))
 
 
+def infinity_delta(p, negative_logs):
+    """F(alpha) - F(infinity) without subtracting nearly equal losses.
+
+    negative_logs = -log(alpha**2 * distance**2) in the right tail.
+    Q(infinity) is proportional to the inverse squared distances.
+    """
+    inverse = np.exp(negative_logs)
+    weights = np.exp(negative_logs - negative_logs.max())
+    change = float(weights @ (inverse / (1 + inverse))) / weights.sum()
+    return float(p @ np.log1p(inverse)) + math.log1p(-change)
+
+
 def optimize(p, logs, raw, loss):
     """Compare the two limits and all intervals that could improve the best."""
     mask = np.isfinite(logs)
@@ -156,6 +168,15 @@ def optimize(p, logs, raw, loss):
                 (limit, "infinity", math.inf),
                 (raw, "finite", maximum),
             )
+    # Resolve sub-ulp differences in inverse squared scale.
+    if (
+        where == "finite"
+        and not zeros
+        and t + smallest > 10
+        and limit <= raw
+        and infinity_delta(p, -t - u) >= 0
+    ):
+        best, where = limit, "infinity"
     info["location"] = where
     if where == "finite":
         log_alpha = (t - maximum) / 2
