@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+See the “Migrating from 0.5.4” guide for the default changes
+and the options that preserve earlier scoring conventions.
+
 ### Computation
+
+- **Spearman and Non-Metric Stress use consistent distance precision**
+  for in-memory MLX and PyTorch runs. Both spaces use the chosen
+  provider even when no other measure needs the original pair distances.
+  The runner can release those lengths once it has their ranks.
 
 - **Gap Index uses the paper denominator by default.** Set
   `denominator_floor=1e-6` to reproduce the 0.5.4 denominator. The weight

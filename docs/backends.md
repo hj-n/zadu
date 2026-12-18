@@ -32,21 +32,30 @@ hardware test jobs cover CPU, MLX, and MPS; no real-CUDA parity result is record
 
 ## What runs on the selected device
 
-MLX and PyTorch implement Euclidean distances, stable neighbor selection, full
-rankings, and selected-rank calculations for index-based T&C, CA-T&C and MRRE.
-By default, T&C and CA-T&C use NumPy on the CPU to count shared tie priorities.
-When requested together, they reuse the same rank rows. The `expected_tnc`
-resource reports this fallback and each measure’s k values in `last_run_info`.
-Geodesic distances and external pair ordering also use NumPy.
-Selecting a GPU therefore does not move every part of every measure to it.
+MLX and PyTorch accelerate specific resources. The following table covers
+Euclidean inputs in the development version. A single measure can use both
+a device and the CPU.
 
-```python
-for resource in runner.last_run_info["resources"]:
-    print(resource["kind"], resource["provider"], resource["details"])
-```
+| Measures | Work on the selected MLX or PyTorch device | CPU work |
+| --- | --- | --- |
+| `tnc`, `ca_tnc` | Neighbors and selected ranks for `tie_method="index"` | The default `"expected"` uses NumPy for shared priorities. |
+| `mrre` | Neighbors and selected ranks | Normalization and score calculation |
+| `lcmc`, `nd`, `nh`, `proc`, `snc`, `topo` | Neighbor search | Overlap, graphs, label counts, alignment, sampling and log products |
+| `pr`, `stress`, `sn_stress` | Condensed distances when the plan stores pairs | Blocked distance streaming and score reductions |
+| `srho`, `nm_stress` | In-memory condensed distances in both spaces | Pair sorting, rank correlation and isotonic fitting. External ordering runs entirely on the CPU. |
+| `dtm`, `kl_div` | None | Density, mass and probability calculations |
+| `dsc`, `l_tnc`, `ivm`, `c_evm`, `cadi`, `gi` | None | Measure-specific geometry, validation, clustering or sampling |
+
+The `expected_tnc` resource serves both T&C measures. With in-memory
+pair ordering, ZADU builds original distances at the selected precision
+even when only ordered measures are requested. It can discard those
+lengths after sorting if no other measure needs them. Geodesic distances
+use the CPU.
 
 The top-level `backend` describes the selected provider. Each resource's
 `provider` and `details` show where its work ran and any fallback.
+Measures without shared resources may have no entry in this list.
+Check `last_run_info["runs"]` for individual results from `measure_many()`.
 
 ## Precision and performance
 

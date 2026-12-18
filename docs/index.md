@@ -25,6 +25,7 @@ print(scores[0])  # trustworthiness and continuity; higher is better
 
 | Task | Documentation |
 | --- | --- |
+| Compare defaults and preserve an earlier convention | [Migrating from 0.5.4](guides/migration.md) |
 | Decide what to measure and interpret the result | [Choose measures](guides/choosing-measures.md) |
 | Look up parameters, return keys, and papers | [Measure reference](measures/index.md) |
 | Compare projections of the same dataset | [Evaluate many projections](guides/many-projections.md) |

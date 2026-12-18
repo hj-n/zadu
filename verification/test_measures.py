@@ -129,3 +129,18 @@ def test_coincident_centroids_and_shared_priorities():
     y = [[0], [0], [1], [-1]]
     scores, _ = neighbors.ranks("ca_tnc", y, y, labels, 1, tie_method="expected")
     assert scores == {"ca_trustworthiness": 1, "ca_continuity": 1}
+
+
+def test_migration_examples_and_measure_coverage():
+    path = DOCS / "guides/migration.md"
+    guide = path.read_text(encoding="utf-8")
+    for metric in METRICS:
+        assert f"[`{metric.alias}`]" in guide
+    scope = {}
+    for block in python_blocks(path):
+        exec(compile(block, str(path), "exec"), scope)
+    assert scope["expected"] == pytest.approx(
+        dict(trustworthiness=41 / 48, continuity=41 / 48)
+    )
+    assert scope["indexed"] == dict(trustworthiness=1.0, continuity=1.0)
+    assert scope["coverage"] == [0.8, 1.0]

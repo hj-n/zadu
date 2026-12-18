@@ -152,6 +152,9 @@ distinct points in a two-dimensional projection and defaults to
 `denominator_floor=0.0`. Use `make_spec("gi", denominator_floor=1e-6)`
 for the earlier deformation denominator.
 
+See [Migrating from 0.5.4](docs/guides/migration.md) for a comparison of
+defaults and examples of earlier scoring conventions.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

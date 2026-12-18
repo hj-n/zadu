@@ -43,6 +43,7 @@ nav:
       - Installation: getting-started/installation.md
       - Quickstart: getting-started/quickstart.md
   - User guides:
+      - Migrating from 0.5.4: guides/migration.md
       - Choose measures: guides/choosing-measures.md
       - Evaluate projections: guides/evaluating-projections.md
       - Evaluate many projections: guides/many-projections.md
