@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **Scale-Normalized Stress evaluates the fitted residual in two passes.**
+  NumPy fits one positive scale across all pairs, including coincident
+  rows. Separate distance units support extreme relative scales. Both
+  spaces need positive distance energy and a positive dot product.
+  The output key remains `scale_normalized_stress`.
 - **Normalized Stress preserves relative distance units** when rescaling
   extreme coordinates. NumPy uses each distinct row pair once and
   accumulates scaled sums of squares. A collapsed projection scores 1

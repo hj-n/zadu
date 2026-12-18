@@ -131,6 +131,11 @@ same units. Tripling every projected distance gives a score of 2.
 The development version preserves the relative scale when working
 with very large or very small coordinates.
 
+[Scale-Normalized Stress](docs/measures/scale-normalized-stress.md)
+fits one positive scale to the whole projection. Tripling every length
+gives zero because a scale of one third restores all distances. The
+development version evaluates the residual directly in a second pass.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

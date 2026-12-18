@@ -42,7 +42,7 @@ Open a measure name for its definition, parameters and sources. The
 | --- | --- | --- | --- |
 | [Normalized Stress](stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `stress` | `stress` | [0, ∞), best 0 |
 | [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | [0, √(1 − 2/n)], best 0 |
-| [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://arxiv.org/abs/2408.07724) | `sn_stress` | `scale_normalized_stress` | [0, √(1 − 1/(n − 1)²)], best 0 |
+| [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `sn_stress` | `scale_normalized_stress` | [0, √(1 − 1/(n − 1)²)], best 0 |
 | [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | Nonnegative, best 0 for density, SNE and t-SNE |
 | [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html), [Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | [0, 2) for TopoAE, [0, √(1 − 1/(nm))] for Chazal. Best is 0 |
 | [Topographic Product](topographic-product.md)<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
@@ -153,6 +153,8 @@ Other measures have their own restrictions. Pearson and Spearman require noncons
 Normalized Stress requires at least one positive original distance. A collapsed
 projection scores 1. The score has no tuning parameters. Scale-Normalized
 and Non-Metric Stress require at least one positive distance in each space.
+Scale-Normalized Stress fits one positive multiplier for all projected
+distances and needs a pair with positive length in both spaces.
 The Stress bounds use n for the number of observations and allow coincident rows.
 Density measures require nonzero distances in both spaces.
 Procrustes requires positive variance in every original neighborhood and

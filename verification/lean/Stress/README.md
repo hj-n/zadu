@@ -37,6 +37,11 @@ two nonzero distance vectors and gives the stronger inequality
 E(u) E(v) ≤ (n − 1)² C².
 ```
 
+For positive energies this implies C > 0, so C/E(v) is admissible
+when the fitted scale must be strictly positive. The NumPy implementation
+evaluates the residual directly. The squared identity is useful for the
+proof but can lose small residuals in floating-point arithmetic.
+
 [Cut.lean](Cut.lean) first splits the observations into any two nonempty
 sets A and B. Let W be the sum of v across this split. Routing each
 within-A pair through one fixed point in B bounds the within-A sum by

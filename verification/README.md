@@ -193,6 +193,10 @@ one-dimensional maximizer for every sample count from 2 through 100.
 Run `python -m verification --metric stress` for all 38 Normalized Stress
 comparisons and `python -m pytest -q src/zadu/tests/test_stress.py` for
 the memory-limited path and very short pair lengths.
+Run `python -m verification --metric sn_stress` for 36 Scale-Normalized
+Stress comparisons. `python -m pytest -q src/zadu/tests/test_sn_stress.py`
+also checks the sharp bound at 3,000 rows, shared pair resources and
+supplied distance matrices.
 
 ## Reading a result
 
