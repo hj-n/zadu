@@ -4,6 +4,12 @@
 
 ### Computation
 
+- **Non-Metric Stress supports both of Kruskal's tie policies.**
+  The default `ties="secondary"` assigns equal fitted lengths to equal
+  original distances. Use `ties="primary"` to allow different fitted
+  lengths within ties. The standalone function, NumPy runner and external
+  sort compare computed distances by exact equality and evaluate residuals
+  directly. Both policies return `non_metric_stress`.
 - **Scale-Normalized Stress evaluates the fitted residual in two passes.**
   NumPy fits one positive scale across all pairs, including coincident
   rows. Separate distance units support extreme relative scales. Both

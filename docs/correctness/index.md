@@ -3,8 +3,7 @@
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
 LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson,
-Spearman, Normalized Stress and Scale-Normalized Stress rows cover the
-development implementation.
+Spearman and all three Stress rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -40,7 +39,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`proc`](../measures/procrustes.md) | reviewed | `proved (P1, matched IDs)` | 20 | 8.88e-16 | 1e-12 |
 | [`stress`](../measures/stress.md) | reviewed | `proved (joint P1)` | 38 | 2.4e-16 | 1e-12 |
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 36 | 1.61e-16 | 1e-12 |
-| [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 24 | 1.99e-16 | 1e-12 |
+| [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 50 | 8.79e-17 | 1e-12 |
 | [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 56 | 1.67e-16 | 1e-12 |
 | [`gi`](../measures/gap-index.md) | reviewed | `proved (P1–P2)` | 26 | 1.16e-14 | 1e-12 |
 
@@ -295,8 +294,10 @@ nine shared examples through both NumPy paths. The table counts these
 comparisons separately for each score. Normalized Stress also has ten
 independent numerical examples covering ordinary and extreme units.
 Scale-Normalized Stress adds nine examples, including extreme relative
-scales and a nearly proportional layout. Non-Metric Stress uses common
-fitted values for tied original distances.
+scales and a nearly proportional layout. The Non-Metric Stress proof
+covers secondary ties, which share a fitted length. Its 50 numerical
+comparisons include both secondary and primary ties, closely spaced
+original distances and small residuals.
 
 ## Class Angular Distortion Index
 

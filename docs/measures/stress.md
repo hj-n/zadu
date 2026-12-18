@@ -68,7 +68,7 @@ scores require at least one positive pair distance in each space.
 | --- | ---: | ---: | ---: |
 | Normalized Stress | Unbounded | Unbounded | Unbounded |
 | [Scale-Normalized Stress](scale-normalized-stress.md) | √(1 − 1/(n − 1)²) | 0.9682 | 0.9938 |
-| [Non-Metric Stress](non-metric-stress.md) | √(1 − 2/n) | 0.7746 | 0.8944 |
+| [Non-Metric Stress](non-metric-stress.md), secondary ties | √(1 − 2/n) | 0.7746 | 0.8944 |
 
 Multiplying all original distances by 1 + t in the projection gives
 ordinary Stress t for any t ≥ 0. The fitted scores stay at zero.

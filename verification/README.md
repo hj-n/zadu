@@ -197,6 +197,10 @@ Run `python -m verification --metric sn_stress` for 36 Scale-Normalized
 Stress comparisons. `python -m pytest -q src/zadu/tests/test_sn_stress.py`
 also checks the sharp bound at 3,000 rows, shared pair resources and
 supplied distance matrices.
+Run `python -m verification --metric nm_stress` for 50 Non-Metric Stress
+comparisons. `python -m pytest -q src/zadu/tests/test_nm_stress.py` checks
+both tie policies, including groups split across external sort runs.
+The sharp maximum in Lean applies to secondary ties.
 
 ## Reading a result
 

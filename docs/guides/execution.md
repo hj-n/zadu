@@ -36,7 +36,12 @@ projection shape is known. Their estimates appear in
 ## Use temporary disk storage for pair ordering
 
 Spearman and Non-Metric Stress order all `n * (n - 1) / 2` unique sample pairs.
-When that order does not fit in memory, allow ZADU to use temporary files:
+In the development version, both Non-Metric Stress tie policies can share
+one sort. Within each tie in the original distances, the external merge
+orders projected lengths from smallest to largest. The two fits reuse
+the same temporary block storage in sequence.
+
+When that order does not fit in memory, allow ZADU to use temporary files.
 
 ```python
 from tempfile import TemporaryDirectory

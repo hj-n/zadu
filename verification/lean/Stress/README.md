@@ -79,6 +79,9 @@ nondecreasing fit therefore has squared normalized error at most
 nondecreasing real functions. [Sharp.lean](Sharp.lean) explicitly proves
 attainment on the extremal input. The theorem concerns the optimal score
 and does not verify a particular isotonic regression algorithm.
+A function has one value at each input, so this is the secondary policy.
+The primary policy allows different fitted lengths within a tie and
+is covered by the numerical comparisons only.
 
 ## Attaining the bounds
 

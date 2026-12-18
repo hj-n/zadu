@@ -136,6 +136,11 @@ fits one positive scale to the whole projection. Tripling every length
 gives zero because a scale of one third restores all distances. The
 development version evaluates the residual directly in a second pass.
 
+[Non-Metric Stress](docs/measures/non-metric-stress.md) measures how
+well projected lengths follow the original distance order. Equal original
+distances share one fitted length by default. In the development version,
+use `make_spec("nm_stress", ties="primary")` to let those lengths differ.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

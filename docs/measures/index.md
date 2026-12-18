@@ -41,7 +41,7 @@ Open a measure name for its definition, parameters and sources. The
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
 | [Normalized Stress](stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `stress` | `stress` | [0, ∞), best 0 |
-| [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | [0, √(1 − 2/n)], best 0 |
+| [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | [0, √(1 − 2/n)] for secondary ties, best 0 |
 | [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `sn_stress` | `scale_normalized_stress` | [0, √(1 − 1/(n − 1)²)], best 0 |
 | [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | Nonnegative, best 0 for density, SNE and t-SNE |
 | [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html), [Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | [0, 2) for TopoAE, [0, √(1 − 1/(nm))] for Chazal. Best is 0 |
@@ -163,6 +163,12 @@ Topographic Product requires
 positive distances in its ratios. IVM requires between 2 and `n - 1` classes.
 
 ## String-valued options
+
+### Non-Metric Stress
+
+For `nm_stress`, `ties="secondary"` (default) assigns one fitted length
+to all pairs at the same original distance. Use `ties="primary"` to
+allow different fitted lengths within ties. See the [worked example](non-metric-stress.md#how-ties-affect-the-score).
 
 ### Internal validation
 

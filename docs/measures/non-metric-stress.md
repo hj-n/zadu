@@ -11,44 +11,84 @@ spacing.
 Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
 
 ```python
-from zadu import ZADU
+from zadu import ZADU, make_spec
 
-specs = [{"id": "nm_stress"}]
-scores = ZADU(specs, original).measure(projection)[0]
+specs = [make_spec("nm_stress"), make_spec("nm_stress", ties="primary")]
+scores, primary = ZADU(specs, original).measure(projection)
 ```
+
+The development version supports both of Kruskal’s tie policies. The first
+specification uses the default `ties="secondary"`. Both specifications
+return the key `non_metric_stress` and share the original distance order.
 
 ## Definition
 
 Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.
 
-Sort by u and fit a nondecreasing function f that minimizes ∑ᵢ (vᵢ − f(uᵢ))².
-Equal original dissimilarities receive a common fitted value. A tied group
-contributes once per observed pair to the objective.
+Choose fitted lengths h to minimize ∑ᵢ (vᵢ − hᵢ)². A strictly shorter
+original distance must have a fitted length no greater than the fitted
+length for a longer original distance. Both spaces must contain a positive
+distance. Return ‖v − h‖₂ / ‖v‖₂.
 
-Return ‖v − f(u)‖₂ / ‖v‖₂. Both spaces must contain a positive distance. Uniformly
-resizing the projection changes the fitted values and the denominator by the same
-factor.
+## How ties affect the score
+
+- `ties="secondary"` assigns one fitted value to all pairs with the same
+  original distance. Each pair carries equal weight, so a group of five
+  pairs contributes five observations.
+- `ties="primary"` leaves fitted lengths within a tied group free to
+  differ. This relaxes the constraints, so its score can only stay the
+  same or decrease.
+
+For example, take original positions (0, 1, 2) and projected positions
+(0, 1, 3). Sorted by original distance and then projected distance, the
+two vectors are u = (1, 1, 2) and v = (1, 2, 3).
+
+| Policy | Fitted lengths h | Score |
+| --- | --- | --- |
+| Secondary | (1.5, 1.5, 3) | 1/√28 ≈ 0.189 |
+| Primary | (1, 2, 3) | 0 |
+
+Only exactly equal **computed** original distances count as ties. If
+the last original position moves from 2 to 2.0000000000000004, the
+two shorter distances are distinct. Both scores then equal zero.
+Rounding during distance calculation can affect this ordering.
+
+## Numerical evaluation
+
+The NumPy implementation uses the pool-adjacent-violators algorithm.
+Secondary ties start as a single block with the group's pair count as
+its weight. Primary ties start as individual observations in increasing
+order of projected length within each tie. Whenever adjacent block means
+decrease, the algorithm merges the blocks and recomputes their weighted
+mean. A final pass measures residuals directly. External sorting preserves
+the order across run boundaries and stores the block stack on disk.
 
 ## Why the maximum is below one
 
 A constant fit at the mean projected distance is always allowed.
 The triangle inequality bounds its squared normalized error by 1 − 2/n.
 The [one-dimensional example](stress.md#bounds-at-a-fixed-sample-count)
-attains the bound. The best nondecreasing fit assigns every pair the
+attains the bound for secondary ties. The best nondecreasing fit assigns every pair the
 value 2/n. Pairs of different observations at the same location count
 in the fit. Self-pairs are excluded.
 
 ## Verification
 
-The reference groups ties and enumerates every contiguous partition of up to ten
-ordered tie groups. It retains the smallest residual among partitions with
-nondecreasing block means.
+The independent reference considers every contiguous partition of up
+to ten ordered units. A unit is one original distance group for secondary
+ties and one pair for primary ties. It keeps the smallest residual among
+partitions with nondecreasing block means.
+
+Both NumPy entry points run 25 examples each. Nine of the secondary
+examples also have exact squared scores checked by Lean. The sharp
+maximum theorem covers the secondary policy. Primary ties are checked
+numerically.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/nm_stress.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/non_metric_stress.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/43cbfa4d31ab7b0810c178b217d9c7ba2963dcd4/src/zadu/measures/non_metric_stress.py)
 
 ## References
 
