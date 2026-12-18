@@ -55,12 +55,17 @@ def _exact_gaps(data, i):
 def _fit(gaps, perplexity, *, logarithmic=False):
     """Solve entropy in log precision with a bracket spanning all gaps."""
     target = math.log(perplexity)
+    largest = float(gaps.max())
     if logarithmic:
-        upper = 6 - float(np.min(gaps[np.isfinite(gaps)]))
-        lower = -25 - float(gaps.max())
+        smallest = float(np.min(gaps[np.isfinite(gaps)]))
+        upper = 6 - smallest
+        lower = -25 - largest
+        can_split = largest - smallest > 14
     else:
-        upper = 6 - math.log(float(gaps[gaps > 0].min()))
-        lower = -25 - math.log(float(gaps.max()))
+        smallest = float(gaps[gaps > 0].min())
+        upper = 6 - math.log(smallest)
+        lower = -25 - math.log(largest)
+        can_split = smallest < 1e-6 * largest
         if upper > 700 or upper - lower > 700:
             with np.errstate(divide="ignore"):
                 return _fit(np.log(gaps), perplexity, logarithmic=True)
@@ -70,7 +75,10 @@ def _fit(gaps, perplexity, *, logarithmic=False):
     # is KL to uniform, which has a cancellation-safe evaluation above.
     split = None
     k = int(perplexity)
-    if k == perplexity and 1 < k < len(gaps):
+    # conditional() handles perplexity <= the nearest tie count before
+    # calling us. Thus the kth gap is positive and the extreme gaps bound
+    # the ratio (or log difference) between the kth and next gap.
+    if can_split and k == perplexity and 1 < k < len(gaps):
         ordered = np.partition(gaps, (k - 1, k))
         if (
             ordered[k] - ordered[k - 1] > 14
@@ -107,9 +115,33 @@ def _fit(gaps, perplexity, *, logarithmic=False):
     elif hi >= 0:
         root = upper
     else:
-        root = brentq(residual, lower, upper, xtol=1e-14)
+        # Brent evaluates both bracket endpoints again. Each residual
+        # visits every other point, so reuse the two values just computed.
+        def bracketed(b):
+            if b == lower:
+                return lo
+            if b == upper:
+                return hi
+            return residual(b)
+
+        root = brentq(bracketed, lower, upper, xtol=1e-14)
     w = np.exp(-energy(root))
     return w / w.sum()
+
+
+def _squared_rows(points):
+    """Fill the private probability buffer from symmetric distance tiles."""
+    n = len(points)
+    if n < 512 or points.shape[1] < 8:
+        return cdist(points, points, "sqeuclidean")
+    rows = np.empty((n, n))
+    for start in range(0, n, 128):
+        stop = min(start + 128, n)
+        panel = cdist(points[start:stop], points[start:], "sqeuclidean")
+        rows[start:stop, start:] = panel
+        rows[stop:, start:stop] = panel[:, stop - start :].T
+        del panel
+    return rows
 
 
 def conditional(points, perplexity, matrix=None):
@@ -127,7 +159,7 @@ def conditional(points, perplexity, matrix=None):
         integer_grid = np.max(np.abs(scaled)) <= math.sqrt(
             2**51 / scaled.shape[1]
         ) and np.array_equal(scaled, np.trunc(scaled))
-        squared = cdist(scaled, scaled, "sqeuclidean") if not mixed else None
+        squared = _squared_rows(scaled) if not mixed else None
     else:
         mixed = False
         maximum = matrix.max()
@@ -135,7 +167,9 @@ def conditional(points, perplexity, matrix=None):
         if maximum:
             squared /= maximum
         np.square(squared, out=squared)
-    result = np.zeros((n, n))
+    # Each row depends only on its own distances. Both cdist and the
+    # matrix-copy path own their buffers, so overwrite a row after fitting it.
+    result = np.zeros((n, n)) if squared is None else squared
     dyadics = None
     for i in range(n):
         exact = mixed
@@ -197,20 +231,51 @@ def sne(p, output):
 
 
 def student_loss(p, log_weights):
-    return _loss(p, log_weights - logsumexp(log_weights))
+    # All pairs share one normalization. Bound the scratch for masks,
+    # logarithms and the cancellation-safe split in _loss.
+    normal = logsumexp(log_weights)
+    size = 65536
+    if len(p) <= size:
+        return _loss(p, log_weights - normal)
+    return math.fsum(
+        _loss(p[i : i + size], log_weights[i : i + size] - normal)
+        for i in range(0, len(p), size)
+    )
+
+
+def _joint_pairs(conditional, distances):
+    """Pool directed probabilities in row-major upper-triangle order."""
+    n = len(conditional)
+    if n < 256:
+        i, j = np.triu_indices(n, 1)
+        return (conditional[i, j] + conditional[j, i]) / n, distances[i, j]
+
+    count = n * (n - 1) // 2
+    masses = np.empty(count, dtype=conditional.dtype)
+    lengths = np.empty(count, dtype=distances.dtype)
+    start = 0
+    for i in range(n - 1):
+        stop = start + n - i - 1
+        np.add(conditional[i, i + 1 :], conditional[i + 1 :, i], out=masses[start:stop])
+        lengths[start:stop] = distances[i, i + 1 :]
+        start = stop
+    if masses.dtype == np.float64:
+        masses /= n
+    else:
+        masses = masses / n
+    return masses, lengths
 
 
 def tsne(conditional, output, scale):
     # Pool both directions of each pair. The two identical factors of two
     # cancel in log(P/Q), even if an ordered mass would round down to zero.
-    n = len(conditional)
-    i, j = np.triu_indices(n, 1)
-    p = (conditional[i, j] + conditional[j, i]) / n
-    d = output.distances[i, j]
-    del i, j
+    p, d = _joint_pairs(conditional, output.distances)
     with np.errstate(divide="ignore"):
         power = 1 if output.squared else 2
-        logs = power * np.log(d) + 2 * output.exponent * math.log(2)
+        logs = np.log(d, out=d) if d.dtype == np.float64 else np.log(d)
+        logs *= power
+        logs += 2 * output.exponent * math.log(2)
+    del d
     if p.min() == p.max() and logs.min() == logs.max():
         raw = 0.0
     elif logs.min() > 10:

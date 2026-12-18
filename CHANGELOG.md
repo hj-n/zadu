@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **DTM and density KL can share temporary Euclidean distance blocks**
+  across bandwidths and masses. Chazal DTM orders only the required
+  prefix for small masses. SNE and t-SNE reuse private distance storage
+  during probability fitting, and t-SNE evaluates large losses in blocks.
+
 - **Spearman correlation and Non-Metric Stress reuse the sorted pair
   distances** to compute average ranks in one pass. Compact sort keys
   are checked against the original distances. The in-memory runner also

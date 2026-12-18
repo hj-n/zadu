@@ -36,9 +36,13 @@ scale_info = runner.last_run_info["metrics"][3]["kl_div"]
 Every call returns the global key `kl_divergence`. Supply only parameters
 for the selected method. The NumPy runner shares input probabilities at
 the same perplexity across SNE and t-SNE and reuses the output distances.
-These neighborhood methods store dense pair arrays and use quadratic
-memory. The density method shares its row vectors with TopoAE DTM at the
-same bandwidth.
+The runner replaces each private input distance row with its fitted
+conditional probabilities. For large t-SNE inputs it combines the two
+directions of each pair in row order and evaluates the loss in blocks
+with one global normalization. The final rounding can depend on the
+summation order. Both neighborhood methods still use quadratic memory.
+The density method shares its row vectors with TopoAE DTM at the same
+bandwidth.
 
 ## Density
 

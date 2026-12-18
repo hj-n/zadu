@@ -69,3 +69,82 @@ def test_partial_chazal_matches_full_row_sort_on_fractional_cut():
         )
         assert profiles[m].diameter == rows.max()
     np.testing.assert_array_equal(matrix, cdist(x, x))
+
+
+def test_conditional_reuses_private_squared_distances(monkeypatch):
+    from zadu.kernels import kl
+
+    x = np.arange(60.0).reshape(20, 3)
+    calls = []
+
+    def track(*args):
+        calls.append(cdist(*args))
+        return calls[-1]
+
+    matrix = cdist(x, x)
+    copy = matrix.copy()
+    reference = kl.conditional(x, 4, matrix)
+    np.testing.assert_array_equal(matrix, copy)
+    monkeypatch.setattr(kl, "cdist", track)
+    monkeypatch.setattr(kl.dtm, "euclidean", lambda points: (points, 0, track))
+    actual = kl.conditional(x, 4)
+    assert len(calls) == 1 and actual is calls[0]
+    np.testing.assert_allclose(actual, reference, rtol=0, atol=1e-14)
+    np.testing.assert_array_equal(actual.diagonal(), np.zeros(len(x)))
+
+
+def test_large_student_loss_without_triangle_indices(monkeypatch):
+    from scipy.special import logsumexp
+
+    from zadu.kernels import kl
+
+    rng = np.random.default_rng(42)
+    n = 525
+    p = rng.random((n, n))
+    p[:10, :10] = 0
+    np.fill_diagonal(p, 0)
+    p /= p.sum(axis=1, keepdims=True)
+    geom = kl.geometry(rng.normal(size=(n, 2)))
+    p.flags.writeable = geom.distances.flags.writeable = False
+    i, j = np.triu_indices(n, 1)
+    masses = (p[i, j] + p[j, i]) / n
+    logs = -np.log1p(geom.distances[i, j])
+    ref = kl._loss(masses, logs - logsumexp(logs))
+
+    def fail(*args, **kwargs):
+        pytest.fail("unnecessary quadratic index arrays")
+
+    monkeypatch.setattr(np, "triu_indices", fail)
+    value, _ = kl.tsne(p, geom, "none")
+    assert value == pytest.approx(ref, abs=1e-14, rel=0)
+
+
+def test_entropy_partition_only_when_near_plateau_is_possible(monkeypatch):
+    from zadu.kernels import kl
+
+    calls = []
+    original = np.partition
+
+    def track(a, kth):
+        calls.append(kth)
+        return original(a, kth)
+
+    monkeypatch.setattr(np, "partition", track)
+    for logarithmic in (False, True):
+        for gap in (0.25, 1e-10):
+            gaps = np.array([0.0, gap, 1.0, 1.25])
+            with np.errstate(divide="ignore"):
+                values = np.log(gaps) if logarithmic else gaps
+            p = kl._fit(values, 2.0, logarithmic=logarithmic)
+            p = p[p > 0]
+            assert -(p @ np.log(p)) == pytest.approx(np.log(2.0), abs=1e-12)
+    assert calls == [(1, 2), (1, 2)]
+
+
+def test_symmetric_squared_distance_tiles_match_full_cdist():
+    from zadu.kernels import kl
+
+    rng = np.random.default_rng(42)
+    points = rng.normal(size=(1031, 17))
+    actual = kl._squared_rows(points)
+    np.testing.assert_array_equal(actual, cdist(points, points, "sqeuclidean"))

@@ -104,9 +104,18 @@ embedded. Each distance matrix must be finite, symmetric, nonnegative,
 n by n, with zero diagonal and positive diameter. TopoAE also accepts
 positive finite density vectors of length n summing to one within 10⁻¹².
 
-The NumPy runner shares sorted distance rows across requested masses,
-including when using geodesic distances. TopoAE shares density vectors
-with density KL at the same bandwidth.
+The NumPy runner shares distance rows across requested masses. For small
+masses it sorts only the nearest distances needed by the largest mass.
+It still checks the entire row when computing the diameter. TopoAE shares
+density vectors with density KL at the same bandwidth.
+
+When temporary memory permits, the runner can store the upper triangle of
+Euclidean distance blocks for both DTM methods and density KL. It reconstructs
+each row in column order before summing. The corresponding resources report
+`algorithm="triangular_profiles"` and the shared `distance_cells` count in
+`last_run_info`. The count includes both halves of each diagonal block.
+The temporary blocks are discarded after the profiles are built.
+Lower memory budgets can use repeated passes over smaller blocks.
 
 ## When the two scores disagree
 
