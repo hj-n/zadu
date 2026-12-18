@@ -48,29 +48,36 @@ def _sweep(points):
     return faces, chains[0][:-1] + chains[1][:0:-1]
 
 
-def _seed(coords, points, fallback, hull):
-    """Use Qhull only for a complete, positively oriented planar seed."""
+def _faces(coords, points, fallback, hull):
+    """Certify a complete legal mesh while cancelling directed seed edges."""
     try:
         candidate = Delaunay(coords).simplices.tolist()
     except QhullError:
-        return fallback
+        return _legalize(points, fallback)
     if len(candidate) != len(fallback):
-        return fallback
-    # All internal directed edges cancel, leaving the exact convex boundary.
-    edges = set()
+        return _legalize(points, fallback)
+    # Each pending edge stores the opposite vertex. Once paired, both
+    # incident triangles are known, so a legal mesh needs no flip queue.
+    edges = {}
+    legal = True
     for a, b, c in candidate:
         if _turn(points[a], points[b], points[c]) <= 0:
-            return fallback
-        for i, j in ((a, b), (b, c), (c, a)):
+            return _legalize(points, fallback)
+        for i, j, k in ((a, b, c), (b, c, a), (c, a, b)):
             if (i, j) in edges:
-                return fallback
-            if (j, i) in edges:
-                edges.remove((j, i))
-            else:
-                edges.add((i, j))
-    if edges != set(zip(hull, hull[1:] + hull[:1], strict=True)):
-        return fallback
-    return candidate
+                return _legalize(points, fallback)
+            other = edges.pop((j, i), None)
+            if other is None:
+                edges[i, j] = k
+            elif legal:
+                # The current face is counterclockwise. Use the same exact
+                # circle test and coordinate-rank tie rule as _legalize.
+                det = _incircle(points[i], points[j], points[k], points[other])
+                if det > 0 or (det == 0 and min(k, other) < min(i, j)):
+                    legal = False
+    if edges.keys() != set(zip(hull, hull[1:] + hull[:1], strict=True)):
+        return _legalize(points, fallback)
+    return candidate if legal else _legalize(points, candidate)
 
 
 def _legalize(points, seed):
@@ -127,8 +134,7 @@ def triangulate(embedded):
         raise ValueError(
             "Gap Index requires at least three non-collinear embedded points"
         )
-    seed = _seed(embedded[ids], points, fallback, hull)
-    faces = _legalize(points, seed)
+    faces = _faces(embedded[ids], points, fallback, hull)
     if len(faces) != 2 * len(ids) - 2 - len(hull) or len(
         {i for face in faces for i in face}
     ) != len(ids):

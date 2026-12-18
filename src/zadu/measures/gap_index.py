@@ -148,14 +148,53 @@ def _area_block_rows(points: npt.NDArray, work_bytes: int | None = None) -> int:
     return max(1, work_bytes // gap_row_bytes(points.shape[1], points.dtype.itemsize))
 
 
+def _integer_area_squares(points, indices, cityblock):
+    """Return exact squared areas for bounded integer coordinates, or decline."""
+    if points.dtype.kind not in "iuf" or not points.size:
+        return None
+    d = points.shape[1]
+    lo, hi = int(points.min()), int(points.max())
+    limit = np.iinfo(np.int64).max
+    if lo < -limit - 1 or hi > limit:
+        return None
+    # For integral inputs every coordinate difference is bounded by the
+    # span. Bound each Gram product or all four Heron factors before casting.
+    span = hi - lo
+    bound = (3 * d * span) ** 4 if cityblock else (d * span**2) ** 2
+    if bound > limit:
+        return None
+    rows = points.astype(np.int64, copy=False)
+    if points.dtype.kind == "f" and not np.array_equal(points, rows):
+        return None
+
+    i, j, k = indices.T
+    a = rows[i]
+    u, v = rows[j] - a, rows[k] - a
+    if cityblock:
+        x = np.abs(u).sum(axis=1)
+        y = np.abs(v).sum(axis=1)
+        z = np.abs(u - v).sum(axis=1)
+        # Manhattan distances satisfy the triangle inequality exactly.
+        return ((x + y + z) * (y + z - x) * (x + z - y) * (x + y - z)).tolist()
+    uu = np.einsum("ij,ij->i", u, u)
+    vv = np.einsum("ij,ij->i", v, v)
+    uv = np.einsum("ij,ij->i", u, v)
+    return (uu * vv - uv * uv).tolist()
+
+
 def _area_block(points, block, metric):
     if metric in ("euclidean", "cityblock"):
         ids, inverse = np.unique(block, return_inverse=True)
-        rows, scale = integer_rows(points[ids].tolist())
+        indices = inverse.reshape(-1, 3)
+        coords = points[ids]
         city = metric == "cityblock"
+        squares = _integer_area_squares(coords, indices, city)
+        if squares is not None:
+            return squares, 1
+        rows, scale = integer_rows(coords.tolist())
         return [
             _coordinate_squared(rows[i], rows[j], rows[k], city)
-            for i, j, k in inverse.reshape(-1, 3).tolist()
+            for i, j, k in indices.tolist()
         ], scale
     if metric == "precomputed":
         i, j, k = block.T

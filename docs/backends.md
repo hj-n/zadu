@@ -52,6 +52,14 @@ even when only ordered measures are requested. It can discard those
 lengths after sorting if no other measure needs them. Geodesic distances
 use the CPU.
 
+Gap Index checks the orientation, boundary and exact circumcircle tests
+of the proposed 2D triangulation. A valid triangulation with the required
+tie choices can skip the edge-flip queue. For Euclidean and cityblock
+distances, each block of original triangles can use vectorized integer
+arithmetic when all coordinates are integral and all intermediate values
+fit in signed 64 bits. Other coordinate blocks use arbitrary-precision
+integers. Both paths use the same area normalization.
+
 The top-level `backend` describes the selected provider. Each resource's
 `provider` and `details` show where its work ran and any fallback.
 Measures without shared resources may have no entry in this list.

@@ -276,3 +276,63 @@ def test_matrix_validation_is_exact(kind):
     matrix[0, i] += 1e-10
     with pytest.raises(ValueError, match=r"symmetric|diagonal"):
         gap_index.compute(matrix, y, metric="precomputed")
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cityblock"])
+@pytest.mark.parametrize("dtype", [np.uint8, np.int32, np.float32, np.float64])
+def test_exact_integer_blocks_match_scalar_and_scheduled(monkeypatch, metric, dtype):
+    rng = np.random.default_rng(42)
+    x = rng.integers(0, 17, size=(65, 64)).astype(dtype)[:, ::-1]
+    x[1] = x[0]
+    y = rng.normal(size=(len(x), 2))
+    fast = gap_index.compute(x, y, metric)
+    assert (
+        ZADU([make_spec("gi", metric=metric)], x).measure(y)[0]["gap_index"]
+        == fast.score
+    )
+    np.testing.assert_array_equal(
+        gap_index._compute_areas(x, fast.triangles, metric, work_bytes=1),
+        fast.original_relative_areas,
+    )
+    monkeypatch.setattr(gap_index, "_integer_area_squares", lambda *args: None)
+    scalar = gap_index.compute(x, y, metric)
+    assert fast.score == scalar.score
+    np.testing.assert_array_equal(fast.deformations, scalar.deformations)
+    np.testing.assert_array_equal(
+        fast.original_relative_areas, scalar.original_relative_areas
+    )
+
+
+@pytest.mark.parametrize("city,span", [(False, 38967), (True, 9184)])
+def test_integer_area_bound_and_fallback(city, span):
+    idx = np.array([[0, 1, 2]])
+    for offset in [0, -(1 << 63), (1 << 63) - 1 - span]:
+        x = np.array([[0, 0], [span, span], [span, span - 1]], dtype=np.int64) + offset
+        expected = gap_index._coordinate_squared(*x.tolist(), city)
+        assert gap_index._integer_area_squares(x, idx, city) == [expected]
+    for x in [
+        np.array([[0, 0], [span + 1, 0], [0, 1]]),
+        np.array([[0, 0], [0.5, 0], [0, 1]]),
+        np.full((3, 2), 1 << 63, dtype=np.uint64),
+        np.full((3, 2), 1e200),
+    ]:
+        assert gap_index._integer_area_squares(x, idx, city) is None
+
+
+@pytest.mark.parametrize("height", [1, 2])
+@pytest.mark.parametrize("correct", [True, False])
+def test_seed_certification_checks_illegal_and_tied_edges(monkeypatch, height, correct):
+    from types import SimpleNamespace
+
+    from zadu.kernels import gap
+
+    # Sorted by coordinate. Both an illegal diagonal and a tie must select 0--3.
+    y = np.array([[0, 0], [0, 2], [2, 0], [2, height]], dtype=float)
+    seed = [[0, 2, 3], [0, 3, 1]] if correct else [[0, 2, 1], [1, 2, 3]]
+    monkeypatch.setattr(
+        gap, "Delaunay", lambda _: SimpleNamespace(simplices=np.array(seed))
+    )
+    if correct:
+        monkeypatch.setattr(gap, "_legalize", lambda *_: pytest.fail("already legal"))
+    triangles, _ = gap.triangulate(y)
+    np.testing.assert_array_equal(triangles, [[0, 1, 3], [0, 2, 3]])
