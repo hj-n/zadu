@@ -632,11 +632,16 @@ class ResourceCache:
     def _points_for(self, key, points):
         # Shared distances must retain their physical units (e.g. Stress).
         if (
-            key.kind in {ResourceKind.CONDENSED_PAIRS, ResourceKind.DISTANCE_MATRIX}
+            key.kind
+            in {
+                ResourceKind.CONDENSED_PAIRS,
+                ResourceKind.DISTANCE_MATRIX,
+                ResourceKind.PAIR_ORDER,
+            }
             and not (self.geodesic and key.space is Space.ORIGINAL)
             and self.plan.consumers[key]
             and all(
-                self.plan.metric_plans[i].metric_id == "pearson_r"
+                self.plan.metric_plans[i].metric_id in {"pearson_r", "spearman_rho"}
                 for i in self.plan.consumers[key]
             )
         ):

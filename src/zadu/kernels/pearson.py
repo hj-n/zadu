@@ -8,7 +8,7 @@ import numpy as np
 
 
 def scaled_points(points):
-    """Use only for Euclidean resources consumed exclusively by Pearson."""
+    """Use only for Euclidean resources consumed exclusively by correlations."""
     maximum = max(abs(float(points.min())), abs(float(points.max())))
     exponent = int(np.frexp(maximum)[1])
     if -400 <= exponent <= 400:

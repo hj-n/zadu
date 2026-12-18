@@ -1,7 +1,7 @@
 {
   "metric_id": "spearman_rho",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "5a5d0a19bd8adb4ecd79f8f30494346781b0c5ad43bbce944932860aa2f8dba4",
+  "source_sha256": "632b8b30b4fc2018443aa2c49cbf03171bc8d1b9008951e070cf8f0e84e43cb7",
   "theorems": {
     "P1": [
       "SRho.local_maps",
@@ -1053,6 +1053,134 @@
         ],
         [
           57
+        ]
+      ]
+    },
+    {
+      "id": "srho_tie",
+      "original": [
+        [
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ],
+      "pairs": 3,
+      "products": [
+        6,
+        6,
+        -3
+      ],
+      "projection": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "srho_reordered",
+      "original": [
+        [
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ],
+      "pairs": 3,
+      "products": [
+        6,
+        6,
+        -3
+      ],
+      "projection": [
+        [
+          1,
+          2
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "id": "srho_reverse",
+      "original": [
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "pairs": 3,
+      "products": [
+        8,
+        8,
+        -8
+      ],
+      "projection": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "id": "srho_monotone",
+      "original": [
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "pairs": 3,
+      "products": [
+        8,
+        8,
+        8
+      ],
+      "projection": [
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          1
         ]
       ]
     }

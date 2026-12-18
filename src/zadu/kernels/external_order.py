@@ -20,6 +20,7 @@ from zadu.engine.resources import (
     PairStrategy,
     compact_index_dtype,
 )
+from zadu.kernels import spearman
 
 if TYPE_CHECKING:
     from zadu.engine.planner import PairExecutionPlan
@@ -335,19 +336,18 @@ def _original_distance_segment(
             "geodesic=True requires orig[:, 0] = longitude and "
             "orig[:, 1] = latitude in radians"
         )
-    center_longitude = points[left, 0]
-    center_latitude = points[left, 1]
-    selected_longitude = points[right_start:right_stop, 0]
-    selected_latitude = points[right_start:right_stop, 1]
-    cosine = np.sin(center_latitude) * np.sin(selected_latitude) + np.cos(
-        center_latitude
-    ) * np.cos(selected_latitude) * np.cos(
-        np.abs(selected_longitude - center_longitude)
-    )
-    return np.arccos(np.clip(cosine, -1.0, 1.0))
+    # Match the in-memory scalar operations exactly. A one-ulp difference
+    # can change which pairs receive a shared rank.
+    from zadu.backends.numpy_backend import NumpyResourceProvider
+
+    return NumpyResourceProvider.geodesic_distance_block(
+        points[left : left + 1], points[right_start:right_stop]
+    ).reshape(-1)
 
 
 def _validate_bounds(plan: PairExecutionPlan, bounds: dict[str, float]) -> None:
+    if not all(map(math.isfinite, bounds.values())):
+        raise ValueError("Ordered pair distances must be finite")
     if "spearman_rho" in plan.ordered_metric_ids and (
         bounds["original_min"] == bounds["original_max"]
         or bounds["embedded_min"] == bounds["embedded_max"]
@@ -582,10 +582,13 @@ def _spearman_from_run(
         mode="r",
         shape=(run.count,),
     )
-    result = _spearman_numba(
-        records["embedded"],
-        records["pair_index"],
-        original_ranks,
+    limit = spearman.block_size(pair_count)
+    # When even a single product could overflow, use Python integers.
+    products = _rank_products if limit else _rank_products.py_func
+    result = spearman.from_products(
+        products(
+            records["embedded"], records["pair_index"], original_ranks, limit or 65536
+        )
     )
     del records
     del original_ranks
@@ -710,31 +713,26 @@ def _pava_stress_numba(weights, sums, squares, block_count):
 
 
 @njit
-def _spearman_numba(embedded_distances, pair_indices, original_ranks):
-    sum_x = 0.0
-    sum_x_squared = 0.0
-    sum_y = 0.0
-    sum_y_squared = 0.0
-    sum_product = 0.0
+def _rank_products(embedded_distances, pair_indices, original_ranks, limit):
+    """Read the globally merged order and split sums independently of ties."""
+    m = len(embedded_distances)
+    xx = yy = xy = used = 0
     start = 0
-    while start < embedded_distances.size:
+    while start < m:
         stop = start + 1
-        while (
-            stop < embedded_distances.size
-            and embedded_distances[stop] == embedded_distances[start]
-        ):
+        while stop < m and embedded_distances[stop] == embedded_distances[start]:
             stop += 1
-        embedded_rank = (start + 1 + stop) / 2.0
+        # The tied ranks run from start+1 through stop, inclusive.
+        y = start + stop - m
         for index in range(start, stop):
-            original_rank = original_ranks[pair_indices[index]]
-            sum_x += original_rank
-            sum_x_squared += original_rank * original_rank
-            sum_y += embedded_rank
-            sum_y_squared += embedded_rank * embedded_rank
-            sum_product += original_rank * embedded_rank
+            x = int(2 * original_ranks[pair_indices[index]]) - (m + 1)
+            xx += x * x
+            yy += y * y
+            xy += x * y
+            used += 1
+            if used == limit:
+                yield xx, yy, xy
+                xx = yy = xy = used = 0
         start = stop
-    count = float(embedded_distances.size)
-    covariance = sum_product - sum_x * sum_y / count
-    variance_x = sum_x_squared - sum_x * sum_x / count
-    variance_y = sum_y_squared - sum_y * sum_y / count
-    return covariance / math.sqrt(variance_x * variance_y)
+    if used:
+        yield xx, yy, xy

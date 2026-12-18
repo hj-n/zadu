@@ -27,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson
+from zadu.kernels import PairAccumulator, dtm, kl, nd, pearson, spearman
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -148,6 +148,8 @@ class NumpyResourceProvider:
                 if distance_matrix is None and condensed_pairs is None
                 else self._pair_distances(distance_matrix, condensed_pairs)
             )
+            if not np.isfinite(distances).all():
+                raise ValueError("Ordered pair distances must be finite")
             index_dtype = compact_index_dtype(distances.size)
             indices = np.argsort(distances).astype(index_dtype, copy=False)
             value = PairOrder(
@@ -506,6 +508,10 @@ class NumpyResourceProvider:
                 build_external_ordered_pair_statistics,
             )
 
+            if set(plan.ordered_metric_ids) == {"spearman_rho"}:
+                if not geodesic:
+                    orig = pearson.scaled_points(orig)
+                emb = pearson.scaled_points(emb)
             statistics, details = build_external_ordered_pair_statistics(
                 plan,
                 orig,
@@ -530,18 +536,14 @@ class NumpyResourceProvider:
 
         spearman_rho = None
         if "spearman_rho" in plan.ordered_metric_ids:
-            if pair_order.min_distance == pair_order.max_distance or float(
-                np.min(emb_distances)
-            ) == float(np.max(emb_distances)):
+            if pair_order.min_distance == pair_order.max_distance:
                 raise ValueError(
                     "Spearman correlation is undefined for constant distances"
                 )
+            spearman.validate_distances(emb_distances)
             embedded_ranks = rankdata(emb_distances)
-            spearman_rho = float(
-                np.corrcoef(
-                    pair_order.sorted_ranks,
-                    embedded_ranks[pair_order.indices],
-                )[0, 1]
+            spearman_rho = spearman.correlation(
+                pair_order.sorted_ranks, embedded_ranks[pair_order.indices]
             )
 
         non_metric_stress = None

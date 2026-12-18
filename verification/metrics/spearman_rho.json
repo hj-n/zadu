@@ -22,6 +22,11 @@
       "work": "SAS Publishing. Corrections Involving the Spearman Correlation Coefficient: Sections 7.1.2 and 7.1.6",
       "url": "https://support.sas.com/publishing/bbu/companion_site/update/57255.pdf#page=1",
       "location": "Section 7.1.2, p. 1, ties"
+    },
+    {
+      "work": "Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques",
+      "url": "https://doi.org/10.1109/TVCG.2019.2944182",
+      "location": "Section 6.2 and Table 5 of the postprint, Shepard goodness"
     }
   ],
   "interpretation": {
@@ -39,6 +44,15 @@
     "released": {
       "version": "0.5.4",
       "revision": "1ec9dcec05954d50d01b9a97bb45e39d3a54206b",
+      "paths": [
+        "direct",
+        "runner"
+      ],
+      "ties": "average"
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "Signed global rank correlation of unordered pairs with ties at equal computed distances.",
       "paths": [
         "direct",
         "runner"
