@@ -35,6 +35,22 @@ class ResolvedMetric:
     supplied: frozenset[str]
     requirements: tuple[ResourceRequirement, ...]
 
+    def __reduce__(self):
+        # Resource selectors live in the registry. Serialize only the selected
+        # requirements and concrete arguments, including any advanced RNGs.
+        return _restore_metric, (
+            self.definition.id,
+            dict(self.params),
+            self.supplied,
+            self.requirements,
+        )
+
+
+def _restore_metric(metric_id, params, supplied, requirements):
+    return ResolvedMetric(
+        METRIC_LOOKUP[metric_id], MappingProxyType(params), supplied, requirements
+    )
+
 
 def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
     """Keep omission distinct from explicit None until the metric interprets it."""

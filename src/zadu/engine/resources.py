@@ -390,6 +390,11 @@ def resource_dtype(value: Any) -> str | dict[str, str] | None:
     return None
 
 
+_NEIGHBOR_TABLES = frozenset(
+    (ResourceKind.KNN, ResourceKind.STABLE_KNN, ResourceKind.NEIGHBOR_RANKING)
+)
+
+
 def _freeze_resource(value: Any) -> None:
     """Recursively mark arrays in one package-owned resource as read-only."""
 
@@ -420,6 +425,10 @@ class OriginalLabelPairs:
         self.lock = Lock()
         self.entries: dict[tuple, tuple[bytes, tuple]] = {}
 
+    def __reduce__(self):
+        # Give each restored cache its own lock while retaining computed pairs.
+        return type(self), (self.original,), {"entries": self.entries}
+
 
 class ResourceCache:
     """Build canonical resources once and provide sliced metric arguments."""
@@ -437,6 +446,12 @@ class ResourceCache:
         self._values: dict[ResourceKey, Any] = {}
         self._records: dict[ResourceKey, ResourceRecord] = {}
         self.generation = 0
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        for key, value in self._values.items():
+            if key.space is Space.ORIGINAL or key.kind in _NEIGHBOR_TABLES:
+                _freeze_resource(value)
 
     @property
     def records(self) -> dict[ResourceKey, ResourceRecord]:
@@ -848,11 +863,7 @@ class ResourceCache:
             self._release(key)
 
     def _store(self, key, built, elapsed: float) -> None:
-        if key.kind in {
-            ResourceKind.KNN,
-            ResourceKind.STABLE_KNN,
-            ResourceKind.NEIGHBOR_RANKING,
-        }:
+        if key.kind in _NEIGHBOR_TABLES:
             _freeze_resource(built.value)
         self._values[key] = built.value
         self._records[key] = ResourceRecord(

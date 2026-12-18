@@ -76,16 +76,19 @@ class ZADU:
         self.emb_knn_indices = None
 
         self._metrics = resolve_specs(spec_list, len(self.orig))
-        self._definitions = [m.definition for m in self._metrics]
         self._label_pairs = (
             OriginalLabelPairs(self.orig)
             if self.max_memory_bytes is None
             and any(d.alias == "l_tnc" for d in self._definitions)
             else None
         )
-        # Compatibility view, isolated from the plan and the caller.
+        # Reusable requests retain omissions and explicit automatic values.
+        # Only the plan and run diagnostics should contain dataset-specific defaults.
         self.spec_list = deepcopy(
-            [{"id": m.definition.id, "params": dict(m.params)} for m in self._metrics]
+            [
+                {"id": metric.definition.id, "params": spec.get("params") or {}}
+                for metric, spec in zip(self._metrics, spec_list, strict=True)
+            ]
         )
         self._provider = create_resource_provider(self.execution)
         provider_working_memory = getattr(
@@ -138,6 +141,15 @@ class ZADU:
             geodesic=self.geodesic,
         )
         self._prepare_original_space()
+
+    @property
+    def _definitions(self):
+        return tuple(metric.definition for metric in self._metrics)
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        # NumPy copies and some pickle protocols discard read-only flags.
+        self.orig.flags.writeable = False
 
     def measure(self, emb, label=None):
         """Compute every configured metric for *emb* in specification order."""

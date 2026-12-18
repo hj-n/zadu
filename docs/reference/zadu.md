@@ -15,6 +15,23 @@ The [quickstart](../getting-started/quickstart.md) includes a complete example.
 | `max_memory_bytes` | `None` | Byte-count alternative to `execution.memory_budget`; conflicting limits raise `ValueError` |
 | `execution` | default `ExecutionConfig` | Backend, memory, and collection settings |
 
+## Reusing a runner or its specifications
+
+Use `ZADU(runner.spec_list, new_orig)` to evaluate a different dataset.
+The list uses full metric IDs and preserves the parameters you supplied.
+For example, omitting SnC's `k` lets the new runner choose a neighborhood
+size from the new row count. An explicit `k=8` stays fixed. Editing the
+list leaves the current runner's execution plan unchanged. After a single
+measurement, inspect `runner.last_run_info["metrics"][i]["effective_params"]`
+for the values used by request `i`.
+
+A NumPy runner can be copied with `copy.deepcopy` or passed to a worker
+process using Python's `pickle` protocol when its inputs are serializable.
+The copy includes the original data, cached resources and current state of
+any supplied random generators. For large caches, consider constructing
+one runner per worker from the specifications and original data.
+Use the same ZADU version in each process.
+
 ## Return values
 
 | Call | Default result | With `return_local=True` |

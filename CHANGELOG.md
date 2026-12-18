@@ -5,6 +5,14 @@
 See the “Migrating from 0.5.4” guide for the default changes
 and the options that preserve earlier scoring conventions.
 
+### Runner reuse
+
+- NumPy runners support deep copying, pickling and transfer to worker processes
+  before and after a measurement.
+- `runner.spec_list` preserves user-supplied parameters. Creating a runner for
+  another dataset recalculates automatic settings such as the SnC neighborhood
+  size and the CADI triplet count.
+
 ### Computation
 
 - **Spearman correlation keeps paired ranks together during sorting.**
