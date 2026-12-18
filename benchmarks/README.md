@@ -163,17 +163,22 @@ providers, and maximum score delta. The Apple M4 record is stored in
 
 ## Gap Index triangle kernels
 
-Compare the original scalar per-edge calls with exact bounded Euclidean
-triangle blocks:
+Compare scalar arbitrary-precision integer arithmetic with the current
+blocked Euclidean area calculation. Both use the same integer square root
+and normalize before converting to float.
 
 ```bash
 python benchmarks/benchmark_gap_index.py \
   --samples 50000 --dimension 20 --repeat 3
 ```
 
-Both isolated workers reuse the same deterministic Delaunay triangles and
-report median triangle-area time, process peak RSS, block shape, retained area
-bytes, Gap Index score, and score delta. The Apple M4 record is stored in
+The two isolated workers use the same deterministic SciPy Delaunay triangles.
+They report median area time for both spaces, process peak RSS, original block
+shape, retained area bytes, score and score delta. The benchmark checks the
+digest of the triangle IDs and both normalized area arrays. It excludes
+mesh construction and certification. For end-to-end GI timings, use
+`benchmark_060.py`. The historical Apple M4 record from the earlier
+floating-point benchmark is stored in
 [gap-index-vectorized-m4.json](results/post-0.5.1/gap-index-vectorized-m4.json).
 
 ## Topographic Product resources

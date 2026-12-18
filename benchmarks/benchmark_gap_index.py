@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import math
 import platform
@@ -13,7 +14,7 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
-from scipy.spatial import Delaunay, distance
+from scipy.spatial import Delaunay
 
 from zadu.measures import gap_index
 
@@ -46,20 +47,21 @@ def _peak_rss_mib() -> float:
 
 
 def _normalized_scalar_areas(points, triangles):
-    areas = gap_index._scalar_triangle_areas(
-        points,
-        triangles,
-        distance.euclidean,
-    )
-    return areas / np.sum(areas)
+    # All rows share a unit, so there is no block alignment step.
+    rows, _ = gap_index.integer_rows(points.tolist())
+    areas = [
+        math.isqrt(
+            gap_index._coordinate_squared(rows[i], rows[j], rows[k], False) << 128
+        )
+        for i, j, k in triangles.tolist()
+    ]
+    total = sum(areas)
+    return np.array([a / total for a in areas])
 
 
 def _score(original_areas, embedded_areas):
     max_areas = np.maximum(original_areas, embedded_areas)
-    deformations = (embedded_areas - original_areas) / np.maximum(
-        max_areas,
-        gap_index._DEFORMATION_EPSILON,
-    )
+    deformations = (embedded_areas - original_areas) / max_areas
     return float(np.sum(np.abs(deformations) * max_areas) / np.sum(max_areas))
 
 
@@ -83,11 +85,15 @@ def _worker(args) -> dict[str, object]:
         durations.append(perf_counter() - started)
     assert original_areas is not None and embedded_areas is not None
     block_rows = (
-        1
+        len(triangles)
         if args.worker == "scalar"
         else min(gap_index._area_block_rows(orig), len(triangles))
     )
+    digest = hashlib.sha256(triangles.tobytes())
+    digest.update(original_areas.tobytes())
+    digest.update(embedded_areas.tobytes())
     return {
+        "areas_and_triangles_sha256": digest.hexdigest(),
         "mode": args.worker,
         "seconds": float(np.median(durations)),
         "peak_rss_mib": _peak_rss_mib(),
@@ -134,6 +140,8 @@ def main() -> None:
 
     scalar = _run_worker(args, "scalar")
     vectorized = _run_worker(args, "vectorized")
+    if scalar["areas_and_triangles_sha256"] != vectorized["areas_and_triangles_sha256"]:
+        raise RuntimeError("Triangle IDs or normalized areas differ")
     payload = {
         "metadata": {
             "samples": args.samples,

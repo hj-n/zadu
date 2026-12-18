@@ -295,6 +295,7 @@ def test_exact_integer_blocks_match_scalar_and_scheduled(monkeypatch, metric, dt
         fast.original_relative_areas,
     )
     monkeypatch.setattr(gap_index, "_integer_area_squares", lambda *args: None)
+    monkeypatch.setattr(gap_index, "_split_area_squares", lambda *args: None)
     scalar = gap_index.compute(x, y, metric)
     assert fast.score == scalar.score
     np.testing.assert_array_equal(fast.deformations, scalar.deformations)
@@ -336,3 +337,83 @@ def test_seed_certification_checks_illegal_and_tied_edges(monkeypatch, height, c
         monkeypatch.setattr(gap, "_legalize", lambda *_: pytest.fail("already legal"))
     triangles, _ = gap.triangulate(y)
     np.testing.assert_array_equal(triangles, [[0, 1, 3], [0, 2, 3]])
+
+
+@pytest.mark.parametrize("city", [False, True])
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_split_edges_match_arbitrary_precision_before_normalization(city, dtype):
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(90, 16)).astype(dtype)[:, ::-1]
+    x[1] = x[0]
+    x[2] = 0
+    x[3] = 2 * x[0]
+    x[4] = np.nextafter(x[3], dtype(0))
+    idx = np.array([[0, i, i + 1] for i in range(1, len(x) - 1)])
+    rows, unit = gap_index.integer_rows(x.tolist())
+    expected = [
+        gap_index._coordinate_squared(rows[i], rows[j], rows[k], city)
+        for i, j, k in idx
+    ]
+    assert gap_index._split_area_squares(x, idx, city) == (expected, unit)
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cityblock"])
+def test_split_blocks_share_units_and_retain_regional_results(metric, monkeypatch):
+    x, y = _reference_fixture()
+    x[0] *= 2.0**-12
+    result = gap_index.compute(x, y, metric)
+    assert (
+        ZADU([make_spec("gi", metric=metric)], x).measure(y)[0]["gap_index"]
+        == result.score
+    )
+    for size in (1, 32, 45):
+        actual = gap_index._compute_areas(
+            x, result.triangles, metric, size * gap_index.gap_row_bytes(x.shape[1])
+        )
+        np.testing.assert_array_equal(actual, result.original_relative_areas)
+    monkeypatch.setattr(gap_index, "_split_area_squares", lambda *args: None)
+    scalar = gap_index.compute(x, y, metric)
+    assert scalar.score == result.score
+    np.testing.assert_array_equal(scalar.deformations, result.deformations)
+
+
+def test_split_scale_subnormals_and_coefficient_limit():
+    # 3*d*2**60 fits int64 at d=2 and exceeds it at d=3.
+    x = np.array([[2.0**88, -(2.0**88)], [0, 0], [1, 2]])
+    idx = np.array([[0, 1, 2]])
+    rows, _ = gap_index.integer_rows(x.tolist())
+    assert gap_index._split_area_squares(x, idx, False) == (
+        [gap_index._coordinate_squared(*rows, False)],
+        1,
+    )
+    assert gap_index._split_coordinates(np.column_stack((x, x[:, 0]))) is None
+    assert gap_index._split_coordinates(np.array([[1e-300, 1e300]])) is None
+    tiny = np.nextafter(0.0, 1.0)
+    y = np.array([[tiny, 0], [0, -tiny], [0, 0]])
+    assert gap_index._split_area_squares(y, idx, False) == ([1], 1 << 1074)
+
+
+@pytest.mark.parametrize("scale", [2.0**-200, 1.0, 2.0**200])
+def test_circle_filter_preserves_one_ulp_diagonal_changes(scale):
+    from zadu.kernels import gap
+
+    for height, diagonal in [
+        (np.nextafter(1.0, 0.0), {0, 3}),
+        (1.0, {0, 3}),
+        (np.nextafter(1.0, 2.0), {1, 2}),
+    ]:
+        y = scale * np.array([[0, 0], [0, 1], [1, 0], [1, height]])
+        faces, shares = gap.triangulate(y)
+        assert set(faces[0]) & set(faces[1]) == diagonal
+        assert sum(shares) == pytest.approx(1)
+
+
+def test_mesh_rejects_repeated_directed_edges_and_incorrect_boundary():
+    from zadu.kernels import gap
+
+    seed = np.array([[0, 2, 3], [0, 3, 1]])
+    hull = [0, 2, 3, 1]
+    assert gap._mesh_edges(seed, 4, hull).shape == (1, 4)
+    assert gap._mesh_edges(seed, 4, hull[::-1]) is None
+    assert gap._mesh_edges(np.vstack([seed, seed[0]]), 4, hull) is None
+    assert gap._mesh_edges(np.array([[0, 2, 3], [0, 1, 3]]), 4, hull) is None

@@ -73,8 +73,9 @@ by default and D = 0.01 with that floor. Its weight is 10⁻⁸ in both cases.
 
 The implementation sorts projected points by (x, y), checks the boundary
 and orientation of a candidate triangulation and uses a convex hull sweep
-if needed. It checks interior edges using exact in-circle predicates on
-the stored coordinates. On an empty circle with four or more points, the
+if needed. An [error bound](../performance/cpu.md#class-pairs-and-regional-geometry)
+certifies clear outside-circle decisions. All remaining interior edges
+use exact integer tests on the stored coordinates. On an empty circle with four or more points, the
 lexicographically first point connects to every other vertex of the
 polygon. This makes the choice independent of input row order. The result
 uses the original row indices and includes every projected point.

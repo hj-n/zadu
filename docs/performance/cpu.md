@@ -176,10 +176,18 @@ Direct measure calls keep no cache. For a single projection, inspect
 `reused` or `uncached`. This small label-dependent cache is separate
 from the planned distance and neighbor resources.
 
-Gap Index checks the orientation, boundary and exact circumcircle tests
-of the proposed 2D triangulation. A valid triangulation with the required
-tie choices can skip the edge-flip queue. For Euclidean and cityblock
-distances, each block of original triangles can use vectorized integer
-arithmetic when all coordinates are integral and all intermediate values
-fit in signed 64 bits. Other coordinate blocks use arbitrary-precision
-integers. Both paths use the same area normalization.
+[Gap Index](../measures/gap-index.md#how-triangles-are-matched) matches
+the directed edges of a proposed 2D triangulation and checks its boundary
+and orientation. It reuses the orientation determinants as projected areas.
+A binary64 error bound can certify that the opposite vertex lies strictly
+outside the circumcircle. Close calls, ties and extreme scales use exact
+integer predicates. The coordinate-based diagonal rule stays the same.
+
+For Euclidean and cityblock distances, small integral coordinates can use
+64-bit arithmetic for the entire squared-area calculation. Floating-point
+coordinates can use a common power-of-two unit and three signed digits per
+coordinate. ZADU sums digit products in batches only when the dimension
+and digit width guarantee that every sum fits in a signed 64-bit integer.
+It then combines the terms using arbitrary-precision integers. Other blocks
+use arbitrary-precision arithmetic throughout. All paths share the same
+integer square root and normalization.

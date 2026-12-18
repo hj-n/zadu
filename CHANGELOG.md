@@ -50,8 +50,10 @@ and the options that preserve earlier scoring conventions.
   when the ordered label assignments and resolved options match.
 
 - **Gap Index accelerates triangle processing.** It checks Delaunay
-  edges during mesh validation and batches exact area calculations
-  for bounded integer coordinates with Euclidean or cityblock distance.
+  edges in batches, resolves uncertain cases with exact integer tests
+  and reuses orientation determinants as projected areas. Euclidean
+  and cityblock calculations can batch exact area calculations for
+  both integer and floating-point coordinates within safe bounds.
 
 - **Spearman correlation and Non-Metric Stress accelerate in-memory
   distance ordering.** Large vectors can use a checked bucket sort with

@@ -24,6 +24,10 @@ def _incircle(a, b, c, d):
     x, y = a[0] - d[0], a[1] - d[1]
     u, v = b[0] - d[0], b[1] - d[1]
     s, t = c[0] - d[0], c[1] - d[1]
+    return _incircle_xy(x, y, u, v, s, t)
+
+
+def _incircle_xy(x, y, u, v, s, t):
     return (
         (x * x + y * y) * (u * t - v * s)
         + (u * u + v * v) * (s * y - t * x)
@@ -48,36 +52,82 @@ def _sweep(points):
     return faces, chains[0][:-1] + chains[1][:0:-1]
 
 
+def _legal_edges(coords, points, quads):
+    """Certify strictly outside circles in bulk. Resolve close calls exactly."""
+    # Nonzero coordinates on this range are multiples of 2**-212.
+    # Thus degree-four terms stay normal (or zero), including differences.
+    mant, exp = np.frexp(coords)
+    if (
+        coords.dtype != np.float64
+        or exp.max() > 160
+        or exp.min(where=mant != 0, initial=0) < -159
+    ):
+        uncertain = quads
+    else:
+        i, j, k, other = quads.T
+        dx, dy = coords.T
+        x, y = dx[i] - dx[other], dy[i] - dy[other]
+        u, v = dx[j] - dx[other], dy[j] - dy[other]
+        s, t = dx[k] - dx[other], dy[k] - dy[other]
+        det = _incircle_xy(x, y, u, v, s, t)
+        # Expand into 12 monomials. Each has at most 4 input differences,
+        # 3 products and 4 additions along a path. Even allowing 16 binary64
+        # unit roundoffs per monomial, 12 * 16 * 2**-53 < 2**-44.
+        m = np.maximum.reduce([abs(z) for z in (x, y, u, v, s, t)])
+        sq = m * m
+        uncertain = quads[det >= -(sq * sq) * 2.0**-44]
+    for i, j, k, other in uncertain.tolist():
+        det = _incircle(points[i], points[j], points[k], points[other])
+        if det > 0 or (det == 0 and min(k, other) < min(i, j)):
+            return False
+    return True
+
+
+def _mesh_edges(triangles, n, hull):
+    """Match opposite directed edges, retaining one quadruple per inner edge."""
+    i, j, k = (
+        triangles.ravel(),
+        triangles[:, [1, 2, 0]].ravel(),
+        triangles[:, [2, 0, 1]].ravel(),
+    )
+    keys = np.minimum(i, j) * n + np.maximum(i, j)
+    order = np.argsort(keys)
+    keys = keys[order]
+    paired = keys[1:] == keys[:-1]
+    if np.any(paired[1:] & paired[:-1]):
+        return None
+    unmatched = np.ones(len(keys), dtype=bool)
+    unmatched[:-1] &= ~paired
+    unmatched[1:] &= ~paired
+    a = order[unmatched]
+    boundary = set(zip(i[a].tolist(), j[a].tolist(), strict=True))
+    if boundary != set(zip(hull, hull[1:] + hull[:1], strict=True)):
+        return None
+    a, b = order[:-1][paired], order[1:][paired]
+    if np.any(i[a] != j[b]):
+        return None
+    return np.column_stack((i[a], j[a], k[a], k[b]))
+
+
 def _faces(coords, points, fallback, hull):
-    """Certify a complete legal mesh while cancelling directed seed edges."""
+    """Return faces and their exact doubled areas in coordinate order."""
     try:
-        candidate = Delaunay(coords).simplices.tolist()
+        seed = Delaunay(coords).simplices
     except QhullError:
-        return _legalize(points, fallback)
-    if len(candidate) != len(fallback):
-        return _legalize(points, fallback)
-    # Each pending edge stores the opposite vertex. Once paired, both
-    # incident triangles are known, so a legal mesh needs no flip queue.
-    edges = {}
-    legal = True
-    for a, b, c in candidate:
-        if _turn(points[a], points[b], points[c]) <= 0:
-            return _legalize(points, fallback)
-        for i, j, k in ((a, b, c), (b, c, a), (c, a, b)):
-            if (i, j) in edges:
-                return _legalize(points, fallback)
-            other = edges.pop((j, i), None)
-            if other is None:
-                edges[i, j] = k
-            elif legal:
-                # The current face is counterclockwise. Use the same exact
-                # circle test and coordinate-rank tie rule as _legalize.
-                det = _incircle(points[i], points[j], points[k], points[other])
-                if det > 0 or (det == 0 and min(k, other) < min(i, j)):
-                    legal = False
-    if edges.keys() != set(zip(hull, hull[1:] + hull[:1], strict=True)):
-        return _legalize(points, fallback)
-    return candidate if legal else _legalize(points, candidate)
+        seed = None
+    if seed is not None and len(seed) == len(fallback):
+        candidate = seed.tolist()
+        areas = [_turn(points[a], points[b], points[c]) for a, b, c in candidate]
+        if min(areas) > 0:
+            quads = _mesh_edges(seed.astype(np.int64, copy=False), len(points), hull)
+            if quads is not None:
+                if _legal_edges(coords, points, quads):
+                    return seed, areas
+                fallback = candidate
+
+    faces = list(_legalize(points, fallback))
+    areas = [abs(_turn(points[a], points[b], points[c])) for a, b, c in faces]
+    return np.asarray(faces, dtype=np.intp), areas
 
 
 def _legalize(points, seed):
@@ -134,12 +184,15 @@ def triangulate(embedded):
         raise ValueError(
             "Gap Index requires at least three non-collinear embedded points"
         )
-    faces = _faces(embedded[ids], points, fallback, hull)
-    if len(faces) != 2 * len(ids) - 2 - len(hull) or len(
-        {i for face in faces for i in face}
-    ) != len(ids):
+    faces, areas = _faces(embedded[ids], points, fallback, hull)
+    if len(faces) != 2 * len(ids) - 2 - len(hull) or not np.all(
+        np.bincount(faces.ravel(), minlength=len(ids))
+    ):
         raise ValueError("Gap Index needs a complete triangulation")
-    triples = sorted(tuple(sorted(ids[i] for i in face)) for face in faces)
-    areas = [abs(_turn(coords[i], coords[j], coords[k])) for i, j, k in triples]
+    # Restore the public lexicographic row order without recomputing areas.
+    triples = np.asarray(ids, dtype=np.intp)[faces]
+    triples.sort(axis=1)
+    order = np.lexsort(triples.T[::-1])
     total = sum(areas)
-    return np.asarray(triples, dtype=np.intp), np.array([a / total for a in areas])
+    shares = np.array([a / total for a in areas])
+    return triples[order], shares[order]

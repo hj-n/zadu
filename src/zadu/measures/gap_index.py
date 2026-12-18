@@ -182,6 +182,83 @@ def _integer_area_squares(points, indices, cityblock):
     return (uu * vv - uv * uv).tolist()
 
 
+def _split_coordinates(points):
+    """Split each coordinate into three signed chunks in a shared binary unit."""
+    if points.dtype.kind != "f" or points.dtype.itemsize > 8 or not points.size:
+        return None
+    x = points.astype(np.float64, copy=False)
+    # x = m * 2**(e-53). The lowest bit of m determines the exact
+    # denominator, including for subnormals. Match integer_rows' unit
+    # so alignment and integer square roots stay independent of block size.
+    frac, e = np.frexp(x)
+    m = (frac * (1 << 53)).astype(np.int64)
+    low_exp = np.frexp(m & -m)[1]
+    shift = int(np.max(54 - e - low_exp, where=m != 0, initial=0))
+    # Choose the smallest width with |scaled| < 2**(3*width - 1).
+    # The largest coefficient of a squared length
+    # sums three products per dimension, each at most base**2 in magnitude.
+    bits = int(e.max(where=m != 0, initial=-1074)) + shift
+    width = max(1, (bits + 3) // 3)
+    if 3 * points.shape[1] * (1 << (2 * width)) >= 1 << 63:
+        return None
+
+    # Every subtraction removes the nearest multiple of a power of two.
+    # These residuals are exact and each digit has magnitude <= base/2.
+    base = float(1 << width)
+    scaled = np.ldexp(x, shift)
+    high = np.rint(scaled / base**2)
+    rest = scaled - high * base**2
+    middle = np.rint(rest / base)
+    low = rest - middle * base
+    return (
+        tuple(part.astype(np.int64) for part in (high, middle, low)),
+        1 << shift,
+        width,
+    )
+
+
+def _split_area_squares(points, indices, cityblock):
+    """Batch exact side lengths or their squares for binary floating inputs."""
+    split = _split_coordinates(points)
+    if split is None:
+        return None
+    digits, scale, width = split
+    i, j, k = indices.T
+    left = np.concatenate((i, i, j))
+    right = np.concatenate((j, k, k))
+    a, b, c = (part[left] - part[right] for part in digits)
+
+    def dot(u, v):
+        return np.einsum("ij,ij->i", u, v)
+
+    n = len(indices)
+    if cityblock:
+        sign = np.where(points[left] < points[right], -1, 1)
+        parts = (dot(sign, digit).tolist() for digit in (a, b, c))
+        lengths = [
+            (x << (2 * width)) + (y << width) + z
+            for x, y, z in zip(*parts, strict=True)
+        ]
+        sides = zip(lengths[:n], lengths[n : 2 * n], lengths[2 * n :], strict=True)
+        return [_heron_squared(row) for row in sides], scale
+
+    # Expand the square of a*B**2 + b*B + c with B = 2**width.
+    coefficients = (
+        dot(a, a),
+        2 * dot(a, b),
+        dot(b, b) + 2 * dot(a, c),
+        2 * dot(b, c),
+        dot(c, c),
+    )
+    squares = [
+        (p << (4 * width)) + (q << (3 * width)) + (r << (2 * width)) + (s << width) + t
+        for p, q, r, s, t in zip(*(v.tolist() for v in coefficients), strict=True)
+    ]
+    edges = zip(squares[:n], squares[n : 2 * n], squares[2 * n :], strict=True)
+    # Recover the exact Gram product from squared edge lengths.
+    return [u * v - ((u + v - w) // 2) ** 2 for u, v, w in edges], scale
+
+
 def _area_block(points, block, metric):
     if metric in ("euclidean", "cityblock"):
         ids, inverse = np.unique(block, return_inverse=True)
@@ -191,6 +268,10 @@ def _area_block(points, block, metric):
         squares = _integer_area_squares(coords, indices, city)
         if squares is not None:
             return squares, 1
+        if len(indices) >= 32:
+            split = _split_area_squares(coords, indices, city)
+            if split is not None:
+                return split
         rows, scale = integer_rows(coords.tolist())
         return [
             _coordinate_squared(rows[i], rows[j], rows[k], city)
