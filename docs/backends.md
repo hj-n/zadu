@@ -125,13 +125,22 @@ reports its method in `details["ordering"]`.
 - `verified_uint16` uses compact keys to propose an order. The runner
   checks every adjacent pair of the original floating-point distances and
   discards the proposed order if any decrease.
+- `verified_buckets` distributes large vectors into value ranges, then
+  corrects their order by comparing the original distances. It checks
+  the final order and falls back to general sorting if too many entries
+  need moving. The first call can include Numba compilation. Disabling
+  JIT skips this method.
 - `unsigned_bits` sorts nonnegative IEEE floating-point values by their
   unsigned bit patterns. Negative zero uses the general path.
 - `numpy.argsort` sorts the distance values directly.
 
-All three methods use the actual distances to identify ties. The order of
+All four methods use the actual distances to identify ties. The order of
 pairs within an exact tie can affect the final rounding of Non-Metric Stress.
-External ordering follows its own disk-based merge procedure.
+For bounded integer coordinates, the in-memory provider can build the
+original Euclidean distances from exact dot products in triangular
+blocks when it needs a temporary pair vector. An existing distance
+resource still takes precedence. External ordering follows its own
+disk-based merge procedure.
 
 MLX and PyTorch use their native distance arithmetic and stable index ordering
 for equal distances. `float32` can round

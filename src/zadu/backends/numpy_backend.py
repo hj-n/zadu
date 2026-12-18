@@ -153,11 +153,12 @@ class NumpyResourceProvider:
             value = self.condensed_distances(points, geodesic=geodesic)
             return BuiltResource(value, "scipy")
         if key.kind is ResourceKind.PAIR_ORDER:
-            distances = (
-                self.condensed_distances(points, geodesic=geodesic)
-                if distance_matrix is None and condensed_pairs is None
-                else self._pair_distances(distance_matrix, condensed_pairs)
-            )
+            if distance_matrix is not None or condensed_pairs is not None:
+                distances = self._pair_distances(distance_matrix, condensed_pairs)
+            elif geodesic:
+                distances = self.condensed_distances(points, geodesic=True)
+            else:
+                distances = pair_ranks.condensed(points)
             if (
                 check_short
                 and distance_matrix is None

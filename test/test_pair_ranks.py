@@ -89,3 +89,83 @@ def test_unsigned_order_respects_subnormals_and_full_float_range():
     assert method == "unsigned_bits"
     np.testing.assert_array_equal(values, np.sort(a))
     np.testing.assert_array_equal(pair_ranks.midranks(values), rankdata(a)[ids])
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_bucket_order_preserves_collisions_and_exact_ties(dtype):
+    rng = np.random.default_rng(42)
+    a = rng.uniform(0.0, 7.0, 530000).astype(dtype)
+    # Distinct distances in one bucket must not become a tie.
+    a[:6] = [1, np.nextafter(dtype(1), dtype(2)), 1, 0, 7, 7]
+    a[::901] = 3
+    a = a[::-1].copy()
+    a.flags.writeable = False
+    ids, values, method = pair_ranks.order(a)
+    np.testing.assert_array_equal(values, a[ids])
+    if not pair_ranks.config.DISABLE_JIT:
+        assert method == "verified_buckets"
+        np.testing.assert_array_equal(ids, np.argsort(a, kind="stable"))
+    np.testing.assert_array_equal(pair_ranks.ranks(a), rankdata(a))
+
+
+def test_bucket_overload_returns_to_exact_sort():
+    # The outlier puts all other values in one bucket in reverse order.
+    a = np.linspace(2.0, 1.0, 530000)
+    a[-1] = 1e100
+    ids, values, method = pair_ranks.order(a)
+    assert method == "unsigned_bits"
+    np.testing.assert_array_equal(values, np.sort(a))
+    np.testing.assert_array_equal(a[ids], values)
+
+
+def test_bucket_extreme_range_and_constant_distances():
+    tiny = np.nextafter(0.0, 1.0)
+    a = np.linspace(0.0, 1.0, 530000)
+    a[0], a[1] = tiny, np.finfo(float).max
+    for v in (a, np.full_like(a, 2.5), np.resize([tiny, tiny * 2], len(a))):
+        with np.errstate(over="raise", invalid="raise", under="raise"):
+            ids, values, _ = pair_ranks.order(v)
+        np.testing.assert_array_equal(values, np.sort(v))
+        np.testing.assert_array_equal(v[ids], values)
+
+
+def test_condensed_grid_preserves_scipy_pair_order_and_length(monkeypatch):
+    x = np.random.default_rng(42).integers(-(2**23), 2**23, (1031, 32)).astype(float)
+    x[:2] = 2**23
+    x[-1] = -(2**23)
+    reference = pdist(x)
+    non_grid = x.copy()
+    non_grid[-1, 0] += 0.125
+    outside = x.copy()
+    outside[1, 0] += 1
+    for other in (non_grid, outside, x[:, ::-1]):
+        np.testing.assert_array_equal(pair_ranks.condensed(other), pdist(other))
+
+    def unexpected(*args):
+        pytest.fail("an exact grid does not need the general pdist path")
+
+    monkeypatch.setattr(pair_ranks, "pdist", unexpected)
+    np.testing.assert_array_equal(pair_ranks.condensed(x), reference)
+
+
+def test_runner_reuses_order_with_bucket_collisions():
+    rng = np.random.default_rng(43)
+    x = rng.normal(size=(1026, 8))
+    x[:3] = 0
+    y = rng.normal(size=(len(x), 2))
+    y[0] = y[1]
+    specs = [make_spec("srho"), make_spec("nm_stress")]
+    z = ZADU(specs, x)
+    result = z.measure(y)
+    assert result[0]["spearman_rho"] == pytest.approx(
+        spearmanr(pdist(x), pdist(y)).statistic, abs=1e-14, rel=0
+    )
+    assert result[1] == ZADU(specs[1:], x).measure(y)[0]
+    original = next(
+        r for r in z.last_run_info["resources"] if r["kind"] == "pair_order"
+    )
+    if not pair_ranks.config.DISABLE_JIT:
+        assert original["details"]["ordering"] == "verified_buckets"
+    else:
+        assert original["details"]["ordering"] == "unsigned_bits"
+    assert original["consumer_count"] == 2

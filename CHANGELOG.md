@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **Spearman correlation and Non-Metric Stress accelerate in-memory
+  distance ordering.** Large vectors can use a checked bucket sort with
+  full-precision comparisons. Bounded integer inputs can reuse the
+  exact Gram matrix calculation for temporary distance blocks.
+
 - **T&C, class-aware T&C and MRRE accelerate cross-space ranks.**
   NumPy reuses the distance block algorithms from the neighbor search
   and can count selected ranks with Numba. T&C computes mean penalties

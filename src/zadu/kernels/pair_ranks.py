@@ -1,6 +1,81 @@
 """One exact ordering of a condensed distance vector, with average ranks."""
 
+import math
+
 import numpy as np
+from numba import config, njit
+from scipy.spatial.distance import pdist
+
+from .ranking import _guard, grid_squared_tiles
+
+
+def condensed(points):
+    """Build the transient distance vector in SciPy's i < j order."""
+    n = len(points)
+    if not (
+        n >= 1024
+        and points.shape[1] >= 16
+        and points.dtype == np.float64
+        and points.flags.c_contiguous
+        and _guard(points) == 1
+    ):
+        return pdist(points)
+    distances = np.empty(n * (n - 1) // 2, dtype=np.float64)
+    offset = 0
+    for _, tile in grid_squared_tiles(points, 128, triangular=True):
+        for j in range(len(tile)):
+            tail = tile[j, j + 1 :]
+            distances[offset : offset + len(tail)] = tail
+            offset += len(tail)
+            del tail
+        del tile
+    np.sqrt(distances, out=distances)
+    return distances
+
+
+@njit(cache=True, nogil=True)
+def _bucket_order(distances, low, scale):
+    """Stable distribution followed by bounded, full-precision insertion sort."""
+    n = len(distances)
+    # Bucket IDs are only hints. Both passes use the same binary64 map,
+    # including for float32 input. No distance is rounded for comparison.
+    offsets = np.zeros(n, dtype=np.int32)
+    for value in distances:
+        key = min(int((value - low) * scale), n - 1)
+        offsets[key] += 1
+    start = 0
+    for i in range(n):
+        size = offsets[i]
+        offsets[i] = start
+        start += size
+
+    ids = np.empty(n, dtype=np.int32)
+    values = np.empty_like(distances)
+    for i, value in enumerate(distances):
+        key = min(int((value - low) * scale), n - 1)
+        pos = offsets[key]
+        ids[pos] = i
+        values[pos] = value
+        offsets[key] += 1
+
+    # A distant outlier can put nearly every value in one bucket. Bound
+    # the extra work before returning to the general sort on the input.
+    remaining = 8 * n
+    for i in range(1, n):
+        value = values[i]
+        if values[i - 1] > value:
+            index = ids[i]
+            j = i
+            while j and values[j - 1] > value:
+                values[j] = values[j - 1]
+                ids[j] = ids[j - 1]
+                j -= 1
+                remaining -= 1
+                if remaining == 0:
+                    return None
+            values[j] = value
+            ids[j] = index
+    return ids, values
 
 
 def order(distances):
@@ -16,7 +91,8 @@ def order(distances):
         and distances.dtype in (np.float32, np.float64)
         and not np.signbit(distances).any()
     ):
-        if distances.max() <= np.sqrt(65535):
+        high = float(distances.max())
+        if high <= np.sqrt(65535):
             sample = distances[:128]
             with np.errstate(under="ignore"):
                 if np.array_equal(np.sqrt(np.rint(np.square(sample))), sample):
@@ -28,6 +104,23 @@ def order(distances):
                     if not np.any(values[1:] < values[:-1]):
                         return ids, values, "verified_uint16"
                     del ids, values
+        # One counter and one pair ID per distance. Both fit in int32.
+        if (
+            524288 <= distances.size <= np.iinfo(np.int32).max
+            and distances.flags.c_contiguous
+            and math.isfinite(high)
+            and not config.DISABLE_JIT
+        ):
+            low = float(distances.min())
+            if high > low:
+                scale = (distances.size - 1) / (high - low)
+                if math.isfinite(scale):
+                    candidate = _bucket_order(distances, low, scale)
+                    if candidate is not None:
+                        ids, values = candidate
+                        if not np.any(values[1:] < values[:-1]):
+                            return ids, values, "verified_buckets"
+                        del ids, values, candidate
         # A nonnegative native IEEE float has the same order as its
         # unsigned bit pattern. Exclude negative zero along with negatives.
         unsigned = np.uint64 if distances.itemsize == 8 else np.uint32
@@ -57,7 +150,7 @@ def midranks(ordered):
 def ranks(distances):
     """Return midranks in the input pair order."""
     ids, values, _ = order(distances)
-    # Advanced indexing in order() already made a private copy.
+    # order() always returns private storage for the sorted distances.
     result = (
         values if values.dtype == np.float64 else np.empty(len(ids), dtype=np.float64)
     )

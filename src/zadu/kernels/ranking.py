@@ -276,21 +276,29 @@ def rank_rows(
         del distances  # Release the row view before allocating the next tile.
 
 
+def grid_squared_tiles(points, block_rows, *, triangular=False):
+    """Exact squared distances for inputs certified by _guard == 1.
+
+    With |x| <= M and 4*d*M**2 <= 2**53, even the sum of absolute
+    terms of ||x||² - 2<x,y> + ||y||² fits in binary64.
+    """
+    norms = np.einsum("ij,ij->i", points, points)
+    for start in range(0, len(points), block_rows):
+        stop = min(start + block_rows, len(points))
+        left = start if triangular else 0
+        tile = points[start:stop] @ points[left:].T
+        tile *= -2
+        tile += norms[start:stop, None]
+        tile += norms[left:]
+        yield start, tile
+        del tile
+
+
 def _prefix_tiles(points, block_rows, stats, cache):
     n, d = points.shape
     if stats.integer_grid:
-        # With |x| <= M and 4*d*M**2 <= 2**53, even the sum of
-        # absolute terms of ||x||² - 2<x,y> + ||y||² fits in binary64.
         stats.grid_gram = True
-        norms = np.einsum("ij,ij->i", points, points)
-        for start in range(0, n, block_rows):
-            stop = min(start + block_rows, n)
-            tile = points[start:stop] @ points.T
-            tile *= -2
-            tile += norms[start:stop, None]
-            tile += norms
-            yield start, tile
-            del tile
+        yield from grid_squared_tiles(points, block_rows)
         return
 
     # Only off-diagonal rectangles are retained (<4*n² bytes). Reserve

@@ -4,7 +4,6 @@ import math
 
 import numpy as np
 import numpy.typing as npt
-from scipy.spatial.distance import pdist
 
 from zadu.engine.resources import OrderedPairStatistics
 from zadu.kernels import pair_ranks, spearman
@@ -42,7 +41,7 @@ def measure(
             raise ValueError("Invalid Spearman correlation outside [-1, 1]")
         return {"spearman_rho": float(rho)}
     if distance_matrices is None:
-        u, v = (pdist(scaled_points(a)) for a in (orig, emb))
+        u, v = (pair_ranks.condensed(scaled_points(a)) for a in (orig, emb))
     else:
         upper = np.triu_indices(n, k=1)
         u, v = (

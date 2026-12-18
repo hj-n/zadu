@@ -4,7 +4,6 @@ import math
 
 import numpy as np
 import numpy.typing as npt
-from scipy.spatial.distance import pdist
 
 from zadu.engine.resources import OrderedPairStatistics
 from zadu.kernels import isotonic, pair_ranks, stress
@@ -54,7 +53,7 @@ def measure(
 
         def lengths(data):
             points = stress.scale_points(data, stress.point_exponent(data))
-            return stress.repair_short_lengths(pdist(points), points)
+            return stress.repair_short_lengths(pair_ranks.condensed(points), points)
 
         u, v = lengths(orig), lengths(emb)
     else:
