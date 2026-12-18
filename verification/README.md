@@ -85,7 +85,9 @@ TopoAE (P1) and the mass bound for the Chazal comparison (P2). It includes
 a tetrahedron whose projection scores zero under TopoAE and attains
 the Chazal bound over a range of masses. Run `python -m verification.lean_dtm`
 to audit the proofs and replay the [rational inputs](lean/DTM/evidence.json)
-and numerical interval checks.
+and numerical interval checks on both paths for all 14 cases.
+Run `python -m pytest -q src/zadu/tests/test_dtm.py` for profile,
+scale, cache and parameter tests.
 
 ## Kullback–Leibler Divergence proofs
 

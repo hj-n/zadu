@@ -106,6 +106,11 @@ per row by default. Use `sampling="exact"` for the full mean or
 `sampling="legacy"` for the 0.5.4 conventions. The paper scale multiplies
 the uniform or exact unit score by four.
 
+[Distance-to-Measure](docs/measures/distance-to-measure.md) keeps the
+TopoAE density comparison by default. In development, choose
+`method="chazal"` with an explicit `mass` to compare pointwise distances
+after scaling each space by its diameter.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

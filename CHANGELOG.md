@@ -4,6 +4,10 @@
 
 ### Computation
 
+- **Distance-to-Measure now offers `method="chazal"` with explicit `mass`.**
+  Inspect the pointwise distances and their normalized values in
+  `last_run_info`. NumPy shares sorted rows across masses. The default
+  `method="topoae"` keeps `sigma=0.1` and handles extreme coordinate scales.
 - **CADI now samples eligible triples uniformly with 40 draws per row by
   default.** Choose `sampling="exact"` for the full mean. Both modes use
   angle zero for a zero-length ray and accept `scale="paper"` for the

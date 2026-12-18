@@ -44,7 +44,7 @@ Open a measure name for its definition, parameters and sources. The
 | [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | [0, √(1 − 2/n)], best 0 |
 | [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://arxiv.org/abs/2408.07724) | `sn_stress` | `scale_normalized_stress` | [0, √(1 − 1/(n − 1)²)], best 0 |
 | [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | non-negative; 0 |
-| [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `dtm` | `distance_to_measure` | non-negative; 0 |
+| [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html), [Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | [0, 2) for TopoAE, [0, √(1 − 1/(nm))] for Chazal. Best is 0 |
 | [Topographic Product](topographic-product.md)<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
 | [Pearson Correlation](pearson-r.md)<br>[Pearson (1896)](https://doi.org/10.1098/rsta.1896.0007) | `pr` | `pearson_r` | [-1, 1]; 1 |
 | [Spearman Rank Correlation](spearman-rho.md)<br>[Spearman (1904)](https://doi.org/10.2307/1412159) | `srho` | `spearman_rho` | [-1, 1]; 1 |
@@ -97,10 +97,13 @@ signed; closeness to zero, rather than a larger raw value, indicates its target.
 
 ### Density bandwidth
 
-`dtm` and `kl_div` use `sigma=0.1`, which must be positive. Each space's distances
+TopoAE `dtm` and density `kl_div` use `sigma=0.1`, which must be positive. Each space's distances
 are divided by their maximum before applying the kernel
 `exp(-(distance / maximum_distance)**2 / sigma)`. Choose `sigma` for the
 density scale you want to compare, and keep it fixed across projections.
+
+For `dtm` with `method="chazal"`, omit `sigma` and supply `mass` between
+1/n and 1, excluding both endpoints.
 
 ### Steadiness and Cohesiveness
 

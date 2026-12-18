@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC and CADI rows cover the
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI and DTM rows cover the
 development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
@@ -27,7 +27,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | reviewed | `proved (P1–P2)` | 22 | 1.41e-16 | 1e-14 |
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 60 | 4.44e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 32 | 2.17e-16 | 1e-14 |
-| [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 16 | 1.78e-16 | 1e-12 |
+| [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 28 | 1.78e-16 | 1e-12 |
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 44 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
@@ -192,8 +192,8 @@ the largest possible Chazal comparison at mass 1/2. Lean proves both
 parameter-dependent bounds and the example from integer coordinates.
 
 Run `python -m verification.lean_dtm` to check the proofs and replay
-twelve inputs. The table counts sixteen released calls on eight inputs.
-Four Chazal inputs are reference only. The reported error bounds the
+nine TopoAE and five Chazal cases. The table counts 28 calls across
+the direct and NumPy paths. The reported error bounds the
 distance to both ends of a rational interval containing the exact score.
 
 ## Kullback–Leibler Divergence

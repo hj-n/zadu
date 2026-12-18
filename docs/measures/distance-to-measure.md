@@ -1,38 +1,47 @@
 # Distance-to-Measure
 
-Use this score to measure how much density mass is redistributed among
-observations after projection.
+Choose the quantity you want to preserve. Both methods return a single
+`distance_to_measure` score. Lower is better. Either space can be
+rescaled uniformly without changing the score.
 
-`distance_to_measure` returns the L1 distance between the original and projected sample-mass vectors. It is symmetric and lies in [0, 2) in exact arithmetic. Lower is better. Dividing by two gives the total variation distance between these vectors.
+| Method | Quantity compared at each row | Parameter |
+| --- | --- | --- |
+| `"topoae"` (default) | Share of the total Gaussian density | `sigma` > 0, default 0.1 |
+| `"chazal"` | Distance needed to capture a fraction of the sample, measured by a root mean square | `mass` required, 1/n < mass < 1 |
 
 ## Usage
 
 Use the aligned arrays from the [quickstart](../getting-started/quickstart.md).
+Both spaces must have positive diameter. Supply only the parameter for
+the chosen method. Keep the method and its parameter fixed when ranking
+projections.
 
 ```python
-from zadu import ZADU
+from zadu import ZADU, make_spec
 
-specs = [{"id": "dtm", "params": {"sigma": 0.1}}]
-scores = ZADU(specs, original).measure(projection)[0]
+specs = [make_spec("dtm"), make_spec("dtm", method="chazal", mass=0.5)]
+runner = ZADU(specs, original)
+scores, chazal = runner.measure(projection)
+profile = runner.last_run_info["metrics"][1]["dtm"]
+distances = profile["original"]["distances"]
 ```
 
-## Definition
+## TopoAE density comparison
 
 For each space, let D be the largest pair distance. At row i sum exp(−(dᵢⱼ / D)² /
 σ) over all j, including the row itself. Divide these sums by their total across
 rows. The resulting vectors p and q assign a share of the total mass to each
 original and projected observation, respectively.
 
-Use a positive `sigma`, default 0.1. Smaller values emphasize shorter distances. Each space needs a positive diameter. Resizing either layout uniformly preserves the mass vectors. Keep the same bandwidth and row correspondence across comparisons.
+Smaller values of `sigma` emphasize shorter distances.
 
-Compute ∑ᵢ |pᵢ − qᵢ|. An increase at one row is balanced by decreases elsewhere.
+The L1 score is ∑ᵢ |pᵢ − qᵢ|. Half this score is total variation distance. An increase at one row is balanced by decreases elsewhere.
 Taking absolute values preserves both contributions. A score of zero establishes
 agreement of density shares. Use [Stress](stress.md) to evaluate the pair lengths
 themselves.
 
 ## How bandwidth limits the score
 
-The 2.0 design calls the released density L1 calculation `topoae`.
 For n observations and bandwidth σ > 0, each kernel sum lies between
 L and n. The self-term contributes one to the lower bound.
 
@@ -46,25 +55,58 @@ For n = 100 the upper bound is about 1.960 at σ = 0.1 and 0.099 at
 Compare projections at the same bandwidth. The formula gives an upper
 bound without claiming that every dataset can attain it.
 
-## Chazal comparison in the 2.0 design
+## Chazal comparison
 
-The reference-only `chazal` method uses a mass fraction m with
-1/n < m < 1. For each observation, sort the distances to all observations
-in its own space, including itself and duplicates. Divide distances by
-that space's diameter and square them. Take the first ⌊nm⌋ values in full
-and weight the next by the fractional part of nm. Divide the weighted
-sum by nm and take its square root.
-
-Chazal et al. define a pointwise distance. ZADU compares the two spaces
-by averaging the absolute differences of the diameter-scaled pointwise
-values. The first unit of weight falls on a zero distance, so
+Chazal et al. define a pointwise distance. For a sample of n observations
+with equal weights, sort each row of distances in ascending order, starting
+at index 1. Include the query itself and all duplicates. With m = `mass`,
+t = nm and k = ⌊t⌋, the pointwise distance in the original units is
 
 ```text
-0 ≤ Chazal comparison ≤ √(1 − 1/(nm)).
+rᵢ = √((∑ⱼ₌₁ᵏ dᵢⱼ² + (t − k) dᵢ,ₖ₊₁²) / t).
 ```
 
-The released API accepts `sigma`. The `method` and `mass` parameters
-belong to the 2.0 reference.
+For example, t = 2.5 gives full weight to the first two squared distances
+and half weight to the third. The cutoff uses the decimal representation
+of `mass`, so 100 rows at `mass=0.07` take exactly seven distances.
+
+**ZADU defines the comparison between spaces.** Divide each profile by
+its own diameter and average the absolute changes at corresponding rows.
+The first unit of weight falls on a zero distance, so
+
+```text
+score = (1/n) ∑ᵢ |rᵢ(original)/D(original) − rᵢ(embedded)/D(embedded)|
+0 ≤ score ≤ √(1 − 1/(nm)).
+```
+
+## Inspecting the profiles
+
+```python
+from zadu.measures import distance_to_measure as dtm
+
+result, info = dtm.measure(
+    original, projection, method="chazal", mass=0.5, return_info=True
+)
+normalized = info["embedded"]["normalized"]
+```
+
+For Chazal, `original` and `embedded` each contain `distances`, `diameter`
+and `normalized`. The runner provides the same details in `last_run_info`.
+If a raw value overflows float64, its entry is `None`. On overflow or
+underflow to zero during conversion, multiply `scaled_distances` and
+`scaled_diameter` by 2 raised to `exponent` in higher precision to recover
+the units. For TopoAE, the direct function returns `density` in each space
+with `return_info=True`. Neither method provides a local score.
+
+The direct function still accepts positional `sigma`, `distance_matrices`
+and `densities`. Supply at most one cache pair, ordered original then
+embedded. Each distance matrix must be finite, symmetric, nonnegative,
+n by n, with zero diagonal and positive diameter. TopoAE also accepts
+positive finite density vectors of length n summing to one within 10⁻¹².
+
+The NumPy runner shares sorted distance rows across requested masses,
+including when using geodesic distances. TopoAE shares density vectors
+with density KL at the same bandwidth.
 
 ## When the two scores disagree
 
@@ -89,18 +131,18 @@ for every 1/4 < m ≤ 1/2.
 Lean proves both bounds and checks the four-point example from its
 coordinates. Run `python -m verification.lean_dtm` to audit the proofs,
 compare exact inputs to the exponential and square root, and check the
-numerical scores against rational intervals. Only the density L1 score
-is evaluated through the released API.
+numerical scores against rational intervals. Both methods run through the direct
+function and the NumPy runner.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/dtm.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/distance_to_measure.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/ef24f534194a3f884d455431525d247c8ae1c5df/src/zadu/measures/distance_to_measure.py) · [Distance kernels](https://github.com/hj-n/zadu/blob/ef24f534194a3f884d455431525d247c8ae1c5df/src/zadu/kernels/dtm.py)
 
 ## References
 
 - [Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders](https://proceedings.mlr.press/v119/moor20a.html). Section 5.1.3, density evaluation.
 - [Moor et al., Topological Autoencoders, evaluation code](https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236). Sample masses and L1 comparison.
 - [Hyeon Jeon, Hyung-Kwon Ko, Soohyun Lee, Jaemin Jo, Jinwook Seo (2022). Uniform Manifold Approximation with Two-phase Optimization](https://doi.org/10.1109/VIS54862.2022.00025). Section 4.1, distribution measures.
-- [Frédéric Chazal, David Cohen-Steiner, Quentin Mérigot (2011). Geometric Inference for Probability Measures](https://doi.org/10.1007/s10208-011-9098-0). Definition 3.2, p. 739, pointwise distance in the 2.0 reference.
+- [Frédéric Chazal, David Cohen-Steiner, Quentin Mérigot (2011). Geometric Inference for Probability Measures](https://doi.org/10.1007/s10208-011-9098-0). Definition 3.2, p. 739, pointwise distance.

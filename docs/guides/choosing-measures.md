@@ -15,7 +15,8 @@ have similar neighborhood scores and very different distance or class scores.
 | Are samples with the same label close together? | `nh`, `dsc`, `ivm`, `c_evm` | Evaluate the projection against labels; do not by themselves establish preservation of original geometry |
 | How does class structure change between spaces? | `ca_tnc`, `l_tnc`, `cadi` | Compare class-related neighborhoods, separation, or angles |
 | Are groups split or merged without class labels? | `snc` | Steadiness and Cohesiveness use sampled walks; set a seed for comparisons |
-| Does the distribution of local density change? | `dtm`, `kl_div` | Compare density estimates; bandwidth `sigma` affects the result |
+| Does the distribution of local density change? | `dtm`, `kl_div` | Compare density estimates at the same bandwidth `sigma` |
+| Does the distance to a fixed mass change? | [`dtm`](../measures/distance-to-measure.md#chazal-comparison) | Choose `method="chazal"` and a common `mass` |
 | Does local geometry change? | `topo`, `proc`, `nd` | Compare neighbor ordering, local alignment, or dissimilarity |
 | Do empty scatterplot regions change relative area? | `gi` | Compares triangles from the 2D projection; lower is better |
 

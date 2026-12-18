@@ -1,8 +1,8 @@
 # Distance-to-Measure
 
 The [measure guide](../../../docs/measures/distance-to-measure.md)
-distinguishes the released density L1 score (`topoae`) and the 2.0
-reference comparison of pointwise distances (`chazal`). Both theorems
+distinguishes the density L1 score (`topoae`) and the ZADU
+comparison of pointwise distances (`chazal`). Both theorems
 start with squared distances divided by each space's squared diameter.
 The assumptions are a zero diagonal and entries in [0, 1]. Each
 coordinate sample must have positive diameter to form this matrix.
@@ -86,7 +86,7 @@ python -m pytest -q verification/test_dtm.py
 The [audit](Audit.lean) covers 13 declarations. The real proofs are
 separate from the [executable checks](Check.lean). Lean and the
 [Python verifier](../../lean_dtm.py) independently compute the rational
-inputs to exp or sqrt on twelve [fixtures](../../fixtures/dtm.json).
+inputs to exp or sqrt on fourteen [fixtures](../../fixtures/dtm.json).
 The [evidence](evidence.json) records those inputs. The checker reads
 decimal parameter literals as rational numbers.
 
@@ -99,6 +99,6 @@ tolerance around the observed float. The [report](../../results/dtm.json)
 records a conservative error bound. These numerical routines are tested
 separately and are outside the Lean proofs.
 
-Eight TopoAE cases exercise the direct function and NumPy runner.
-Four Chazal cases exercise the 2.0 reference only. Use
+Nine TopoAE cases and five Chazal cases each exercise the direct
+function and NumPy runner for a total of 28 score checks. Use
 `python -m verification.lean_dtm --record` to refresh reviewed evidence.
