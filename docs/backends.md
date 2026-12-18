@@ -84,6 +84,23 @@ full ordering (`fallback_rows`). Wide neighborhoods can use full ordering
 from the start. The `dyadic_cache` flag records reuse of integer coordinates
 for exact comparisons when the working memory allows it.
 
+For in-memory Spearman correlation and Non-Metric Stress, the runner
+orders the original pair distances once. It assigns each exact tie the
+average of its first and last ranks. Both measures can then use the same
+permutation for every projection. The original `pair_order` resource
+reports its method in `details["ordering"]`.
+
+- `verified_uint16` uses compact keys to propose an order. The runner
+  checks every adjacent pair of the original floating-point distances and
+  discards the proposed order if any decrease.
+- `unsigned_bits` sorts nonnegative IEEE floating-point values by their
+  unsigned bit patterns. Negative zero uses the general path.
+- `numpy.argsort` sorts the distance values directly.
+
+All three methods use the actual distances to identify ties. The order of
+pairs within an exact tie can affect the final rounding of Non-Metric Stress.
+External ordering follows its own disk-based merge procedure.
+
 MLX and PyTorch use their native distance arithmetic and stable index ordering
 for equal distances. `float32` can round
 distinct distances to the same value, so it can change neighbor membership as

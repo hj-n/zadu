@@ -7,7 +7,7 @@ import numpy.typing as npt
 from scipy.spatial.distance import pdist
 
 from zadu.engine.resources import OrderedPairStatistics
-from zadu.kernels import isotonic, stress
+from zadu.kernels import isotonic, pair_ranks, stress
 from zadu.kernels.dtm import pair, validate_distances
 
 from .utils.validation import validate_nm_ties, validate_pair
@@ -63,6 +63,6 @@ def measure(
             validate_distances(d, n)[upper]
             for d in pair(distance_matrices, "distance_matrices")
         )
-    order = np.argsort(u)
-    scores, _ = isotonic.scores(u[order], v[order], (ties,))
+    order, ordered, _ = pair_ranks.order(u)
+    scores, _ = isotonic.scores(ordered, v[order], (ties,))
     return {"non_metric_stress": scores[ties]}

@@ -11,7 +11,6 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial.distance import cdist
 from scipy.spatial.distance import pdist as scipy_pdist
-from scipy.stats import rankdata
 
 from zadu.engine.resources import (
     NeighborRanking,
@@ -32,6 +31,7 @@ from zadu.kernels import (
     isotonic,
     kl,
     nd,
+    pair_ranks,
     pearson,
     spearman,
     stress,
@@ -168,20 +168,21 @@ class NumpyResourceProvider:
             if not np.isfinite(distances).all():
                 raise ValueError("Ordered pair distances must be finite")
             index_dtype = compact_index_dtype(distances.size)
-            indices = np.argsort(distances).astype(index_dtype, copy=False)
+            indices, ordered, method = pair_ranks.order(distances)
+            indices = indices.astype(index_dtype, copy=False)
             value = PairOrder(
                 indices=indices,
-                sorted_ranks=rankdata(distances)[indices],
-                min_distance=float(np.min(distances)),
-                max_distance=float(np.max(distances)),
+                sorted_ranks=pair_ranks.midranks(ordered),
+                min_distance=float(ordered[0]),
+                max_distance=float(ordered[-1]),
             )
             return BuiltResource(
                 value,
                 "numpy",
                 {
                     "pair_count": distances.size,
-                    "ordering": "numpy.argsort",
-                    "ranks": "scipy.stats.rankdata",
+                    "ordering": method,
+                    "ranks": "sorted_midranks",
                 },
             )
         if key.kind is ResourceKind.NEIGHBOR_RANKING:
@@ -543,6 +544,9 @@ class NumpyResourceProvider:
                 "Ordered pair provider produced an unexpected number of distances"
             )
 
+        # Gather once. Stress may reorder this copy within original ties
+        # only after the pairwise correspondence for Spearman has been used.
+        ordered_emb = emb_distances[pair_order.indices]
         spearman_rho = None
         if "spearman_rho" in plan.ordered_metric_ids:
             if pair_order.min_distance == pair_order.max_distance:
@@ -550,9 +554,8 @@ class NumpyResourceProvider:
                     "Spearman correlation is undefined for constant distances"
                 )
             spearman.validate_distances(emb_distances)
-            embedded_ranks = rankdata(emb_distances)
             spearman_rho = spearman.correlation(
-                pair_order.sorted_ranks, embedded_ranks[pair_order.indices]
+                pair_order.sorted_ranks, pair_ranks.ranks(ordered_emb)
             )
 
         fitted, blocks = {}, {}
@@ -563,7 +566,7 @@ class NumpyResourceProvider:
                 )
             fitted, blocks = isotonic.scores(
                 pair_order.sorted_ranks,
-                emb_distances[pair_order.indices],
+                ordered_emb,
                 plan.stress_ties,
             )
 

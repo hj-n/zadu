@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **Spearman correlation and Non-Metric Stress reuse the sorted pair
+  distances** to compute average ranks in one pass. Compact sort keys
+  are checked against the original distances. The in-memory runner also
+  shares the reordered projection between these measures.
+
 - **NumPy shares rank calculations across T&C, class-aware T&C and MRRE.**
   For narrow neighborhoods, the runner can compute just the requested ranks.
   Exact ties at the cutoff remain intact. Resource details record sharing,

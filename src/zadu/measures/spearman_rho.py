@@ -5,10 +5,9 @@ import math
 import numpy as np
 import numpy.typing as npt
 from scipy.spatial.distance import pdist
-from scipy.stats import rankdata
 
 from zadu.engine.resources import OrderedPairStatistics
-from zadu.kernels import spearman
+from zadu.kernels import pair_ranks, spearman
 from zadu.kernels.dtm import pair, validate_distances
 from zadu.kernels.pearson import scaled_points
 
@@ -52,5 +51,5 @@ def measure(
         )
     spearman.validate_distances(u)
     spearman.validate_distances(v)
-    rho = spearman.correlation(rankdata(u), rankdata(v))
+    rho = spearman.correlation(pair_ranks.ranks(u), pair_ranks.ranks(v))
     return {"spearman_rho": rho}
