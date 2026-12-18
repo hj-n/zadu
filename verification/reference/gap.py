@@ -18,13 +18,14 @@ def norm2(a):
 
 
 def empty_circles(y):
-    """Enumerate faces for small general-position fixtures with Python integers."""
+    """Enumerate faces for small planar fixtures with Python integers."""
     result = []
     for t in itertools.combinations(range(len(y)), 3):
         a, b, c = (y[i] for i in t)
         orient = cross(sub(b, a), sub(c, a))
         if orient == 0:
-            return None
+            continue
+        circle = list(t)
         empty = True
         for i, d in enumerate(y):
             if i in t:
@@ -34,11 +35,21 @@ def empty_circles(y):
                 norm2(u) * cross(v, w) - norm2(v) * cross(u, w) + norm2(w) * cross(u, v)
             )
             if det == 0:
-                return None
+                circle.append(i)
             if det * orient > 0:
                 empty = False
-        if empty:
-            result.append(t)
+        if not empty:
+            continue
+        if len(circle) > 3:
+            # A fan triangle contains the anchor and a polygon boundary edge.
+            anchor = min(circle, key=y.__getitem__)
+            if anchor not in t:
+                continue
+            u, v = (y[j] for j in t if j != anchor)
+            sides = [cross(sub(v, u), sub(y[j], u)) for j in circle]
+            if min(sides) < 0 < max(sides):
+                continue
+        result.append(t)
     return tuple(result)
 
 

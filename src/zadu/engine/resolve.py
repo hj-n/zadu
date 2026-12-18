@@ -86,7 +86,7 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         validate_nd_options(params["graph_mode"], params["tie_method"])
     if definition.alias == "mrre":
         validate_mrre_options(params["tie_method"], params["normalization"])
-    if definition.alias in {"dtm", "kl_div"}:
+    if definition.alias in {"dtm", "kl_div", "gi"}:
         params = module.resolve_options(n_samples, **params)
     elif "sigma" in params:
         params["sigma"] = validate_positive_real(params["sigma"], "sigma")

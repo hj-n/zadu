@@ -260,7 +260,7 @@ METRICS = (
         params=("n_triplets", "random_seed", "sampling", "scale"),
         label=True,
     ),
-    _metric("gap_index", "gi", params=("metric",), workspace="gap"),
+    _metric("gap_index", "gi", params=("metric", "denominator_floor"), workspace="gap"),
 )
 
 METRIC_BY_ID = {metric.id: metric for metric in METRICS}

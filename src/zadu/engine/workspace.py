@@ -44,18 +44,23 @@ def procrustes_workspace(n: int, d: int, e: int, k: int, itemsize: int = 8):
     )
 
 
+def gap_row_bytes(d: int, itemsize: int = 8):
+    return max(8, itemsize) * (64 * max(2, d) + 128)
+
+
 def gap_workspace(
     n: int, d: int, e: int = 2, itemsize: int = 8, *, precomputed: bool = False
 ):
     """Allow for linear-size 2D triangulation, results, validation and blocks.
 
-    Qhull's native allocator is estimated, not intercepted. User-defined
+    The estimate includes Python face adjacency and blocked integer coordinates.
+    Qhull's native allocator and variable-width integers are estimated. User-defined
     distance functions may allocate additional memory outside this contract.
     """
     return MetricWorkspace(
         fixed_bytes=(
-            64 * 1024 + n * (1024 + d + e) + (32 * n * n if precomputed else 0)
+            64 * 1024 + n * (4096 + d + e) + (32 * n * n if precomputed else 0)
         ),
-        bytes_per_row=max(8, itemsize) * (6 * max(2 if precomputed else d, e) + 64),
+        bytes_per_row=gap_row_bytes(2 if precomputed else d, itemsize),
         rows=max(1, 2 * n),
     )

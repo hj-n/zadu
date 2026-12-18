@@ -127,7 +127,7 @@ def test_gap_index_rejects_impossible_budget_before_triangulation(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Delaunay must not start before the workspace guard")
 
-    monkeypatch.setattr(gap_index, "Delaunay", unexpected)
+    monkeypatch.setattr(gap_index, "triangulate", unexpected)
     with pytest.raises(MemoryError):
         ZADU([{"id": "gi"}], x, max_memory_bytes=1024).measure(x[:, :2])
 

@@ -13,7 +13,7 @@ from .lean_gi import EVIDENCE, exact_targets, recorded_targets
 from .reference.gap import empty_circles, reference
 
 
-@pytest.mark.parametrize("slope", [3, 10, 31])
+@pytest.mark.parametrize("slope", [3, 10, 31, 10000])
 def test_flip(slope):
     first, second = [f"gi_flip_{slope}_{d}" for d in ("ac", "bd")]
     x = DATA[first]["original"]

@@ -2,7 +2,7 @@
 
 from fractions import Fraction as F
 
-from .checks import DATA, ROOT, check_design, check_regions, read
+from .checks import DATA, ROOT, check_regions, read
 from .lean_common import (
     PROJECT,
     implementation_error,
@@ -18,7 +18,6 @@ TOL = SPEC["comparison"]["absolute_tolerance"]
 CASES = [
     c for c in read(SPEC["fixtures"]) if "kite" in c or c["dataset"] == "thin_share"
 ]
-PUBLIC = [c for c in CASES if "profile" not in c]
 
 
 def source_hash():
@@ -34,19 +33,21 @@ def source_hash():
 
 
 def inputs():
-    return [dict(id=c["id"], **DATA[c["dataset"]]) for c in PUBLIC]
+    return [dict(id=c["id"], **DATA[c["dataset"]]) for c in CASES]
 
 
 def exact_targets(answers):
-    by_dataset = {}
-    for c, a in zip(PUBLIC, answers, strict=True):
+    targets = {}
+    for c, a in zip(CASES, answers, strict=True):
         data = DATA[c["dataset"]]
         x, y = data["original"], data["projection"]
         faces = empty_circles(y)
-        if not faces or len(faces) != 2 or c["params"]:
-            raise ValueError(
-                "Expected two strict Delaunay faces and default parameters"
-            )
+        if (
+            not faces
+            or len(faces) != 2
+            or c["params"] not in ({}, {"denominator_floor": 1e-6})
+        ):
+            raise ValueError("Expected two strict Delaunay faces and a supported floor")
         paper, rows = reference(x, y, faces)
         released, _ = reference(x, y, faces, denominator_floor=F(1, 10**6))
         p, q, _ = zip(*rows.values(), strict=True)
@@ -69,13 +70,8 @@ def exact_targets(answers):
             or ("reciprocal" in c.get("kite", {}) and released != bound)
         ):
             raise ValueError(f"Exact GI disagreement for {c['id']}")
-        by_dataset[c["dataset"]] = (paper, released)
-    targets = {}
-    for c in CASES:
-        paper, released = by_dataset[c["dataset"]]
-        if c not in PUBLIC and c["params"] != {"denominator_floor": 0.0}:
-            raise ValueError("Expected the paper denominator")
-        targets[c["id"]] = ({"gap_index": released if c in PUBLIC else paper}, {})
+        value = released if c["params"].get("denominator_floor") else paper
+        targets[c["id"]] = ({"gap_index": value}, {})
         implementation_error(c["expected"], {}, targets[c["id"]], TOL)
     return targets
 
@@ -87,14 +83,11 @@ def recorded_targets():
 def compare_geometry(answers):
     targets = exact_targets(answers)
     for case in CASES:
-        if case in PUBLIC:
-            check_regions(case, TOL)
-        else:
-            check_design("gi", case, TOL, exact=targets[case["id"]])
+        check_regions(case, TOL)
     return targets
 
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "gi", "GI.Flip", SPEC, PUBLIC, source_hash, inputs, compare_geometry
+        "gi", "GI.Flip", SPEC, CASES, source_hash, inputs, compare_geometry
     )

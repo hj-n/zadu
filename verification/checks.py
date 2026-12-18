@@ -30,6 +30,8 @@ DATA = read("fixtures/datasets.json")
 DATA["mrre_witness"] = witness()
 DATA["mrre_only_neighbor"] = dict(original=[[0], [1]], projection=[[1], [1]])
 for case in read("fixtures/gi.json"):
+    if "coordinates" in case:
+        DATA[case["dataset"]] = case["coordinates"]
     if "kite" in case:
         DATA[case["dataset"]] = layout(**case["kite"])
 for case in read("fixtures/cadi.json"):
@@ -347,8 +349,9 @@ def check_regions(case, tol):
     data = DATA[case["dataset"]]
     x, y = data["original"], data["projection"]
     faces = gap.empty_circles(y)
-    _, rows = gap.reference(x, y, faces, denominator_floor=1e-6)
-    result = gap_index.compute(np.array(x, float), np.array(y, float))
+    floor = case["params"].get("denominator_floor", 0.0)
+    _, rows = gap.reference(x, y, faces, denominator_floor=floor)
+    result = gap_index.compute(np.array(x, float), np.array(y, float), **case["params"])
     actual = {
         tuple(sorted(face)): [p, q, d]
         for face, p, q, d in zip(
@@ -366,15 +369,14 @@ def check_regions(case, tol):
     shares = {key: pair[:2] for key, pair in actual.items()}
     error = compare_values(shares, {key: pair[:2] for key, pair in rows.items()}, tol)
     observed = {key: triple[2] for key, triple in actual.items()}
-    recomputed = {key: (q - p) / max(p, q, 1e-6) for key, (p, q) in shares.items()}
+    recomputed = {key: (q - p) / max(p, q, floor) for key, (p, q) in shares.items()}
     formula_error = compare_values(observed, recomputed, tol)
-    regional_tol = case.get("deformation_atol", tol)
     independent = compare_values(
-        observed, {key: triple[2] for key, triple in rows.items()}, regional_tol
+        observed, {key: triple[2] for key, triple in rows.items()}, tol
     )
     return {
         "share_error": error,
         "formula_error": formula_error,
         "deformation_error": independent,
-        "deformation_atol": regional_tol,
+        "deformation_atol": tol,
     }

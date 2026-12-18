@@ -33,9 +33,9 @@ def calculate(alias, data, params, *, events=(), seed=0):
     if alias == "gi":
         faces = gap.empty_circles(y)
         if not faces:
-            raise ValueError("This reference needs a general-position planar layout")
+            raise ValueError("This reference needs a nondegenerate planar layout")
         value, _ = gap.reference(
-            x, y, faces, denominator_floor=params.get("denominator_floor", 1e-6)
+            x, y, faces, denominator_floor=params.get("denominator_floor", 0.0)
         )
         return {"gap_index": float(value)}, {}
     if alias == "snc":

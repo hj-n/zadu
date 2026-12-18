@@ -11,7 +11,7 @@
   ],
   "interpretation": {
     "purpose": "Measure changes in the relative areas of empty regions in a planar projection.",
-    "definition": "Match the same triples of observations. Divide each area by its own space’s total. Write w for the larger share. The deformation is projected minus original share divided by max(w, 1e-6). Take the w-weighted mean of absolute deformations.",
+    "definition": "Match each projected Delaunay triangle to the same original row IDs. Normalize areas separately to obtain p and q. With w = max(p, q), take the w-weighted mean of |q − p| / max(w, denominator_floor). A zero weight contributes zero.",
     "interpretation": "Lower is better, from zero to one. Each signed deformation describes a triangle of the projected Delaunay triangulation."
   },
   "outputs": {
@@ -29,9 +29,13 @@
         "runner"
       ]
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "denominator_floor=0.0 by default, 1e-6 for compatibility. A zero weight contributes zero."
+      "scope": "Use denominator_floor=0.0 by default. A floor of 1e-6 restores the earlier denominator. Resolve empty-circle ties by the lexicographically first projected point.",
+      "paths": [
+        "direct",
+        "runner"
+      ]
     }
   },
   "fixtures": "fixtures/gi.json",
@@ -40,13 +44,12 @@
     "dtype": "float64",
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
-    "rationale": "Use 1e-12 for the scalar, area shares and the deformation formula applied to computed shares. On thin_share the large triangle has an edge ratio near one million. A length-based area calculation can amplify binary64 roundoff on that scale. Allow 1e-9 only for the end-to-end regional deformation there, and record its error separately.",
-    "reference": "The reference enumerates empty circumcircles with integer determinants and computes areas using coordinate minors. It checks small planar layouts with unique faces.",
+    "rationale": "Use one absolute tolerance for the scalar, both area shares and the signed deformation. Match triangle row IDs exactly.",
+    "reference": "Enumerate empty circumcircles with integer determinants and compute original areas from coordinate minors. For cocircular vertices check the fan by testing its outer edges.",
     "out_of_scope": [
       "optional accelerators",
-      "user-provided intermediate arrays",
       "large datasets",
-      "Cocircular cases and arbitrary distance functions"
+      "arbitrary distance functions"
     ]
   },
   "review": {
