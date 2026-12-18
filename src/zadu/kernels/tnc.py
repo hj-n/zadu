@@ -5,6 +5,7 @@ from functools import lru_cache
 from math import comb
 
 import numpy as np
+from numba import config, njit
 
 from .ranking import (
     DEFAULT_WORK_BYTES,
@@ -153,6 +154,18 @@ def _distance_rows(points, distance_block, rows):
             yield RankQuery(RankRow(ids, ordered[:-1] == ordered[1:]), len(points))
 
 
+@njit(cache=True, nogil=True)
+def _fixed_sums(ids, low, high, k, include):
+    """Sum doubled mean excesses when no tie straddles the cutoff."""
+    total = filtered = 0
+    for pos in range(k):
+        excess = max(low[pos] + high[pos] - 2 * k, 0)
+        total += excess
+        if len(include) and include[ids[pos]]:
+            filtered += excess
+    return 0.5 * total, 0.5 * filtered
+
+
 def expected_penalties(
     orig,
     emb,
@@ -190,6 +203,8 @@ def expected_penalties(
         (k, normal.get(k), aware.get(k)) for k in sorted(normal.keys() | aware.keys())
     ]
     joint = lru_cache(maxsize=512)(_joint)
+    no_filter = np.empty(0, dtype=bool)
+    compiled_sums = n >= 1024 and not config.DISABLE_JIT
     for i, (qx, qy) in enumerate(zip(xs, ys, strict=True)):
         x, y = qx.row, qy.row
         same_order = np.array_equal(x.indices, y.indices) and np.array_equal(
@@ -225,6 +240,14 @@ def expected_penalties(
                         joint,
                         masks[d] if ca is not None else None,
                         plain is not None,
+                    )
+                elif compiled_sums:
+                    total, filtered = _fixed_sums(
+                        target.indices,
+                        base[0],
+                        base[1],
+                        k,
+                        masks[d] if ca is not None else no_filter,
                     )
                 else:
                     # Twice the excess is integral even for half ranks.

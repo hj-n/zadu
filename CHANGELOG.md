@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **NumPy speeds up short Euclidean neighbor lists and shared ranks.**
+  T&C, class-aware T&C and MRRE can select a stable prefix in one pass
+  and count integer-distance ties in a bounded histogram. Compiled
+  penalty sums apply only when no tie crosses the cutoff.
+
 - **Label T&C reuses class centroids for binary DSC comparisons.**
   Repeated projections can also reuse original DSC and CH-A scores
   when the ordered label assignments and resolved options match.

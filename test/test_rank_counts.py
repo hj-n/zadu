@@ -94,3 +94,66 @@ def test_jit_and_numpy_counts_agree_on_tie_intervals(monkeypatch):
     )
     monkeypatch.setattr(ranking.config, "DISABLE_JIT", 1)
     np.testing.assert_equal(q.lookup(ids, 3), result)
+
+
+@pytest.mark.parametrize("k", [1, 5, 20, 64])
+def test_short_prefix_keeps_stable_internal_ties_and_skips_self(k):
+    rng = np.random.default_rng(815)
+    values = rng.permutation(1200).astype(float)
+    values[values < k] = 0
+    values[values == 100] = np.inf
+    ids, tied = ranking._short_prefix(values, k, 1.0)
+    np.testing.assert_array_equal(ids, np.argsort(values, kind="stable")[:k])
+    assert tied.all()
+    # One more equal entry makes truncation unsafe.
+    values[values == k] = 0
+    assert ranking._short_prefix(values, k, 1.0) is None
+
+
+def test_short_prefix_declines_ambiguous_or_adversarial_rows():
+    values = np.arange(1, 1026, dtype=float)
+    values[5] = np.nextafter(values[4], np.inf)
+    guard = 1.0 + 1e-14
+    assert ranking._short_prefix(values, 5, guard) is None
+    assert ranking._short_prefix(values, 20, guard) is None
+    assert ranking._short_prefix(values[::-1].copy(), 5, guard) is None
+
+
+@pytest.mark.parametrize("width", [0, 3, 20])
+@pytest.mark.parametrize("limit", [0, 2048])
+def test_grid_counts_recover_zero_ties_and_index_order(width, limit):
+    values = np.arange(1024, dtype=float) % 17
+    values[1] = np.inf
+    values[2] = 2.0**53
+    ids = np.arange(0, 340, 17, dtype=np.intp)[::-1].copy()
+    values[ids[::2]] = limit
+    ranks, low, high = ranking._grid_counts(values, ids, width, limit)
+    expected = np.argsort(np.argsort(values, kind="stable")) + 1
+    np.testing.assert_equal(ranks, expected[ids[:width]])
+    np.testing.assert_equal(low, [1 + (values < values[j]).sum() for j in ids])
+    np.testing.assert_equal(high, [(values <= values[j]).sum() for j in ids])
+
+
+def test_fast_shared_ranks_match_complete_order_at_multiple_cutoffs(monkeypatch):
+    rng = np.random.default_rng(922)
+    x = rng.integers(0, 10, (1031, 16)).astype(float)
+    y = rng.normal(size=(len(x), 2))
+    labels = np.where(np.arange(len(x)) % 3, "left", "right")
+    specs = [make_spec("tnc", k=k) for k in (1, 20)] + [
+        make_spec("ca_tnc", k=5),
+        make_spec("ca_tnc", k=20),
+        make_spec("mrre", k=16),
+    ]
+    runner = ZADU(specs, x, return_local=True)
+    actual = runner.measure(y, labels)
+    stats = next(
+        r["details"]["orig_refinement"]
+        for r in runner.last_run_info["resources"]
+        if r["kind"] == "expected_tnc"
+    )
+    if not ranking.config.DISABLE_JIT:
+        assert stats["insertion_rows"] and stats["histogram_rows"]
+    monkeypatch.setattr(ranking, "MAX_SELECTED", 0)
+    monkeypatch.setattr(ranking.config, "DISABLE_JIT", True)
+    full = ZADU(specs, x, return_local=True).measure(y, labels)
+    np.testing.assert_equal(actual, full)

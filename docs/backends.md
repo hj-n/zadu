@@ -110,6 +110,11 @@ The NumPy provider can accelerate exact Euclidean prefixes in several ways.
   dot products fit exactly in binary64, including intermediate sums.
   For other eligible coordinates, `symmetric_tiles` indicates reuse of
   transposed distance blocks within the working memory budget.
+- On large inputs with short neighbor lists, a compiled scan can keep
+  the first k candidates in order and track the nearest excluded distance.
+  Equal distances retain row order. A tie across the cutoff, an uncertain
+  comparison or too many insertions sends the row to the general selector.
+  The `insertion_rows` counter reports successful scans.
 - `sampled_rows` counts rows where a subset provides an upper bound on
   the kth distance. Every entry is checked against that bound, including
   possible ties. The sample affects runtime only.
@@ -121,6 +126,9 @@ The two resources identify each other in `details["shared_with"]`. The
 `rank_comparisons` record then has zero build time.
 
 For narrow neighborhoods, the runner can count ranks for selected points.
+For bounded integral squared distances, a histogram can count each
+distance and record how many rows with that distance appeared earlier.
+This gives both the rank interval and the index-based rank.
 It includes the entire tie group at the cutoff. The `orig_refinement`
 and `emb_refinement` entries report rows evaluated by direct counting
 (`selected_rows`), integer histograms (`histogram_rows`), or a return to

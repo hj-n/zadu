@@ -37,6 +37,7 @@ class RankStats:
     grid_gram: bool = False
     symmetric_tiles: bool = False
     sampled_rows: int = 0
+    insertion_rows: int = 0
     batch_rows: int = 0
     batch_fallback_rows: int = 0
     tree_rows: int = 0
@@ -227,6 +228,45 @@ def _prefix_ids(distances, k, guard, stats):
     return ids[np.argsort(distances[ids], kind="stable")]
 
 
+@njit(cache=True, nogil=True)
+def _short_prefix(values, k, guard):
+    """Keep the first k entries in stable order and the best excluded value."""
+    ids = np.zeros(k, dtype=np.intp)
+    best = np.full(k, np.inf)
+    outside = np.inf
+    updates = 0
+    for j in range(len(values)):
+        value = values[j]
+        if value >= outside:
+            continue
+        if value >= best[k - 1]:
+            outside = value
+            continue
+        # Avoid quadratic behavior on descending or adversarial inputs.
+        updates += 1
+        if updates > 16 * k + 32:
+            return None
+        outside = best[k - 1]
+        pos = k - 1
+        while pos and best[pos - 1] > value:
+            best[pos] = best[pos - 1]
+            ids[pos] = ids[pos - 1]
+            pos -= 1
+        best[pos], ids[pos] = value, j
+
+    # A crossing tie needs the complete group. Positive non-grid
+    # comparisons must be certified even strictly inside the prefix.
+    if best[k - 1] * guard >= outside:
+        return None
+    tied = np.empty(k - 1, dtype=np.bool_)
+    for pos in range(k - 1):
+        a, b = best[pos], best[pos + 1]
+        if guard > 1 and a > 0 and a * guard >= b:
+            return None
+        tied[pos] = a == b
+    return ids, tied
+
+
 def _order(points, i, distances, k, guard, stats, cache=None):
     n = len(points)
     if guard is None:
@@ -237,6 +277,11 @@ def _order(points, i, distances, k, guard, stats, cache=None):
         stats.refined_candidates += len(ids)
     else:
         distances[i] = np.inf
+        if not config.DISABLE_JIT and n >= 1024 and k <= MAX_SELECTED:
+            prefix = _short_prefix(distances, k, guard)
+            if prefix is not None:
+                stats.insertion_rows += 1
+                return RankRow(*prefix)
         if k < n - 1:
             ids = _prefix_ids(distances, k, guard, stats)
         else:
@@ -391,12 +436,23 @@ class RankQuery:
         """Return index ranks up to width, and optional full tie intervals."""
         row = self.row
         if self.distances is not None:
-            if intervals and self.guard == 1 and len(ids) > 24:
+            if (
+                self.guard == 1
+                and len(ids) >= 16
+                and (intervals or not config.DISABLE_JIT)
+            ):
                 # The largest requested distance bounds the histogram.
                 # Larger distances, including the anchor, share one overflow bin.
                 limit = int(self.distances[ids].max())
                 if limit <= 2 * self.n:
                     self.stats.histogram_rows += 1
+                    if not config.DISABLE_JIT:
+                        return _grid_counts(
+                            self.distances,
+                            np.ascontiguousarray(ids, dtype=np.intp),
+                            width,
+                            limit,
+                        )
                     return self._histogram(ids, width, limit)
             if len(ids) <= MAX_SELECTED:
                 result = self._count(ids, width, intervals)
@@ -474,6 +530,32 @@ class RankQuery:
                     ranks[pos] = first
             low[pos], high[pos] = first, last
         return ranks, low, high
+
+
+@njit(cache=True, nogil=True)
+def _grid_counts(values, ids, width, limit):
+    """One histogram pass, retaining each row ID's position within its tie."""
+    cdf = np.zeros(limit + 2, dtype=np.int64)
+    earlier = np.empty(len(values) if width else 0, dtype=np.int64)
+    for i in range(len(values)):
+        # Distances above the requested range (including self) contribute
+        # to no rank. Clamp before the cast to handle infinity.
+        slot = int(min(values[i], limit + 1.0))
+        if width:
+            earlier[i] = cdf[slot]
+        cdf[slot] += 1
+    for j in range(1, limit + 1):
+        cdf[j] += cdf[j - 1]
+    low = np.empty(len(ids), dtype=np.int64)
+    high = np.empty_like(low)
+    ranks = np.empty(width, dtype=np.int64)
+    for pos, j in enumerate(ids):
+        slot = int(values[j])
+        low[pos] = 1 if slot == 0 else cdf[slot - 1] + 1
+        high[pos] = cdf[slot]
+        if pos < width:
+            ranks[pos] = low[pos] + earlier[j]
+    return ranks, low, high
 
 
 @njit(cache=True, nogil=True)
