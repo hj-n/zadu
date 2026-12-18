@@ -1,9 +1,8 @@
 # Pointwise scores
 
 Some measures expose per-sample distortions in addition to their global score.
-Set `return_local=True` when constructing the runner:
-
-The example uses the arrays from the [quickstart](../getting-started/quickstart.md).
+Set `return_local=True` when constructing the runner. This example uses
+the arrays from the [quickstart](../getting-started/quickstart.md).
 
 ```python
 from zadu import ZADU
@@ -26,14 +25,14 @@ output contributes `None` at its position in `local_scores`.
 
 ## Supported measures
 
-The following measures provide pointwise scores:
+For exact dictionary keys, see the [pointwise return table](../measures/index.md#pointwise-return-keys).
 
 - [Trustworthiness & Continuity](../measures/trustworthiness-continuity.md) (`tnc`)
-- Mean Relative Rank Error (`mrre`)
-- Local Continuity Meta-Criteria (`lcmc`)
-- Neighborhood Hit (`nh`)
-- Class-Aware Trustworthiness & Continuity (`ca_tnc`)
-- Steadiness & Cohesiveness (`snc`)
+- [Mean Relative Rank Error](../measures/mean-relative-rank-error.md) (`mrre`)
+- [Local Continuity Meta-Criteria](../measures/local-continuity-meta-criteria.md) (`lcmc`)
+- [Neighborhood Hit](../measures/neighborhood-hit.md) (`nh`)
+- [Class-Aware Trustworthiness & Continuity](../measures/class-aware-trustworthiness-continuity.md) (`ca_tnc`)
+- [Steadiness & Cohesiveness](../measures/steadiness-cohesiveness.md) (`snc`)
 
 Each local array has shape `(n,)` in sample row order. The direction matches
 the corresponding global output: larger values mean better preservation for

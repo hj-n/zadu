@@ -1,6 +1,8 @@
 # Installation
 
-ZADU requires Python 3.10 or newer.
+ZADU requires Python 3.10 or newer. These docs cover the **0.6.0 candidate**.
+The latest PyPI release may have different defaults. If you have an older
+installation, see [Migrating from 0.5.4](../guides/migration.md).
 
 ## Base package
 
@@ -13,6 +15,25 @@ python -m pip install zadu
 The base package supports all 22 measures and installs NumPy, SciPy,
 scikit-learn, Numba, HDBSCAN, and threadpoolctl. Matplotlib, MLX, and PyTorch
 are optional.
+
+## Match these examples
+
+For the development version, run the following from the root of your
+candidate checkout. Use the same Python environment for installation and
+evaluation.
+
+```bash
+python -m pip install -e .
+python -c "import zadu, importlib.metadata as m; print(m.version('zadu'), zadu.__file__)"
+git rev-parse HEAD
+```
+
+Check the module path and commit as well as the version. An editable
+checkout can still report the previous release number. For optional
+features in this checkout, install extras locally, for example
+`python -m pip install -e ".[vis]"`.
+
+Continue to the [quickstart](quickstart.md) for a first evaluation.
 
 ## Optional visualization
 

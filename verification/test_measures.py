@@ -97,18 +97,22 @@ def test_readme_tables_and_links():
             assert (README.parent / target).is_file(), target
 
 
+def check_comparison_table(path, scores):
+    text = path.read_text(encoding="utf-8").replace("**", "")
+    for name, (tnc, stress) in zip(("PCA", "Isomap"), scores, strict=True):
+        assert (
+            f"| {name} | {tnc['trustworthiness']:.3f} | {tnc['continuity']:.3f} | "
+            f"{stress['scale_normalized_stress']:.3f} |"
+        ) in text
+
+
 def test_readme_examples():
     scope = {}
     blocks = python_blocks(README)
     with threadpool_limits(limits=1):
         for block in blocks:
             exec(compile(block, str(README), "exec"), scope)
-    text = README.read_text(encoding="utf-8").replace("**", "")
-    for name, (tnc, stress) in zip(("PCA", "Isomap"), scope["scores"], strict=True):
-        assert (
-            f"| {name} | {tnc['trustworthiness']:.3f} | {tnc['continuity']:.3f} | "
-            f"{stress['scale_normalized_stress']:.3f} |"
-        ) in text
+    check_comparison_table(README, scope["scores"])
     assert scope["local_scores"][0]["local_trustworthiness"].shape == (800,)
     assert scope["item"].index == 1
 
@@ -173,3 +177,79 @@ def test_migration_examples_and_measure_coverage():
     )
     assert scope["indexed"] == dict(trustworthiness=1.0, continuity=1.0)
     assert scope["coverage"] == [0.8, 1.0]
+
+
+def test_measure_chooser_matches_registry():
+    guide = (DOCS / "guides/choosing-measures.md").read_text(encoding="utf-8")
+    rows = re.findall(
+        r"^\| \[`(\w+)`\]\(\.\./(measures/[^)]+)\).*?\| (Yes|No) \| (Yes|No) \|$",
+        guide,
+        re.M,
+    )
+    assert len(rows) == len(METRICS)
+    assert {
+        alias: ("docs/" + path, labels == "Yes", pointwise == "Yes")
+        for alias, path, labels, pointwise in rows
+    } == {
+        m.alias: (specification(m)["documentation"], m.needs_label, m.supports_local)
+        for m in METRICS
+    }
+
+
+def run_examples(page, inputs=None):
+    path = DOCS / f"{page}.md"
+    blocks = python_blocks(path)
+    assert blocks
+    scope = dict(inputs or {})
+    with threadpool_limits(limits=1):
+        for block in blocks:
+            exec(compile(block, str(path), "exec"), scope)
+    return scope
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "backends",
+        "guides/choosing-measures",
+        "guides/evaluating-projections",
+        "guides/execution",
+        "guides/local-scores",
+        "performance/index",
+        "reference/configuration",
+        "reference/direct-measures",
+    ],
+)
+def test_examples_using_quickstart_data(page, quickstart):
+    run_examples(page, quickstart)
+
+
+def test_quickstart_output(capsys):
+    run_examples("getting-started/quickstart")
+    output = capsys.readouterr().out
+    guide = (DOCS / "getting-started/quickstart.md").read_text(encoding="utf-8")
+    assert re.search(r"`{3}text\n(.*?)\n`{3}", guide, re.S)[1] in output
+    assert f"{float(output.splitlines()[-1]):.1%}" in guide
+
+
+def test_comparison_tables_and_pointwise_example():
+    scope = run_examples("guides/comparing-embeddings")
+    scores = [global_scores for global_scores, _ in scope["results"]]
+    for page in ("index.md", "guides/comparing-embeddings.md"):
+        check_comparison_table(DOCS / page, scores)
+    for _, local in scope["results"]:
+        assert local[0]["local_trustworthiness"].shape == (800,)
+        assert local[1] is None
+    assert len(scope["worst"]) == 5
+    assert all(len(scores) == 3 for scores in scope["by_width"])
+
+
+def test_reproducibility_example():
+    scope = run_examples("guides/reproducibility")
+    assert scope["record"]["effective"][1]["n_triplets"] == 6000
+    assert scope["repeated_scores"] == scope["record"]["scores"]
+
+
+def test_streaming_example():
+    batch = run_examples("guides/many-projections")
+    assert batch["runner"].last_run_info["embedding_count"] == 3

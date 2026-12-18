@@ -1,10 +1,13 @@
 # Quickstart
 
+After [installation](installation.md), supply the original rows once and
+evaluate each embedding with the same runner. The examples below run in order.
+
 ## Evaluate a PCA projection
 
 This example uses the Iris dataset bundled with scikit-learn. Each of its 150
 rows is one sample with four measurements. PCA produces two coordinates for
-each row; no dataset download is needed.
+each row. All data are local.
 
 ```python
 from sklearn.datasets import load_iris
@@ -34,13 +37,14 @@ Continuity:      0.991
 Stress:          0.042
 ```
 
-Results follow the order of `specs`:
+The result is a list of dictionaries in specification order. The first
+request returns two scores and the second returns one.
 
 - **Trustworthiness** decreases when points that were far apart become
   neighbors in the projection.
 - **Continuity** decreases when original neighbors become separated.
 - **Stress** measures the discrepancy between original and projected
-  pairwise distances. Smaller is better; 0 means the distances match.
+  pairwise distances. Smaller is better. Zero means the distances match.
 
 T&C scores range from 0 to 1, with 1 indicating preserved neighborhoods at the
 chosen `k`. The `k=10` setting evaluates ten neighbors per sample. These scores
@@ -57,8 +61,9 @@ scores = ZADU(specs, original).measure(projection, label=labels)
 print(scores[0]["neighborhood_hit"])
 ```
 
-Neighborhood Hit ranges from 0 to 1. It describes label agreement in the
-projection; it does not compare those neighborhoods with the original space.
+Here, 93.2% of the ten nearest neighbors per row share the row's label
+on average. Neighborhood Hit ranges from 0 to 1 and measures label
+agreement within the projection alone.
 See [Choose measures](../guides/choosing-measures.md) for that distinction.
 
 ## Use named identifiers
@@ -92,3 +97,9 @@ Input restrictions differ by measure. For example, Pearson needs nonconstant
 pairwise distances, while Neighborhood Hit accepts a single class and returns
 1 for it. See the [measure reference](../measures/index.md) for parameters and
 [API reference](../reference/zadu.md) for return values and exceptions.
+
+## Next steps
+
+[Compare PCA and Isomap](../guides/comparing-embeddings.md), find the
+[points with the largest distortions](../guides/local-scores.md), or
+[select measures for your question](../guides/choosing-measures.md).

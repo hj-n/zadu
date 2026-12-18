@@ -1,41 +1,51 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
 # ZADU
 
-ZADU measures what changes when high-dimensional data is projected into fewer
-dimensions. Its 22 measures cover neighborhoods, distances, class structure,
-density, and empty regions in scatterplots.
+Evaluate how well a low-dimensional embedding preserves the original data.
+Compare neighborhoods, distances and groups across projections, or locate
+distortions point by point.
 
-Provide the original data and a projection of the same samples. ZADU returns
-one result for each measure you select.
+[Run the quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
+[Choose a measure](guides/choosing-measures.md){ .md-button }
 
-```python
-from sklearn.datasets import load_iris
-from sklearn.decomposition import PCA
-from zadu import ZADU
+**Working with 0.5.4?** These pages describe the 0.6.0 candidate.
+[Check which defaults changed](guides/migration.md) before comparing scores.
 
-original, labels = load_iris(return_X_y=True)
-projection = PCA(n_components=2).fit_transform(original)
-scores = ZADU([{"id": "tnc", "params": {"k": 10}}], original).measure(projection)
-print(scores[0])  # trustworthiness and continuity; higher is better
-```
+## What does an embedding preserve?
 
-[Install ZADU](getting-started/installation.md){ .md-button .md-button--primary }
-[Quickstart](getting-started/quickstart.md){ .md-button }
+![The same 800 points on a 3D Swiss roll, projected with PCA and unfolded by Isomap](assets/swiss-roll.png)
 
-## Find what you need
+In this example, **Isomap preserves neighborhoods better**. PCA keeps
+straight-line distances closer to their original proportions. Color tracks
+position along the roll.
 
-| Task | Documentation |
+| Embedding | Trustworthiness ↑ | Continuity ↑ | Scale-normalized stress ↓ |
+| --- | ---: | ---: | ---: |
+| PCA | 0.933 | 0.990 | **0.239** |
+| Isomap | **0.999** | **0.999** | 0.545 |
+
+[Reproduce the comparison](guides/comparing-embeddings.md) ·
+[Inspect individual points](guides/local-scores.md) ·
+[Plot local scores](guides/visualization.md)
+
+## Work with ZADU
+
+| Task | Where to start |
 | --- | --- |
-| Compare defaults and preserve an earlier convention | [Migrating from 0.5.4](guides/migration.md) |
-| Decide what to measure and interpret the result | [Choose measures](guides/choosing-measures.md) |
-| Look up parameters, return keys, and papers | [Measure reference](measures/index.md) |
-| Compare projections of the same dataset | [Evaluate many projections](guides/many-projections.md) |
-| Locate distortion in a scatterplot | [Pointwise scores](guides/local-scores.md) and [Visualization](guides/visualization.md) |
-| Control memory use | [Memory and execution](guides/execution.md) |
-| Run supported calculations with MLX or PyTorch | [Execution backends](backends.md) |
-| Add a measure or report a problem | [Contributing](development/contributing.md) |
+| Evaluate your first embedding | [Install](getting-started/installation.md) · [Quickstart](getting-started/quickstart.md) · [Runner API](reference/zadu.md) |
+| Look up a measure | [All 22 measures](measures/index.md) · [Pointwise keys](measures/index.md#pointwise-return-keys) · [Direct calls](reference/direct-measures.md) |
+| Compare many embeddings | [Batch and streaming](guides/many-projections.md) · [Memory budgets](guides/execution.md) · [Devices](backends.md) |
+| Report a result | [Reproducibility](guides/reproducibility.md) · [Numerical checks and Lean proofs](correctness/index.md) · [Benchmarks](performance/0.6.0-benchmarks.md) |
+| Contribute | [Suggest a measure](development/contributing.md) · [Implement a measure](development/adding-a-measure.md) |
 
 ## Citation
 
-Cite the [ZADU paper](https://doi.org/10.1109/VIS54172.2023.00048) and the
-[software version you used](https://github.com/hj-n/zadu#citation).
-The [measure reference](measures/index.md) links each measure's original paper.
+If you use ZADU in your research, please cite the **IEEE VIS 2023** paper
+[ZADU: A Python Library for Evaluating the Reliability of Dimensionality Reduction Embeddings](https://doi.org/10.1109/VIS54172.2023.00048)
+by Jeon et al. and the [software version you used](https://github.com/hj-n/zadu#software-releases).
+Each [measure guide](measures/index.md) also credits its original sources.

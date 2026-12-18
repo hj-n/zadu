@@ -3,8 +3,16 @@
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. All 22 rows cover
 the development implementation.
-Source review, numerical comparisons and formal proofs are tracked separately.
-`not_run` means no formal proof has been checked.
+
+## How to read the evidence
+
+- **Sources** records whether the definition was checked against its references.
+- **Formal proof** identifies the mathematical statements checked in Lean.
+  These statements cover specific properties of the formula. They do not
+  certify the Python implementation. `not_run` means no proof has been checked.
+- **Checks passed** counts numerical comparisons with reference calculations
+  on the recorded examples. The table covers the CPU paths described below.
+  See [execution backends](../backends.md) for device-specific behavior.
 
 ## Measures
 

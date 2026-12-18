@@ -1,5 +1,8 @@
 # Measure reference
 
+[Choose by question, labels and pointwise support](../guides/choosing-measures.md)
+or [run a first example](../getting-started/quickstart.md).
+
 ZADU exposes 22 measures. Short aliases and full module IDs are accepted by
 `ZADU`; the tables below use the short aliases intended for specifications.
 Ranges describe ZADU's outputs. “Best” gives the target value for the

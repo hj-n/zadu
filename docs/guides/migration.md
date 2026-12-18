@@ -1,6 +1,6 @@
 # Migrating from 0.5.4
 
-The development checkout keeps the 22 short IDs, full measure names and
+The 0.6.0 candidate keeps the 22 short IDs, full measure names and
 result keys. Several defaults change what a score means. Record the
 checkout revision alongside your specifications. Until a new release is
 published, the package version alone cannot identify the implementation.
@@ -8,6 +8,18 @@ published, the package version alone cannot identify the implementation.
 If you compare projections across versions, score all candidates again
 with one set of options. For exact historical reproduction, keep the old
 environment, inputs, row order, estimator settings and random seeds.
+
+## Update your code
+
+- Check small datasets before reusing a fixed `k`. For T&C and CA-T&C,
+  `k=20` needs at least 22 rows. At `k=n-1`, every other row is a neighbor
+  and the maximum possible rank penalty is zero.
+- For direct T&C and CA-T&C calls, remove precomputed `knn_ranking_info`
+  to use expected ties. If you have rankings that break ties by index,
+  pass `tie_method="index"` explicitly.
+- Build a new runner after editing `runner.spec_list`. The current runner
+  retains its original plan. [Record the effective parameters](reproducibility.md)
+  to capture defaults that depend on the dataset size.
 
 ## Compare the two tie policies
 
