@@ -70,6 +70,22 @@ For NumPy neighbor resources, `details` records how many rows needed refinement
 and how many had a tie across the stored cutoff. When different requests share
 a table, the cutoff is the largest requested width.
 
+The NumPy provider can accelerate exact Euclidean prefixes in several ways.
+
+- In one or two dimensions, a tree finds candidates in the maximum
+  coordinate distance. The Euclidean distance to every omitted point
+  is at least the radius of that search. The provider accepts a prefix
+  only when its cutoff is strictly inside that radius after rounding
+  bounds and the order is unambiguous. It scans the full row otherwise.
+  See `tree_rows` and `tree_fallback_rows` for the two counts.
+- On bounded integer grids, `grid_gram` indicates that squared norms and
+  dot products fit exactly in binary64, including intermediate sums.
+  For other eligible coordinates, `symmetric_tiles` indicates reuse of
+  transposed distance blocks within the working memory budget.
+- `sampled_rows` counts rows where a subset provides an upper bound on
+  the kth distance. Every entry is checked against that bound, including
+  possible ties. The sample affects runtime only.
+
 For Euclidean data, NumPy can reuse one traversal for expected T&C or
 CA-T&C and the index ranks needed by MRRE or an index-based T&C request.
 The two resources identify each other in `details["shared_with"]`. The

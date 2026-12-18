@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **NumPy accelerates exact nearest-neighbor searches.** Low-dimensional
+  inputs can use a tree with a checked cutoff. Higher-dimensional inputs
+  can reuse symmetric distances or exact integer dot products. The
+  original row index still decides exact ties.
+
 - **DTM and density KL can share temporary Euclidean distance blocks**
   across bandwidths and masses. Chazal DTM orders only the required
   prefix for small masses. SNE and t-SNE reuse private distance storage

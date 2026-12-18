@@ -7,8 +7,8 @@ and sequential nonnegative addition give relative error bounded by gamma(d+2)
 (the subtraction error occurs twice). For d <= 2**30, multiplying the smaller
 computed value by 1 + 8*(d+2)*eps covers the ratio (1+gamma)/(1-gamma)
 including rounding of the test. Overlap triggers an integer comparison, never
-a decision that the distances are equal. No square root or BLAS dot product
-participates in this test.
+a decision that the distances are equal. No square root participates in this test. Gram products are
+restricted to integers for which all intermediate sums are exact.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from zadu.engine.resources import compact_index_dtype
@@ -32,6 +33,11 @@ MAX_SELECTED = 24
 @dataclass
 class RankStats:
     integer_grid: bool = False
+    grid_gram: bool = False
+    symmetric_tiles: bool = False
+    sampled_rows: int = 0
+    tree_rows: int = 0
+    tree_fallback_rows: int = 0
     dyadic_cache: bool = False
     histogram_rows: int = 0
     selected_rows: int = 0
@@ -197,6 +203,27 @@ def _refine(points, i, ids, tied, cache=None) -> None:
         tied[p] = key(ids[p])[0] == key(ids[p + 1])[0]
 
 
+def _prefix_ids(distances, k, guard, stats):
+    # The kth distance of ANY subset of >= k entries is an upper bound.
+    # Scan every point against it. Only the cost depends on sample quality.
+    step = len(distances) // max(64, 20 * k)
+    if step >= 2 and len(distances) >= 512:
+        sample = distances[::step]
+        bound = np.partition(sample, k - 1)[k - 1]
+        ids = np.flatnonzero(distances <= bound * guard)
+        stats.sampled_rows += 1
+        if len(ids) <= 16 * k + 32:
+            values = distances[ids]
+            if guard > 1:
+                # Refine only possible members of the true prefix.
+                limit = np.partition(values, k - 1)[k - 1]
+                ids = ids[values <= limit * guard]
+            return ids[np.argsort(distances[ids], kind="stable")]
+    limit = np.partition(distances, k - 1)[k - 1]
+    ids = np.flatnonzero(distances <= limit * guard)
+    return ids[np.argsort(distances[ids], kind="stable")]
+
+
 def _order(points, i, distances, k, guard, stats, cache=None):
     n = len(points)
     if guard is None:
@@ -208,9 +235,7 @@ def _order(points, i, distances, k, guard, stats, cache=None):
     else:
         distances[i] = np.inf
         if k < n - 1:
-            limit = np.partition(distances, k - 1)[k - 1]
-            candidates = np.flatnonzero(distances <= limit * guard)
-            ids = candidates[np.argsort(distances[candidates], kind="stable")]
+            ids = _prefix_ids(distances, k, guard, stats)
         else:
             ids = np.argsort(distances, kind="stable")[:-1]
         sorted_values = distances[ids]
@@ -241,12 +266,58 @@ def rank_rows(
         raise ValueError("Ranking needs 1 <= k < n and a positive block size")
     if stats is None:
         stats = RankStats()
-    for i, distances, guard, cache in _distances(points, block_rows, stats):
+    for i, distances, guard, cache in _distances(
+        points, block_rows, stats, prefix=k < n - 1
+    ):
         yield _order(points, i, distances, k, guard, stats, cache)
         del distances  # Release the row view before allocating the next tile.
 
 
-def _distances(points, block_rows, stats):
+def _prefix_tiles(points, block_rows, stats, cache):
+    n, d = points.shape
+    if stats.integer_grid:
+        # With |x| <= M and 4*d*M**2 <= 2**53, even the sum of
+        # absolute terms of ||x||² - 2<x,y> + ||y||² fits in binary64.
+        stats.grid_gram = True
+        norms = np.einsum("ij,ij->i", points, points)
+        for start in range(0, n, block_rows):
+            stop = min(start + block_rows, n)
+            tile = points[start:stop] @ points.T
+            tile *= -2
+            tile += norms[start:stop, None]
+            tile += norms
+            yield start, tile
+            del tile
+        return
+
+    # Only off-diagonal rectangles are retained (<4*n² bytes). Reserve
+    # a full row block, square diagonal scratch, a row of sort scratch,
+    # and the same exact-integer cache allowance as in _distances.
+    b = min(block_rows, n)
+    reserve = 256 * (d + 1) if cache is not None else 0
+    stats.symmetric_tiles = (
+        b < n and 4 * n + 16 * b + 64 + reserve <= RANK_CELL_BYTES * b
+    )
+    tails = []
+    for start in range(0, n, b):
+        stop = min(start + b, n)
+        x = points[start:stop]
+        if stats.symmetric_tiles:
+            tile = np.empty((stop - start, n))
+            for left, offset, tail in tails:
+                tile[:, left:offset] = tail[:, start - offset : stop - offset].T
+            tile[:, start:stop] = cdist(x, x, "sqeuclidean")
+            if stop < n:
+                tail = cdist(x, points[stop:], "sqeuclidean")
+                tile[:, stop:] = tail
+                tails.append((start, stop, tail))
+        else:
+            tile = cdist(x, points, "sqeuclidean")
+        yield start, tile
+        del tile
+
+
+def _distances(points, block_rows, stats, *, prefix=False):
     n = len(points)
     guard = _guard(points)
     # Leave half of the 64 bytes/cell workspace for tiles and row
@@ -260,11 +331,25 @@ def _distances(points, block_rows, stats):
         and min(block_rows, n) >= 8 * (points.shape[1] + 1)
     ):
         cache = _DyadicCache(points, stats)
-    # Here every term and partial sum is an integer <= 2**53. Only use
-    # contiguous float64 inputs so SciPy needs no unplanned coordinate copy.
+    # Grid terms and partial sums fit in 53 bits. Restrict compiled kernels
+    # to contiguous float64 so SciPy needs no unplanned coordinate copy.
     stats.integer_grid = (
         guard == 1.0 and points.dtype == np.float64 and points.flags.c_contiguous
     )
+    if (
+        prefix
+        and guard is not None
+        and n >= 512
+        and block_rows >= 16
+        and points.shape[1] >= 8
+        and points.dtype == np.float64
+        and points.flags.c_contiguous
+    ):
+        for start, tile in _prefix_tiles(points, block_rows, stats, cache):
+            for j in range(len(tile)):
+                yield start + j, tile[j], guard, cache
+            del tile
+        return
     for start in range(0, n, block_rows):
         stop = min(start + block_rows, n)
         if guard is None:
@@ -389,6 +474,42 @@ def rank_queries(points, k, block_rows, stats, *, prefix=True):
         del distances
 
 
+def _tree_neighbors(points, indices, block_rows, guard, stats):
+    """Certify a Euclidean prefix using an exact Chebyshev range bound."""
+    n, k = indices.shape
+    width = 2 * k + 8
+    tree = cKDTree(points)
+    stats.integer_grid = guard == 1
+    cache = _DyadicCache(points, stats) if guard > 1 and block_rows >= 32 else None
+    for start in range(0, n, block_rows):
+        stop = min(n, start + block_rows)
+        x = points[start:stop]
+        radii, ids = tree.query(x, width, p=np.inf, eps=0)
+        delta = points[ids] - x[:, None, :]
+        values = np.einsum("ijk,ijk->ij", delta, delta)
+        values[ids == np.arange(start, stop)[:, None]] = np.inf
+        order = np.lexsort((ids, values), axis=1)
+        sorted_values = np.take_along_axis(values, order[:, : k + 1], axis=1)
+        # Every omitted point is at least this far in max norm, hence
+        # also in Euclidean norm. Strict separation includes boundary ties.
+        uncertain = sorted_values[:, k - 1] * guard >= radii[:, -1] ** 2
+        if guard > 1:
+            left = sorted_values[:, :-1]
+            uncertain |= ((left > 0) & (left * guard >= sorted_values[:, 1:])).any(
+                axis=1
+            )
+        indices[start:stop] = np.take_along_axis(ids, order[:, :k], axis=1)
+        ok = ~uncertain
+        stats.tree_rows += int(ok.sum())
+        stats.tree_fallback_rows += int(uncertain.sum())
+        stats.boundary_tie_rows += int(
+            np.count_nonzero(ok & (sorted_values[:, k - 1] == sorted_values[:, k]))
+        )
+        for i in start + np.flatnonzero(uncertain):
+            row = squared_block(points, i, i + 1)[0]
+            indices[i] = _order(points, i, row, k, guard, stats, cache).indices[:k]
+
+
 def neighbors(
     points: np.ndarray,
     k: int,
@@ -403,6 +524,25 @@ def neighbors(
     if block_rows is None:
         block_rows = max(1, DEFAULT_WORK_BYTES // (n * RANK_CELL_BYTES))
     indices = np.empty((n, k), dtype=compact_index_dtype(n))
+    if stats is None:
+        stats = RankStats()
+    # At most n/4 candidates per row. The minimum block leaves 1024
+    # bytes/point for the tree, query scratch and exact fallback. A cache
+    # for the latter is enabled only with at least twice that budget.
+    if (
+        not with_ranking
+        and n >= 512
+        and 1 <= points.shape[1] <= 2
+        and block_rows >= 16
+        and k <= 64
+        and (2 * k + 8) * 4 <= n
+        and points.dtype == np.float64
+        and points.flags.c_contiguous
+    ):
+        guard = _guard(points)
+        if guard is not None:
+            _tree_neighbors(points, indices, block_rows, guard, stats)
+            return indices, None
     ranking = np.empty((n, n), dtype=indices.dtype) if with_ranking else None
     for i, row in enumerate(
         rank_rows(points, n - 1 if with_ranking else k, block_rows, stats)
