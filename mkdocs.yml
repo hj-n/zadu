@@ -87,6 +87,7 @@ nav:
       - Direct measure functions: reference/direct-measures.md
   - Performance:
       - Overview: performance/index.md
+      - 0.6.0 candidate benchmarks: performance/0.6.0-benchmarks.md
       - 0.5.1 acceleration report: performance/0.5.1-acceleration-report.md
   - Development:
       - Contributing: development/contributing.md

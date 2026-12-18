@@ -28,6 +28,35 @@ The PR targets are 10x for T&C and class-aware T&C, 4x for MRRE, 5x for LCMC,
 on a representative large input. These are review targets, not shared-CI timing
 gates; noisy pull-request runners only enforce correctness.
 
+## 0.6.0 candidate comparison
+
+The [report](../docs/performance/0.6.0-benchmarks.md) and
+[recorded timings](../docs/assets/benchmark-060-m4.csv) compare two Git snapshots on
+the same Apple M4. Use a full clone with the release tag and candidate commit.
+From the repository root on Apple Silicon, run the following in a fresh
+environment with Python 3.12.
+
+```bash
+python -m pip install -e ".[dev,mlx]"
+work=$(mktemp -d)
+mkdir "$work/base" "$work/candidate"
+git archive v0.5.4 src/zadu | tar -xf - -C "$work/base"
+git archive 12d99b7976baa5aaeb93aeda8ceb9c0bab106090 src/zadu | tar -xf - -C "$work/candidate"
+python benchmarks/benchmark_060.py --base "$work/base" --candidate "$work/candidate" --out "$work/results"
+```
+
+For a CPU run on macOS or Linux, install `.[dev]` and add `--backend numpy`.
+Use `--backend mlx` for the Metal subset. An interrupted run can resume with
+`--resume` in the same directory if the sources, script and environment are
+unchanged. Each JSON file contains input hashes, specifications, scores,
+timings, providers and memory measurements. The combined run writes
+`timings-both.csv`. The `base` and `candidate` profiles use version defaults
+with fixed seeds. The `earlier` profile switches the candidate to earlier
+scoring conventions where possible. Blank speed ratios indicate the baseline,
+a changed convention, an unmatched comparison, or an MLX request that ran
+entirely on the CPU. To regenerate the chart
+from the committed CSV, run `python benchmarks/plot_060.py`.
+
 ## Release-history comparison
 
 Compare the current source against the stable 2023 tag and the release

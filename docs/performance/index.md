@@ -43,6 +43,10 @@ changing dtype or backend.
 
 ## Published measurements
 
+The [0.6.0 candidate comparison](0.6.0-benchmarks.md) covers 22 measures,
+combined workloads, and repeated projections on an Apple M4. It separates
+default timings from comparisons with earlier scoring options.
+
 The [0.5.1 report](0.5.1-acceleration-report.md) records measurements from
 2026-08-23 at revision `94e71a9`, compared with v0.5.0 and v0.1.1 under one
 dependency environment. These are historical results, not measurements of the
