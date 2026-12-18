@@ -7,14 +7,18 @@
   <a href="https://hyeonword.com/zadu/"><img alt="Documentation" src="https://img.shields.io/badge/docs-GitHub%20Pages-4051b5"></a>
 </p>
 
-ZADU measures how dimensionality reduction changes neighborhoods, distances,
-and group structure. Compare embeddings of the same data with 22 measures,
-or inspect individual points to see where a projection loses neighbors.
+ZADU is a Python library for evaluating how faithfully a low-dimensional
+embedding represents the original data. Its 22 measures let you compare
+how well different embeddings preserve neighborhoods, distances, and group
+structure. Pointwise scores help you find where a projection brings distant
+points together or separates close neighbors.
+
+Jeon et al. introduced ZADU at **IEEE VIS 2023** in
+[ZADU: A Python Library for Evaluating the Reliability of Dimensionality Reduction Embeddings](https://doi.org/10.1109/VIS54172.2023.00048).
 
 **[Documentation](https://hyeonword.com/zadu/)** ·
 **[Measures](#supported-measures)** ·
-**[Verification](#verification)** ·
-**[ZADU paper](https://doi.org/10.1109/VIS54172.2023.00048)**
+**[Verification](#verification)**
 
 ## Installation
 
@@ -195,10 +199,10 @@ requirements.
 <details>
 <summary><strong>Citation</strong></summary>
 
-Please cite both the original paper and the exact ZADU software version used in
-your work.
-
 ### Original paper
+
+If you use ZADU in your research, please cite our IEEE VIS 2023 paper
+using the BibTeX entry below.
 
 ```bibtex
 @INPROCEEDINGS{jeon23vis,
@@ -213,7 +217,8 @@ your work.
 
 ### Software releases
 
-Choose a release below and copy its BibTeX entry. Each software citation
+Please also cite the exact ZADU version you used. Choose the corresponding
+release below and copy its BibTeX entry. Each software citation
 retains the original ZADU authors and cumulatively adds major contributors
 whose work is included in that or an earlier release.
 
