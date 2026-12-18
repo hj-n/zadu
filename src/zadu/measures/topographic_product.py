@@ -1,11 +1,15 @@
+"""Topographic Product (Bauer & Pawelzik, 1992, equations 3.3-3.12)."""
+
 import numpy as np
 import numpy.typing as npt
 
-from zadu.engine.resources import TopographicProductStatistics
+from zadu.engine.resources import TopographicProductStatistics, _PlannedPrefix
+from zadu.kernels import topographic
+from zadu.kernels.dtm import pair, validate_distances
+from zadu.kernels.ranking import DEFAULT_WORK_BYTES
 
 from .utils import knn
-from .utils import pairwise_dist as pdist
-from .utils.validation import resolve_neighbor_k, validate_pair
+from .utils.validation import resolve_neighbor_k, validate_pair, validate_topo_ties
 
 
 def measure(
@@ -15,77 +19,65 @@ def measure(
     distance_matrices: tuple | None = None,
     knn_info: tuple | None = None,
     topographic_product_statistics: TopographicProductStatistics | None = None,
+    *,
+    ties: str = "index",
 ) -> dict:
+    """Average signed log products over all rows and prefixes 1 through k.
+
+    Use k=None for all n-1 neighbors. Positive distance ties use ascending
+    row index. Each space must have distinct locations.
     """
-    Compute topographic product
-    INPUT:
-            ndarray: orig: original data
-            ndarray: emb: embedded data
-          int: k: neighbor count, or None for all other points
-    OUTPUT:
-            topographic product result
-    """
+    validate_topo_ties(ties)
     orig, emb = validate_pair(orig, emb)
-    k = resolve_neighbor_k(len(orig), k, "full_neighbor")
-    points_num = len(emb)
-
+    n = len(orig)
+    k = resolve_neighbor_k(n, k, "full_neighbor")
     if topographic_product_statistics is not None:
-        if k < 1 or k > topographic_product_statistics.scores.size:
+        if distance_matrices is not None or (
+            knn_info is not None
+            and not all(
+                isinstance(t, _PlannedPrefix) for t in pair(knn_info, "knn_info")
+            )
+        ):
+            raise ValueError("Supply only one Topographic Product cache")
+        stats = topographic_product_statistics
+        if not isinstance(stats, TopographicProductStatistics) or stats.n not in (
+            None,
+            n,
+        ):
+            raise ValueError(
+                "Topographic Product statistics must match the sample count"
+            )
+        if (
+            stats.scores.ndim != 1
+            or not k <= stats.scores.size < n
+            or not np.isfinite(stats.scores[k - 1])
+        ):
             raise RuntimeError(
                 "Topographic Product statistics do not contain the requested k"
             )
-        value = float(topographic_product_statistics.scores[k - 1])
-        if not np.isfinite(value):
-            raise RuntimeError(
-                "Topographic Product statistics do not contain the requested k"
+        return {"topographic_product": float(stats.scores[k - 1])}
+
+    matrices = (None, None)
+    if distance_matrices is not None:
+        matrices = tuple(
+            validate_distances(d, n, allow_zero=True)
+            for d in pair(distance_matrices, "distance_matrices")
+        )
+    if knn_info is not None:
+        # Custom IDs may accompany an explicit non-Euclidean distance matrix.
+        a, b = (
+            knn.checked_prefix(
+                ids, n, k, points=data if distance_matrices is None else None
             )
-        return {"topographic_product": value}
-
-    if distance_matrices is None:
-        orig_distance_matrix = pdist.pairwise_distance_matrix(orig)
-        emb_distance_matrix = pdist.pairwise_distance_matrix(emb)
+            for ids, data in zip(pair(knn_info, "knn_info"), (orig, emb), strict=True)
+        )
+    elif distance_matrices is None:
+        a, b = knn.knn(orig, k), knn.knn(emb, k)
     else:
-        orig_distance_matrix, emb_distance_matrix = distance_matrices
-    orig_distance_matrix = np.asarray(orig_distance_matrix)
-    emb_distance_matrix = np.asarray(emb_distance_matrix)
+        a, b = (knn.knn_from_distance_matrix(d, k) for d in matrices)
 
-    # k nearest neighbors in original space and embedded space each
-    if knn_info is None and distance_matrices is None:
-        orig_knn_indices = knn.knn(orig, k)
-        emb_knn_indices = knn.knn(emb, k)
-    elif knn_info is None:
-        orig_knn_indices = knn.knn_from_distance_matrix(orig_distance_matrix, k)
-        emb_knn_indices = knn.knn_from_distance_matrix(emb_distance_matrix, k)
-    else:
-        orig_knn_indices, emb_knn_indices = (
-            knn.checked_prefix(table, len(orig), k) for table in knn_info
-        )
-
-    rows = np.arange(points_num)[:, None]
-    distance_origin_to_emb_knn = orig_distance_matrix[rows, emb_knn_indices]
-    distance_origin_to_origin_knn = orig_distance_matrix[rows, orig_knn_indices]
-    if np.any(distance_origin_to_origin_knn <= 0):
-        raise ValueError(
-            "Topographic Product is undefined for zero-distance "
-            "original-space neighbors"
-        )
-
-    distance_emb_to_emb_knn = emb_distance_matrix[rows, emb_knn_indices]
-    distance_emb_to_origin_knn = emb_distance_matrix[rows, orig_knn_indices]
-    if np.any(distance_emb_to_origin_knn <= 0):
-        raise ValueError(
-            "Topographic Product is undefined for zero-distance "
-            "embedded-space neighbors"
-        )
-
-    q1 = distance_origin_to_emb_knn / distance_origin_to_origin_knn
-    q2 = distance_emb_to_emb_knn / distance_emb_to_origin_knn
-    ratios = q1 * q2
-    if np.any(ratios <= 0) or not np.all(np.isfinite(ratios)):
-        raise ValueError("Topographic Product is undefined for coincident points")
-
-    prefix_log_products = np.cumsum(np.log(ratios), axis=1)
-    prefix_lengths = np.arange(1, k + 1)
-    log_p3 = prefix_log_products / (2 * prefix_lengths)
-    topographic_product = np.mean(log_p3)
-    return {"topographic_product": float(topographic_product)}
+    row_bytes = 16 * k * (max(orig.shape[1], emb.shape[1]) + 5)
+    scores = topographic.scores(
+        orig, emb, a, b, max(1, DEFAULT_WORK_BYTES // row_bytes), matrices=matrices
+    )
+    return {"topographic_product": float(scores[k - 1])}

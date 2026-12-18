@@ -35,6 +35,7 @@ from zadu.kernels import (
     pearson,
     spearman,
     stress,
+    topographic,
 )
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
@@ -615,74 +616,21 @@ class NumpyResourceProvider:
             plan.block_rows,
             max(1, plan.work_budget_bytes // bytes_per_row),
         )
+        scores = topographic.scores(
+            orig,
+            emb,
+            orig_indices,
+            emb_indices,
+            block_rows,
+            geodesic=self.selected_distances if plan.geodesic else None,
+        )
         totals = np.full(plan.k, np.nan, dtype=np.float64)
         for requested_k in plan.requested_ks:
-            totals[requested_k - 1] = 0.0
-        prefix_lengths = np.arange(1, plan.k + 1, dtype=np.float64)
-        block_count = 0
-        for start in range(0, orig.shape[0], block_rows):
-            stop = min(start + block_rows, orig.shape[0])
-            orig_neighbors = orig_indices[start:stop]
-            emb_neighbors = emb_indices[start:stop]
-
-            orig_to_emb = self.selected_distances(
-                orig,
-                emb_neighbors,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            orig_to_orig = self.selected_distances(
-                orig,
-                orig_neighbors,
-                start,
-                stop,
-                geodesic=plan.geodesic,
-            )
-            if np.any(orig_to_orig <= 0):
-                raise ValueError(
-                    "Topographic Product is undefined for zero-distance "
-                    "original-space neighbors"
-                )
-            orig_to_emb /= orig_to_orig
-
-            emb_to_emb = self.selected_distances(
-                emb,
-                emb_neighbors,
-                start,
-                stop,
-                geodesic=False,
-            )
-            emb_to_orig = self.selected_distances(
-                emb,
-                orig_neighbors,
-                start,
-                stop,
-                geodesic=False,
-            )
-            if np.any(emb_to_orig <= 0):
-                raise ValueError(
-                    "Topographic Product is undefined for zero-distance "
-                    "embedded-space neighbors"
-                )
-            emb_to_emb /= emb_to_orig
-            orig_to_emb *= emb_to_emb
-            if np.any(orig_to_emb <= 0) or not np.all(np.isfinite(orig_to_emb)):
-                raise ValueError(
-                    "Topographic Product is undefined for coincident points"
-                )
-
-            np.log(orig_to_emb, out=orig_to_emb)
-            np.cumsum(orig_to_emb, axis=1, out=orig_to_emb)
-            orig_to_emb /= 2 * prefix_lengths
-            for requested_k in plan.requested_ks:
-                totals[requested_k - 1] += float(np.sum(orig_to_emb[:, :requested_k]))
-            block_count += 1
-
-        for requested_k in plan.requested_ks:
-            totals[requested_k - 1] /= orig.shape[0] * requested_k
+            totals[requested_k - 1] = scores[requested_k - 1]
+        block_count = math.ceil(len(orig) / block_rows)
         statistics = TopographicProductStatistics(
             scores=totals,
+            n=len(orig),
             block_count=block_count,
             block_rows=block_rows,
         )
@@ -691,6 +639,8 @@ class NumpyResourceProvider:
             "numpy",
             {
                 "algorithm": "blockwise_selected_distances",
+                "n": len(orig),
+                "ties": "index",
                 "k": plan.k,
                 "requested_ks": list(plan.requested_ks),
                 "block_count": block_count,

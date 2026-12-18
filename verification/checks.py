@@ -60,7 +60,9 @@ for case in read("fixtures/proc.json"):
     elif "side" in case:
         DATA[case["dataset"]] = compressed_grid(case["side"])
 for case in read("fixtures/topo.json"):
-    if "grid" in case:
+    if "coordinates" in case:
+        DATA[case["dataset"]] = case["coordinates"]
+    elif "grid" in case:
         DATA[case["dataset"]] = grid(case["grid"], case["compact"])
 
 

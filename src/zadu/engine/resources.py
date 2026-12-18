@@ -289,11 +289,12 @@ class OrderedPairStatistics:
 
 @dataclass(frozen=True, slots=True)
 class TopographicProductStatistics:
-    """Exact Topographic Product scores for every prefix through the largest k."""
+    """Scores at the requested cutoffs, indexed by k - 1."""
 
     scores: npt.NDArray
     block_count: int
     block_rows: int
+    n: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

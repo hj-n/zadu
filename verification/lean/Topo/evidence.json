@@ -1,7 +1,7 @@
 {
   "metric_id": "topographic_product",
   "toolchain": "leanprover/lean4:v4.24.0",
-  "source_sha256": "7cce166fd3046501d6e86829293955754861a301d3bc80a1d8f0a013ff8122c1",
+  "source_sha256": "8ef198542dcd59454acac903d23e1649832255bb2eeb5a73d6faa021204897a7",
   "theorems": {
     "P1": [
       "Topo.axis_bounds",

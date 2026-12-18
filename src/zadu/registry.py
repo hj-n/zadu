@@ -230,7 +230,7 @@ METRICS = (
     _metric(
         "topographic_product",
         "topo",
-        params=("k",),
+        params=("k", "ties"),
         resources=(TOPOGRAPHIC_KNN_INFO, TOPOGRAPHIC_PRODUCT_STATISTICS),
         k_rule="full_neighbor",
     ),

@@ -22,6 +22,7 @@ from ..measures.utils.validation import (
     validate_snc_options,
     validate_snc_strategy,
     validate_tnc_tie_method,
+    validate_topo_ties,
 )
 from ..registry import METRIC_LOOKUP, MetricDefinition
 from .resources import ResourceRequirement
@@ -77,6 +78,8 @@ def resolve_metric(spec: dict, n_samples: int) -> ResolvedMetric:
         validate_index_tie_method(params["tie_method"], definition.alias.upper())
     if definition.alias == "dsc":
         validate_dsc_tie_method(params["tie_method"])
+    if definition.alias == "topo":
+        validate_topo_ties(params["ties"])
     if definition.alias == "nm_stress":
         validate_nm_ties(params["ties"])
     if definition.alias == "nd":

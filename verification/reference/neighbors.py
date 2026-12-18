@@ -2,7 +2,7 @@
 
 from fractions import Fraction as F
 from itertools import permutations
-from math import dist, log, sqrt
+from math import dist, fsum, log, sqrt
 from statistics import mean
 
 import numpy as np
@@ -22,6 +22,42 @@ def columns(**values):
     return {key: float(mean(col)) for key, col in values.items()}, {
         "local_" + key: list(map(float, col)) for key, col in values.items()
     }
+
+
+def topographic(x, y, k=20, ties="index"):
+    """Combine squared ratios across anchors exactly, then weight by rank."""
+    n = len(x)
+    k = n - 1 if k is None else k
+    if ties != "index" or not 1 <= k < n:
+        raise ValueError("Invalid Topographic Product specification")
+
+    def integers(points):
+        rows = [[F(float(v)) for v in row] for row in points]
+        denominator = max(v.denominator for row in rows for v in row)
+        return [[int(v * denominator) for v in row] for row in rows]
+
+    def ordered(points, i):
+        d = {
+            j: sum((a - b) ** 2 for a, b in zip(points[i], row, strict=True))
+            for j, row in enumerate(points)
+            if i != j
+        }
+        return d, sorted(d, key=lambda j: (d[j], j))[:k]
+
+    u, v = integers(x), integers(y)
+    products = [F(1)] * k
+    for i in range(n):
+        dx, a = ordered(u, i)
+        dy, b = ordered(v, i)
+        for r, (j, other) in enumerate(zip(a, b, strict=True)):
+            products[r] *= F(dx[other] * dy[other], dx[j] * dy[j])
+    # Each rank r occurs in every prefix of width t >= r. Squared
+    # distances contribute a second factor of two to the denominator.
+    value = fsum(
+        (log(q.numerator) - log(q.denominator)) * fsum(1 / t for t in range(r, k + 1))
+        for r, q in enumerate(products, 1)
+    )
+    return {"topographic_product": value / (4 * n * k)}, {}
 
 
 def ranks(
@@ -137,20 +173,6 @@ def ranks(
             )
             / k
         }, {}
-    if alias == "topo":
-        terms = []
-        for i in range(n):
-            for r in range(1, k + 1):
-                # Each order contributes to every longer prefix.
-                j, last = a[i][r - 1], b[i][r - 1]
-                value = (
-                    log(dist(x[i], x[last]))
-                    - log(dist(x[i], x[j]))
-                    + log(dist(y[i], y[last]))
-                    - log(dist(y[i], y[j]))
-                )
-                terms.append(value * sum(1 / t for t in range(r, k + 1)) / 2)
-        return {"topographic_product": mean(terms)}, {}
     raise KeyError(alias)
 
 

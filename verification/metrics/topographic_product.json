@@ -17,7 +17,7 @@
   "interpretation": {
     "purpose": "Topographic Product compares the distances to the neighbors selected at each rank in the two spaces. It summarizes a succession of neighborhood sizes, from one up to the requested cutoff.",
     "definition": "At anchor i and rank r, let a be the original neighbor and b the projected neighbor. Write X(j) and Y(j) for distances from i to j in the respective spaces.\n\nForm Qᵣ = [X(b) / X(a)] × [Y(b) / Y(a)]. For each prefix length t from 1 through k, compute (log Q₁ + … + log Qₜ) / (2t) using natural logarithms. Average over all anchors and all prefix lengths.\n\nThe two ratios compare the same pair of neighbors in different geometries. Independent uniform changes of scale cancel. Use distinct locations in each space to keep every selected length positive.",
-    "interpretation": "topographic_product is a signed logarithmic score. Zero is the target. Positive and negative log terms can cancel, so inspect neighborhood scores as well. Choose k=n-1 to include every rank."
+    "interpretation": "The signed score can vanish even if all nearest neighbors change. Use k=None or k=n−1 for the full score. The default cutoff k=20 requires at least 21 rows."
   },
   "outputs": {
     "global_keys": [
@@ -35,9 +35,13 @@
       ],
       "ties": "index"
     },
-    "reference_only": {
+    "development": {
       "target": "2.0",
-      "scope": "Retain the k=20 cutoff and use all ranks for k=None. The full rank calculation is checked here with an explicit n−1.",
+      "scope": "Use the first 20 ranks by default and all n−1 for k=None. Compare exact squared Euclidean distances of stored coordinates, resolving positive ties by row index.",
+      "paths": [
+        "direct",
+        "runner"
+      ],
       "ties": "index"
     }
   },
@@ -48,7 +52,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The reference evaluates the equivalent harmonic weighting of each log ratio. The fixtures cover a single rank, an intermediate cutoff and all other rows. Six planar grids check zero overlap and compare the signed score with exact cancellation.",
+    "reference": "The independent reference orders exact squared distances, combines squared ratios across anchors as rational numbers, then weights the logarithms by harmonic sums. Six planar grids check zero overlap and exact signed cancellation.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",

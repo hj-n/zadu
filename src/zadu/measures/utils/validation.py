@@ -126,6 +126,11 @@ def validate_dsc_tie_method(tie_method: str) -> None:
         raise ValueError('DSC requires tie_method="strict" or "first_label"')
 
 
+def validate_topo_ties(ties: str) -> None:
+    if not isinstance(ties, str) or ties != "index":
+        raise ValueError('Topographic Product requires ties="index"')
+
+
 def validate_nm_ties(ties: str) -> None:
     if not isinstance(ties, str) or ties not in ("secondary", "primary"):
         raise ValueError("Non-Metric Stress ties must be 'secondary' or 'primary'")

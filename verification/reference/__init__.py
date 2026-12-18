@@ -5,7 +5,9 @@ from . import classes, gap, neighbors, pairs, snc
 
 def calculate(alias, data, params, *, events=(), seed=0):
     x, y, labels = data["original"], data["projection"], data.get("labels")
-    if alias in {"mrre", "lcmc", "nh", "nd", "ca_tnc", "topo"}:
+    if alias == "topo":
+        return neighbors.topographic(x, y, **params)
+    if alias in {"mrre", "lcmc", "nh", "nd", "ca_tnc"}:
         return neighbors.ranks(alias, x, y, labels, **params)
     if alias == "proc":
         return neighbors.procrustes(x, y, **params)
