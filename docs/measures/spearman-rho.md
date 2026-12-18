@@ -29,6 +29,46 @@ global ranking per space. The per-anchor lists used in
 [T&C](trustworthiness-continuity.md) answer a different question. At least three
 rows and nonconstant distances in both spaces are required.
 
+## Why average ranks matter
+
+For (0, 1, 2) projected to (0, 2, 1), take the row pairs in order
+(0, 1), (0, 2), (1, 2).
+
+| Space | Distances | Average ranks |
+| --- | --- | --- |
+| Input | 1, 2, 1 | 1.5, 3, 1.5 |
+| Projection | 2, 1, 1 | 3, 1.5, 1.5 |
+
+The rank correlation is −0.5 under every joint permutation of the
+rows. Breaking ties by pair index would let the row order change the
+score. The familiar formula based on squared rank differences assumes
+there are no ties. Applying it here without a tie correction gives
+−0.125. ZADU always uses the correlation of the average ranks.
+
+Since 0.5.0, ZADU excludes the diagonal. For (0, 1, 3) projected to
+(0, 3, 1), the three distinct distances reverse their order and the
+score is −1. Including the diagonal in both flattened matrices would
+give about +0.434.
+
+## Numerical behavior in development
+
+`srho` has no score parameters and returns one global value. Two
+distances tie when their computed values are equal. For example, 1
+and √(1 + 2⁻⁵⁶) both round to 1 in float64. If every pair in either
+space has the same computed distance, ZADU raises `ValueError`.
+When only correlations use a Euclidean distance resource, ZADU can
+rescale extreme coordinates by powers of two before taking distances.
+
+For m pairs and average rank R, the centered value 2R − (m + 1)
+is an integer. The NumPy paths sum products of these values in
+blocks sized to prevent integer overflow and combine the subtotals
+with Python integers. The external sorter merges runs before assigning
+ranks, so a group of equal distances can span multiple files.
+
+The standalone function accepts a pair of finite, nonnegative,
+symmetric `n × n` distance matrices with zero diagonals or precomputed
+ordered pair statistics. Supplied distances determine the ties.
+
 ## Can every nearest neighbor change?
 
 Yes. Spearman correlation can approach 1 even when every observation
@@ -76,13 +116,15 @@ equal distances throughout.
 
 For each distance the verifier counts strictly smaller and equal entries to obtain
 a midrank, then computes centered products. It includes repeated distances and
-distinct rows at zero distance.
+distinct rows at zero distance. The 12 inputs also cover joint row
+permutation, perfect reversal and a nonlinear change that preserves
+distance order.
 
 The [verification table](../correctness/index.md#measures) reports the measured error
 across both execution paths. See `verification/results/srho.json` in the source checkout
 for individual results.
 
-[Python implementation](https://github.com/hj-n/zadu/blob/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu/measures/spearman_rho.py)
+[Python implementation](https://github.com/hj-n/zadu/blob/66dbdbceca0bdb1ad13b087966a2e4a4d021dc3b/src/zadu/measures/spearman_rho.py)
 
 ## References
 
@@ -90,3 +132,4 @@ for individual results.
 - [C. Spearman (July 1906). ‘Footrule’ for Measuring Correlation](https://doi.org/10.1111/j.2044-8295.1906.tb00174.x). Section 5, squared rank differences.
 - [Olivier Y. de Vel, Sofianto Li, Danny Coomans (1995). Non-Linear Dimensionality Reduction: A Comparative Performance Analysis](https://proceedings.mlr.press/r0/vel95a.html). Section 3.2, equation (7), distance ranks.
 - [SAS Publishing. Corrections Involving the Spearman Correlation Coefficient: Sections 7.1.2 and 7.1.6](https://support.sas.com/publishing/bbu/companion_site/update/57255.pdf#page=1). Section 7.1.2, p. 1, ties.
+- [Mateus Espadoto, Rafael M. Martins, Andreas Kerren, Nina S. T. Hirata, Alexandru C. Telea (2021). Toward a Quantitative Survey of Dimension Reduction Techniques](https://doi.org/10.1109/TVCG.2019.2944182). Section 6.2 and Table 5 of the postprint, Shepard goodness.

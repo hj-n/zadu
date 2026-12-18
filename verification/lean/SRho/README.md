@@ -91,8 +91,9 @@ blocks and checks the [recorded evidence](evidence.json). It compares
 the exact signed square ρ|ρ| with the signed squares of both tolerance
 endpoints, retaining the sign even for negative correlations.
 
-The [API report](../../results/srho.json) covers eight inputs, including
-the construction with 6, 15, 30 and 60 rows. The [tests](../../test_srho.py)
+The [API report](../../results/srho.json) covers 12 inputs, including
+the construction with 6, 15, 30 and 60 rows, joint row permutation,
+perfect reversal and a nonlinear change preserving ranks. The [tests](../../test_srho.py)
 also exercise 150 and 300 rows through both NumPy entry points. These
 numerical checks cover specific inputs. The general result uses exact
 arithmetic.

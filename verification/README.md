@@ -126,6 +126,9 @@ correlation can approach 1 while every nearest neighbor changes.
 Run `python -m verification.lean_srho` to replay the [evidence](lean/SRho/evidence.json)
 and `python -m pytest -q verification/test_srho.py` to check average
 ranks, signed comparisons and examples up to 300 observations.
+The 12 recorded inputs include a tied example before and after a joint
+row permutation. Run `python -m pytest -q src/zadu/tests/test_srho.py`
+to check external sorting and integer accumulation across blocks.
 
 ## Silhouette proof
 

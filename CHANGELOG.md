@@ -4,6 +4,10 @@
 
 ### Computation
 
+- **Spearman correlation now uses integer sums of centered rank products**
+  in memory and on disk. Ties still receive average ranks. The NumPy
+  paths rescale extreme coordinates for correlation-only distances and
+  reject nonfinite or constant distances. The key remains `spearman_rho`.
 - **Pearson correlation keeps its sign and pair convention.** The NumPy
   implementations now rescale before computing centered products and
   revisit coordinates when distances are nearly constant. At least

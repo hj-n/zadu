@@ -121,6 +121,11 @@ association between corresponding pair distances. The development version
 rechecks nearly constant distances from the coordinates. Even a score
 close to 1 can accompany a change in every nearest neighbor.
 
+[Spearman correlation](docs/measures/spearman-rho.md) compares the
+global order of pair distances. Equal computed distances receive their
+average rank. The development version accumulates rank products as
+integers even when sorting on disk.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

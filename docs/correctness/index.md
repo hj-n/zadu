@@ -2,8 +2,8 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL and Pearson rows cover
-the development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson and
+Spearman rows cover the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -31,7 +31,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 40 | 2.84e-14 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 44 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 22 | 1.14e-16 | 1e-12 |
-| [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
+| [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 24 | 5.09e-17 | 1e-12 |
 | [`ivm`](../measures/internal-validation-measure.md) | reviewed | `proved (Silhouette only)` | 50 | 1.11e-16 | 1e-12 |
 | [`c_evm`](../measures/clustering-and-external-validation-measure.md) | reviewed | `not_run` | 46 | 1.11e-16 | 1e-12 |
 | [`snc`](../measures/steadiness-cohesiveness.md) | reviewed | `proved (P1–P2, fixed groups)` | 16 | 2.22e-16 | 1e-12 |
@@ -237,7 +237,8 @@ The [repeated triples](../measures/spearman-rho.md#can-every-nearest-neighbor-ch
 have average ranks for tied distances and unique nearest neighbors.
 Lean proves that the global rank correlation approaches 1 while every
 nearest neighbor changes. Run `python -m verification.lean_srho` to audit
-the proof and compare eight inputs through both NumPy entry points.
+the proof and compare 12 inputs through both development NumPy entry
+points. Exact signed squares preserve the sign in tolerance checks.
 
 ## Internal Validation Measure
 
