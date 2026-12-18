@@ -44,6 +44,7 @@ for case in (
     read("fixtures/ivm.json")
     + read("fixtures/l_tnc.json")
     + read("fixtures/c_evm.json")
+    + read("fixtures/dtm.json")
 ):
     if "coordinates" in case:
         DATA[case["dataset"]] = case["coordinates"]
@@ -249,6 +250,10 @@ def check(alias, case, path, tol, *, exact=None):
         "local_keys": sorted(local),
         "max_abs_error": error,
     }
+    if alias == "dtm":
+        record.update(case["params"])
+        if record.setdefault("method", "topoae") == "topoae":
+            record.setdefault("sigma", 0.1)
     if alias == "cadi":
         record.update(case["params"])
         record.setdefault("sampling", "uniform_triplets")

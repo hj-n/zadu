@@ -27,7 +27,7 @@ from zadu.engine.resources import (
     TopographicProductStatistics,
     compact_index_dtype,
 )
-from zadu.kernels import PairAccumulator, nd
+from zadu.kernels import PairAccumulator, dtm, nd
 from zadu.kernels.lcmc import overlap_scores
 from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
@@ -114,8 +114,13 @@ class NumpyResourceProvider:
                 else pdist.pairwise_distance_matrix(points)
             )
             return BuiltResource(value, "numpy")
-        if key.kind is ResourceKind.DENSITY:
-            return self.build_densities(
+        if key.kind in {ResourceKind.DENSITY, ResourceKind.CHAZAL}:
+            build = (
+                self.build_densities
+                if key.kind is ResourceKind.DENSITY
+                else self.build_chazal
+            )
+            return build(
                 (key,),
                 points,
                 distance_matrix=distance_matrix,
@@ -194,6 +199,35 @@ class NumpyResourceProvider:
             )
         raise RuntimeError(f"Unsupported NumPy resource kind: {key.kind.value}")
 
+    def build_chazal(
+        self, keys, points, *, distance_matrix, working_memory_bytes, geodesic
+    ):
+        masses = [key.parameter for key in keys]
+        values = dtm.profiles(
+            points,
+            masses,
+            matrix=distance_matrix,
+            working_bytes=working_memory_bytes,
+            geodesic_block=self.geodesic_distance_block if geodesic else None,
+        )
+        return [
+            BuiltResource(
+                values[m],
+                "numpy",
+                dict(
+                    algorithm="chazal_sorted_blocks",
+                    mass=m,
+                    fused_masses=masses,
+                    source="points" if distance_matrix is None else "distance_matrix",
+                    block_rows=min(
+                        len(points), working_memory_bytes // (16 * len(points))
+                    ),
+                    working_bytes=working_memory_bytes,
+                ),
+            )
+            for m in masses
+        ]
+
     def build_densities(
         self,
         keys: tuple[ResourceKey, ...],
@@ -266,6 +300,9 @@ class NumpyResourceProvider:
             min(n_samples, working_memory_bytes // bytes_per_row),
         )
 
+        exponent = 0
+        if not geodesic:
+            points, exponent, distance = dtm.euclidean(points, cdist)
         maximum = 0.0
         block_count = 0
         for start in range(0, n_samples, block_rows):
@@ -273,9 +310,14 @@ class NumpyResourceProvider:
             distances = (
                 cls.geodesic_distance_block(points[start:stop], points)
                 if geodesic
-                else cdist(points[start:stop], points)
+                else distance(points[start:stop], points)
             )
-            maximum = max(maximum, float(np.max(distances)))
+            if geodesic:
+                np.fill_diagonal(distances[:, start:], 0)
+            peak = float(np.max(distances))
+            if not np.isfinite(peak):
+                raise ValueError("Density-based measures require finite distances")
+            maximum = max(maximum, peak)
             block_count += 1
             del distances
         if maximum <= 0:
@@ -287,19 +329,19 @@ class NumpyResourceProvider:
         values = {sigma: np.empty(n_samples, dtype=np.float64) for sigma in sigmas}
         for start in range(0, n_samples, block_rows):
             stop = min(start + block_rows, n_samples)
-            squared = (
+            relative = (
                 cls.geodesic_distance_block(points[start:stop], points)
                 if geodesic
-                else cdist(points[start:stop], points)
+                else distance(points[start:stop], points)
             )
-            squared /= maximum
-            np.square(squared, out=squared)
+            if geodesic:
+                np.fill_diagonal(relative[:, start:], 0)
+            relative /= maximum
             for sigma in sigmas:
-                kernel = np.empty_like(squared)
-                np.divide(squared, -sigma, out=kernel)
-                np.exp(kernel, out=kernel)
+                kernel = np.empty_like(relative)
+                pdist.gaussian_kernel(relative, sigma, kernel)
                 values[sigma][start:stop] = np.sum(kernel, axis=1)
-            del kernel, squared
+            del kernel, relative
 
         for density in values.values():
             density /= np.sum(density)
@@ -311,6 +353,7 @@ class NumpyResourceProvider:
             "block_count": block_count,
             "working_bytes": block_rows * bytes_per_row,
             "maximum_distance": maximum,
+            "distance_exponent": exponent,
             "fused_sigmas": list(sigmas),
         }
 

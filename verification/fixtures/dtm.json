@@ -41,7 +41,6 @@
       "mass": 0.45,
       "method": "chazal"
     },
-    "profile": "reference_only",
     "id": "cloud_5",
     "expected": {
       "distance_to_measure": 0.09017665089053523
@@ -93,7 +92,6 @@
       "method": "chazal",
       "mass": 0.375
     },
-    "profile": "reference_only",
     "id": "tetrahedron_fractional",
     "expected": {
       "distance_to_measure": 0.5773502691896258
@@ -105,7 +103,6 @@
       "method": "chazal",
       "mass": 0.5
     },
-    "profile": "reference_only",
     "id": "tetrahedron_two",
     "expected": {
       "distance_to_measure": 0.7071067811865476
@@ -117,10 +114,68 @@
       "method": "chazal",
       "mass": 0.75
     },
-    "profile": "reference_only",
     "id": "tetrahedron_three",
     "expected": {
       "distance_to_measure": 0.2391463117381002
+    }
+  },
+  {
+    "dataset": "dtm_rectangle",
+    "params": {
+      "method": "topoae"
+    },
+    "id": "rectangle_topoae",
+    "expected": {
+      "distance_to_measure": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "projection": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "dtm_rectangle",
+    "params": {
+      "method": "chazal",
+      "mass": 0.5
+    },
+    "id": "rectangle_chazal",
+    "expected": {
+      "distance_to_measure": 0.18377223398316206
     }
   }
 ]

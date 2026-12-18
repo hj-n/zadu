@@ -20,6 +20,8 @@ def test_effective_defaults_follow_direct_function(metric):
     }
     if metric.alias == "c_evm":
         expected = {"measure": "arand", "clustering": "kmeans", "clustering_args": None}
+    if metric.alias == "dtm":
+        expected = {"method": "topoae", "sigma": 0.1}
     if metric.alias == "ivm":
         expected = {"measure": "silhouette"}
     if metric.alias == "l_tnc":

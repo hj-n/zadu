@@ -35,6 +35,7 @@ CONDENSED_WORK_BYTES_PER_PAIR = 48
 ORDERED_WORK_BYTES_PER_PAIR = 64
 EXTERNAL_ORDER_WORK_BYTES_PER_PAIR = 64
 DENSITY_WORK_BYTES_PER_CELL = 16
+PROFILE_KINDS = (ResourceKind.DENSITY, ResourceKind.CHAZAL)
 # Binary merges stay inside the compiled NumPy/Numba kernel. Wider fan-in falls
 # back to a Python heap operation for every pair record and is substantially
 # slower even though it needs fewer passes over the temporary files.
@@ -363,25 +364,12 @@ def build_execution_plan(
             resources.append(key)
             canonical_by_pair[condensed_pair] = key
 
-        density_parameters = sorted(
-            {
-                request.parameter
-                for request in all_requests
-                if request.kind is ResourceKind.DENSITY
-                and request.space is space
-                and request.parameter is not None
-            }
-        )
-        for parameter in density_parameters:
-            key = ResourceKey(ResourceKind.DENSITY, space, parameter=parameter)
-            resources.append(key)
-            parameterized_keys[
-                ResourceRequest(
-                    ResourceKind.DENSITY,
-                    space,
-                    parameter=parameter,
-                )
-            ] = key
+        for kind in PROFILE_KINDS:
+            requests = {r for r in all_requests if r.kind is kind and r.space is space}
+            for request in sorted(requests, key=lambda r: r.parameter):
+                key = ResourceKey(kind, space, parameter=request.parameter)
+                resources.append(key)
+                parameterized_keys[request] = key
 
         ranking_pair = (ResourceKind.NEIGHBOR_RANKING, space)
         knn_pair = (ResourceKind.KNN, space)
@@ -476,7 +464,7 @@ def build_execution_plan(
     request_to_key = {
         request: (
             parameterized_keys[request]
-            if request.kind is ResourceKind.DENSITY
+            if request.kind in PROFILE_KINDS
             else canonical_by_pair[(request.kind, request.space)]
         )
         for request in all_requests
@@ -533,13 +521,13 @@ def build_execution_plan(
         consumer_sets[topographic_original_knn_key].update(topographic_consumers)
         consumer_sets[topographic_embedded_knn_key].update(topographic_consumers)
 
-    for density_key in parameterized_keys.values():
-        density_consumers = consumer_sets[density_key]
+    for profile_key in parameterized_keys.values():
+        profile_consumers = consumer_sets[profile_key]
         distance_key = canonical_by_pair.get(
-            (ResourceKind.DISTANCE_MATRIX, density_key.space)
+            (ResourceKind.DISTANCE_MATRIX, profile_key.space)
         )
         if distance_key is not None:
-            consumer_sets[distance_key].update(density_consumers)
+            consumer_sets[distance_key].update(profile_consumers)
 
     rank_comparison_consumers = (
         set()
@@ -724,10 +712,10 @@ def build_execution_plan(
         resource_working_bytes[expected_key] = rows * bytes_per_row
         peak_working_bytes = max(peak_working_bytes, rows * bytes_per_row)
     for key in resources:
-        if key.kind is not ResourceKind.DENSITY:
+        if key.kind not in PROFILE_KINDS:
             continue
         distance_key = canonical_by_pair.get((ResourceKind.DISTANCE_MATRIX, key.space))
-        if distance_key is not None:
+        if distance_key is not None and key.kind is ResourceKind.DENSITY:
             working_bytes = n_samples * n_samples * np.dtype(np.float64).itemsize
         else:
             bytes_per_row = n_samples * DENSITY_WORK_BYTES_PER_CELL
@@ -1057,16 +1045,12 @@ def _estimate_non_pair_cache_bytes(
         if (ResourceKind.DISTANCE_MATRIX, space) in requested_pairs:
             resources.append(ResourceKey(ResourceKind.DISTANCE_MATRIX, space))
 
-        density_parameters = {
-            request.parameter
-            for request in requests
-            if request.kind is ResourceKind.DENSITY
-            and request.space is space
-            and request.parameter is not None
-        }
         resources.extend(
-            ResourceKey(ResourceKind.DENSITY, space, parameter=parameter)
-            for parameter in density_parameters
+            {
+                ResourceKey(r.kind, space, parameter=r.parameter)
+                for r in requests
+                if r.kind in PROFILE_KINDS and r.space is space
+            }
         )
 
         ranking_k = maxima.get((ResourceKind.NEIGHBOR_RANKING, space), -1)
@@ -1150,7 +1134,7 @@ def _estimate_cache_bytes(
             continue
         if key.kind is ResourceKind.DISTANCE_MATRIX:
             total += n_samples * n_samples * np.dtype(np.float64).itemsize
-        elif key.kind is ResourceKind.DENSITY:
+        elif key.kind in PROFILE_KINDS:
             total += n_samples * np.dtype(np.float64).itemsize
         elif key.kind is ResourceKind.CONDENSED_PAIRS:
             total += n_samples * (n_samples - 1) // 2 * np.dtype(np.float64).itemsize

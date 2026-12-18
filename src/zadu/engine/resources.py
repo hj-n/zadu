@@ -24,6 +24,7 @@ class Space(str, Enum):
 class ResourceKind(str, Enum):
     DISTANCE_MATRIX = "distance_matrix"
     DENSITY = "density"
+    CHAZAL = "chazal_profile"
     CONDENSED_PAIRS = "condensed_pairs"
     PAIR_ORDER = "pair_order"
     KNN = "knn"
@@ -76,6 +77,12 @@ DENSITIES = ResourceRequirement(
     ResourceKind.DENSITY,
     (Space.ORIGINAL, Space.EMBEDDED),
     parameter_name="sigma",
+)
+CHAZAL_PROFILES = ResourceRequirement(
+    "chazal_profiles",
+    ResourceKind.CHAZAL,
+    (Space.ORIGINAL, Space.EMBEDDED),
+    parameter_name="mass",
 )
 KNN_ORIG_INFO = ResourceRequirement(
     "knn_info", ResourceKind.KNN, (Space.ORIGINAL,), uses_k=True
@@ -178,6 +185,37 @@ class NeighborRanking:
 
 
 @dataclass(frozen=True, slots=True)
+class ChazalProfile:
+    """Pointwise distances in units of 2**exponent."""
+
+    distances: np.ndarray
+    diameter: float
+    exponent: int
+    mass: float
+
+    def normalized(self):
+        return self.distances / self.diameter
+
+    def details(self):
+        # Scores are defined even when the diameter exceeds float64.
+        with np.errstate(over="ignore", under="ignore"):
+            raw = np.ldexp(self.distances, self.exponent)
+            diameter = np.ldexp(self.diameter, self.exponent)
+        result = dict(
+            distances=[float(v) if np.isfinite(v) else None for v in raw],
+            diameter=float(diameter) if np.isfinite(diameter) else None,
+            normalized=self.normalized().tolist(),
+        )
+        if not np.isfinite(diameter) or np.any((raw == 0) & (self.distances > 0)):
+            result.update(
+                scaled_distances=self.distances.tolist(),
+                scaled_diameter=self.diameter,
+                exponent=self.exponent,
+            )
+        return result
+
+
+@dataclass(frozen=True, slots=True)
 class PairStatistics:
     """Stable sufficient statistics over every unique off-diagonal pair."""
 
@@ -265,6 +303,8 @@ class ResourceRecord:
 
 
 def resource_nbytes(value: Any) -> int:
+    if isinstance(value, ChazalProfile):
+        return int(value.distances.nbytes)
     if isinstance(value, NeighborRanking):
         return int(value.indices.nbytes + value.ranking.nbytes)
     if isinstance(value, PairOrder):
@@ -304,7 +344,7 @@ def resource_dtype(value: Any) -> str | dict[str, str] | None:
         }
     if isinstance(value, np.ndarray):
         return value.dtype.name
-    if isinstance(value, (PairStatistics, OrderedPairStatistics)):
+    if isinstance(value, (PairStatistics, OrderedPairStatistics, ChazalProfile)):
         return "float64"
     if isinstance(value, TopographicProductStatistics):
         return value.scores.dtype.name
@@ -563,13 +603,12 @@ class ResourceCache:
                 self._records.pop(key)
 
     def _prepare(self, space: Space, points: npt.NDArray) -> None:
-        density_keys = tuple(
-            key
-            for key in self.plan.resources_for(space)
-            if key.kind is ResourceKind.DENSITY and key not in self._values
-        )
+        grouped = {ResourceKind.DENSITY: [], ResourceKind.CHAZAL: []}
         for key in self.plan.resources_for(space):
-            if key in self._values or key.kind is ResourceKind.DENSITY:
+            if key in self._values:
+                continue
+            if key.kind in grouped:
+                grouped[key.kind].append(key)
                 continue
             distance_matrix = self.distance_matrix(space)
             start = perf_counter()
@@ -582,22 +621,29 @@ class ResourceCache:
                 geodesic=self.geodesic and space is Space.ORIGINAL,
             )
             self._store(key, built, perf_counter() - start)
-        if density_keys:
+        for kind, keys in grouped.items():
+            if not keys:
+                continue
             distance_matrix = self.distance_matrix(space)
             working_memory_bytes = max(
-                self.plan.resource_working_bytes[key] for key in density_keys
+                self.plan.resource_working_bytes[key] for key in keys
             )
             start = perf_counter()
             if self.provider.name == "numpy":
-                built_densities = self.provider.build_densities(
-                    density_keys,
+                build = (
+                    self.provider.build_densities
+                    if kind is ResourceKind.DENSITY
+                    else self.provider.build_chazal
+                )
+                results = build(
+                    tuple(keys),
                     points,
                     distance_matrix=distance_matrix,
                     working_memory_bytes=working_memory_bytes,
                     geodesic=self.geodesic and space is Space.ORIGINAL,
                 )
             else:
-                built_densities = [
+                results = [
                     self.provider.build(
                         key,
                         points,
@@ -606,10 +652,10 @@ class ResourceCache:
                         working_memory_bytes=working_memory_bytes,
                         geodesic=self.geodesic and space is Space.ORIGINAL,
                     )
-                    for key in density_keys
+                    for key in keys
                 ]
-            elapsed_share = (perf_counter() - start) / len(density_keys)
-            for key, built in zip(density_keys, built_densities, strict=True):
+            elapsed_share = (perf_counter() - start) / len(keys)
+            for key, built in zip(keys, results, strict=True):
                 self._store(key, built, elapsed_share)
         for key in self.plan.release_after_prepare.get(space, ()):
             self._release(key)
@@ -668,6 +714,7 @@ class ResourceCache:
             ResourceKind.ORDERED_PAIR_STATISTICS,
             ResourceKind.TOPOGRAPHIC_PRODUCT_STATISTICS,
             ResourceKind.DENSITY,
+            ResourceKind.CHAZAL,
             ResourceKind.RANK_COMPARISONS,
             ResourceKind.NEIGHBOR_STATISTICS,
         }:

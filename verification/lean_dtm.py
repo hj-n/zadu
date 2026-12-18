@@ -11,7 +11,6 @@ SPEC = read("metrics/distance_to_measure.json")
 FORMAL = SPEC["formal_specification"]
 EVIDENCE = ROOT / FORMAL["evidence"]
 CASES = read(SPEC["fixtures"])
-RELEASED = [c for c in CASES if c.get("profile") != "reference_only"]
 SCALE = 10**45
 
 
@@ -166,5 +165,5 @@ def recorded_targets():
 
 if __name__ == "__main__":
     verify_rank_metric(
-        "dtm", "DTM.Witness", SPEC, RELEASED, source_hash, inputs, exact_targets
+        "dtm", "DTM.Witness", SPEC, CASES, source_hash, inputs, exact_targets
     )

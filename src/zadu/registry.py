@@ -9,6 +9,7 @@ from types import ModuleType
 from typing import Any
 
 from .engine.resources import (
+    CHAZAL_PROFILES,
     DENSITIES,
     EXPECTED_CA_TNC,
     EXPECTED_TNC,
@@ -159,8 +160,11 @@ METRICS = (
     _metric(
         "distance_to_measure",
         "dtm",
-        params=("sigma",),
-        resources=(DENSITIES,),
+        params=("sigma", "method", "mass"),
+        resources=(DENSITIES, CHAZAL_PROFILES),
+        select_resources=lambda params: (
+            (DENSITIES,) if params["method"] == "topoae" else (CHAZAL_PROFILES,)
+        ),
     ),
     _metric(
         "kl_divergence",
