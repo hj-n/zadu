@@ -154,9 +154,10 @@ average of its first and last ranks. Both measures can then use the same
 permutation for every projection. The original `pair_order` resource
 reports its method in `details["ordering"]`.
 
-- `verified_uint16` uses compact keys to propose an order. The runner
-  checks every adjacent pair of the original floating-point distances and
-  discards the proposed order if any decrease.
+- `verified_uint16` uses compact keys to propose an order. Large vectors
+  can use a compiled counting sort that writes the pair IDs and distances
+  together. The runner checks every adjacent pair of the original
+  floating-point distances and discards the proposed order if any decrease.
 - `verified_buckets` distributes large vectors into value ranges, then
   corrects their order by comparing the original distances. It checks
   the final order and falls back to general sorting if too many entries
@@ -173,6 +174,16 @@ original Euclidean distances from exact dot products in triangular
 blocks when it needs a temporary pair vector. An existing distance
 resource still takes precedence. External ordering follows its own
 disk-based merge procedure.
+
+For large vectors, compiled loops can gather projected distances and
+accumulate the three Spearman products from doubled, centered midranks.
+Each subtotal fits in a signed 64-bit integer. Python integers combine
+the subtotals before normalization. Non-Metric Stress can sort long
+runs of tied original distances with NumPy for the primary tie policy.
+It rescales binary64 lengths with a single power-of-two factor when
+that factor is normal and uses exponent scaling otherwise. Numba can
+cache compiled functions between processes. The first call with an
+empty cache can take longer than subsequent calls.
 
 MLX and PyTorch use their native distance arithmetic and stable index ordering
 for equal distances. `float32` can round

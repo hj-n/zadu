@@ -34,6 +34,49 @@ def condensed(points):
 
 
 @njit(cache=True, nogil=True)
+def _small_squared_order(distances):
+    """Stable counting sort for finite, nonnegative lengths <= sqrt(65535)."""
+    offsets = np.zeros(65536, dtype=np.int32)
+    for value in distances:
+        offsets[round(value * value)] += 1
+    start = 0
+    for i in range(len(offsets)):
+        size = offsets[i]
+        offsets[i] = start
+        start += size
+
+    ids = np.empty(len(distances), dtype=np.int32)
+    values = np.empty_like(distances)
+    for i, value in enumerate(distances):
+        key = round(value * value)
+        pos = offsets[key]
+        ids[pos] = i
+        values[pos] = value
+        offsets[key] += 1
+    return ids, values
+
+
+@njit(cache=True, nogil=True, boundscheck=True)
+def _gather(distances, ids):
+    result = np.empty_like(distances)
+    for i in range(len(ids)):
+        result[i] = distances[ids[i]]
+    return result
+
+
+def gather(distances, ids):
+    """Gather a private vector in original-distance order."""
+    if (
+        not config.DISABLE_JIT
+        and len(distances) == len(ids) >= 524288
+        and ids.dtype == np.int32
+        and distances.dtype in (np.float32, np.float64)
+    ):
+        return _gather(distances, ids)
+    return distances[ids]
+
+
+@njit(cache=True, nogil=True)
 def _bucket_order(distances, low, scale):
     """Stable distribution followed by bounded, full-precision insertion sort."""
     n = len(distances)
@@ -96,11 +139,18 @@ def order(distances):
             sample = distances[:128]
             with np.errstate(under="ignore"):
                 if np.array_equal(np.sqrt(np.rint(np.square(sample))), sample):
-                    keys = np.square(distances)
-                    np.rint(keys, out=keys)
-                    ids = np.argsort(keys.astype(np.uint16), kind="stable")
-                    del keys
-                    values = distances[ids]
+                    if (
+                        not config.DISABLE_JIT
+                        and 524288 <= distances.size <= np.iinfo(np.int32).max
+                        and distances.flags.c_contiguous
+                    ):
+                        ids, values = _small_squared_order(distances)
+                    else:
+                        keys = np.square(distances)
+                        np.rint(keys, out=keys)
+                        ids = np.argsort(keys.astype(np.uint16), kind="stable")
+                        del keys
+                        values = distances[ids]
                     if not np.any(values[1:] < values[:-1]):
                         return ids, values, "verified_uint16"
                     del ids, values

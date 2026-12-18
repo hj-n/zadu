@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **Spearman correlation and Non-Metric Stress speed up pair processing.**
+  Large inputs can use a shared counting sort for bounded squared-distance
+  keys, a compiled gather and integer rank products. Non-Metric Stress
+  accelerates primary tie handling and power-of-two scaling.
+
 - **NumPy speeds up short Euclidean neighbor lists and shared ranks.**
   T&C, class-aware T&C and MRRE can select a stable prefix in one pass
   and count integer-distance ties in a bounded histogram. Compiled

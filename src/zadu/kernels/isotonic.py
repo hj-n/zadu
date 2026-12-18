@@ -9,7 +9,7 @@ from numba import njit
 STACK = np.dtype([("weight", np.int64), ("sum", np.float64), ("error", np.float64)])
 
 
-@njit
+@njit(cache=True)
 def _add(total, value, error):
     """Compensated addition for nonnegative distances or squared lengths."""
     updated = total + value
@@ -20,8 +20,15 @@ def _add(total, value, error):
     return updated, error
 
 
-@njit
-def _fit(keys, values, primary, shift, weights, sums, errors):
+@njit(inline="always")
+def _scaled(value, factor, shift):
+    # Multiplication by a normal binary power is the same scaling as
+    # ldexp. Keep ldexp for exponents whose factor could overflow or flush.
+    return value * factor if factor else math.ldexp(value, shift)
+
+
+@njit(cache=True)
+def _fit(keys, values, primary, shift, factor, weights, sums, errors):
     # When v is feasible, it is itself a zero-loss solution. Computing
     # rounded means can otherwise merge adjacent, distinct levels.
     blocks = 1
@@ -39,14 +46,14 @@ def _fit(keys, values, primary, shift, weights, sums, errors):
     top = start = 0
     while start < keys.size:
         stop = start + 1
-        total = math.ldexp(values[start], shift)
+        total = _scaled(values[start], factor, shift)
         correction = 0.0
         # Primary starts with individual observations sorted by (u, v).
         # Secondary starts with one weighted block per exact u.
         if not primary:
             while stop < keys.size and keys[stop] == keys[start]:
                 total, correction = _add(
-                    total, math.ldexp(values[stop], shift), correction
+                    total, _scaled(values[stop], factor, shift), correction
                 )
                 stop += 1
         weight = stop - start
@@ -77,9 +84,9 @@ def _fit(keys, values, primary, shift, weights, sums, errors):
                 if values[j] != values[start]:
                     break
             else:
-                level = math.ldexp(values[start], shift)
+                level = _scaled(values[start], factor, shift)
         for i in range(start, stop):
-            v = math.ldexp(values[i], shift)
+            v = _scaled(values[i], factor, shift)
             energy, energy_err = _add(energy, v * v, energy_err)
             delta = abs(v - level)
             if delta == 0:
@@ -112,6 +119,11 @@ def scores(keys, values, modes, stack=None):
             _sort_ties(keys, values)
         stack = np.empty(len(keys), dtype=STACK)
     shift = -math.frexp(maximum)[1]
+    # Match the input precision even in the unused multiplication branch.
+    # Otherwise Numba promotes float32 residual products to float64.
+    factor = np.float32(0) if values.dtype == np.float32 else 0.0
+    if values.dtype == np.float64 and -1022 <= shift <= 1023:
+        factor = math.ldexp(1.0, shift)
     result, blocks = {}, {}
     for mode in modes:
         result[mode], blocks[mode] = _fit(
@@ -119,6 +131,7 @@ def scores(keys, values, modes, stack=None):
             values,
             mode == "primary",
             shift,
+            factor,
             stack["weight"],
             stack["sum"],
             stack["error"],
@@ -126,9 +139,25 @@ def scores(keys, values, modes, stack=None):
     return result, blocks
 
 
-@njit
 def _sort_ties(keys, values):
-    """Refine the cached original order only where it has ties."""
+    """Use NumPy's in-place sort for long runs of equal original lengths."""
+    changes = keys[1:] != keys[:-1]
+    count = np.count_nonzero(changes)
+    if count == len(keys) - 1:
+        return
+    if count <= len(keys) // 32:
+        start = 0
+        for end in np.flatnonzero(changes):
+            if end > start:
+                values[start : end + 1].sort()
+            start = end + 1
+        values[start:].sort()
+        return
+    _sort_short_ties(keys, values)
+
+
+@njit(cache=True)
+def _sort_short_ties(keys, values):
     start = 0
     while start < keys.size:
         stop = start + 1

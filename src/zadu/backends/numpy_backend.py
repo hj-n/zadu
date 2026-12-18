@@ -574,7 +574,7 @@ class NumpyResourceProvider:
 
         # Gather once. Stress may reorder this copy within original ties
         # only after the pairwise correspondence for Spearman has been used.
-        ordered_emb = emb_distances[pair_order.indices]
+        ordered_emb = pair_ranks.gather(emb_distances, pair_order.indices)
         spearman_rho = None
         if "spearman_rho" in plan.ordered_metric_ids:
             if pair_order.min_distance == pair_order.max_distance:

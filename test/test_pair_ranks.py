@@ -169,3 +169,51 @@ def test_runner_reuses_order_with_bucket_collisions():
     else:
         assert original["details"]["ordering"] == "unsigned_bits"
     assert original["consumer_count"] == 2
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_large_counting_sort_and_private_gather(dtype):
+    rng = np.random.default_rng(128)
+    # sqrt(65535) rounds above the eligibility bound in float32.
+    high = 65534 if dtype == np.float32 else 65535
+    keys = rng.integers(0, high + 1, size=530000)
+    keys[:4] = [0, high, 0, high]
+    a = np.sqrt(keys.astype(dtype))
+    a.flags.writeable = False
+    ids, values, method = pair_ranks.order(a)
+    assert method == "verified_uint16"
+    np.testing.assert_array_equal(ids, np.argsort(a, kind="stable"))
+    np.testing.assert_array_equal(values, a[ids])
+    v = rng.random(len(a)).astype(dtype)
+    v.flags.writeable = False
+    gathered = pair_ranks.gather(v, ids.astype(np.int32))
+    assert gathered.flags.writeable and not np.shares_memory(gathered, v)
+    np.testing.assert_array_equal(gathered, v[ids])
+
+
+def test_large_counting_sort_refuses_unsorted_key_collision():
+    a = np.ones(524288)
+    a[-2] = np.nextafter(1.0, 2.0)
+    ids, values, method = pair_ranks.order(a)
+    assert method != "verified_uint16"
+    np.testing.assert_array_equal(values, np.sort(a))
+    np.testing.assert_array_equal(values, a[ids])
+
+
+def test_integer_subtotals_preserve_midrank_products(monkeypatch):
+    from zadu.kernels import spearman
+
+    rng = np.random.default_rng(137)
+    x, y = (rankdata(rng.integers(0, 953, size=530000)) for _ in range(2))
+    actual = list(spearman._products(x, y))
+    monkeypatch.setattr(spearman.config, "DISABLE_JIT", True)
+    assert actual == list(spearman._products(x, y))
+
+
+def test_float32_rounded_above_key_range_uses_general_order():
+    a = np.linspace(0, 255, 524288, dtype=np.float32)
+    a[-1] = np.sqrt(np.float32(65535))
+    ids, values, method = pair_ranks.order(a)
+    assert method != "verified_uint16"
+    np.testing.assert_array_equal(values, a[ids])
+    np.testing.assert_array_equal(values, a)

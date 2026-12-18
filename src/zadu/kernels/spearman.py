@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+from numba import config, njit
 
 
 def block_size(count: int) -> int:
@@ -24,6 +25,19 @@ def from_products(blocks):
     return math.copysign(math.sqrt((xy * xy) / (xx * yy)), xy)
 
 
+@njit(cache=True, nogil=True)
+def _subtotal(x, y, offset):
+    """Fused integer products for one overflow-bounded block of midranks."""
+    xx = yy = xy = 0
+    for i in range(len(x)):
+        a = int(2 * x[i]) - offset
+        b = int(2 * y[i]) - offset
+        xx += a * a
+        yy += b * b
+        xy += a * b
+    return xx, yy, xy
+
+
 def _products(x, y):
     # Average ranks have mean (m+1)/2 even with ties. Doubling makes
     # every centered value an integer in [1-m,m-1].
@@ -33,6 +47,10 @@ def _products(x, y):
         for u, v in zip(x, y, strict=True):
             a, b = int(2 * u) - m - 1, int(2 * v) - m - 1
             yield a * a, b * b, a * b
+        return
+    if not config.DISABLE_JIT and m == len(y) and m >= 524288:
+        for i in range(0, m, limit):
+            yield _subtotal(x[i : i + limit], y[i : i + limit], m + 1)
         return
     for i in range(0, m, limit):
         a = (2 * x[i : i + limit]).astype(np.int64) - (m + 1)

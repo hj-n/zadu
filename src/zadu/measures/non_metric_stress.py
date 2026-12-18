@@ -63,5 +63,5 @@ def measure(
             for d in pair(distance_matrices, "distance_matrices")
         )
     order, ordered, _ = pair_ranks.order(u)
-    scores, _ = isotonic.scores(ordered, v[order], (ties,))
+    scores, _ = isotonic.scores(ordered, pair_ranks.gather(v, order), (ties,))
     return {"non_metric_stress": scores[ties]}

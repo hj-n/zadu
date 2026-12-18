@@ -167,3 +167,47 @@ def test_short_but_distinct_lengths_do_not_become_ties():
     # The last three computed original lengths are tied at one.
     # Projected lengths 7, 9 and 10 give SSE 14/3 and total energy 244.
     check(x, y, math.sqrt(7 / 366), 0)
+
+
+@pytest.mark.parametrize("sizes", [[1, 2000, 1, 700], [1, 2, 1, 3] * 100, [1] * 80])
+def test_primary_ties_sort_only_inside_each_run(sizes):
+    from zadu.kernels import isotonic
+
+    keys = np.repeat(np.arange(len(sizes)), sizes).astype(float)
+    values = np.random.default_rng(789).random(len(keys))
+    values[-1] = 0
+    expected = values[np.lexsort((values, keys))]
+    isotonic._sort_ties(keys, values)
+    np.testing.assert_array_equal(values, expected)
+
+
+@pytest.mark.parametrize("exponent", [-1074, -1024, -1023, 0, 1021, 1023])
+def test_isotonic_binary_scaling_extremes(exponent):
+    from zadu.kernels import isotonic
+
+    keys = np.array([1.0, 1.0, 2.0, 4.0, 4.0])
+    values = np.array([1.0, 0.0, 1.0, 0.0, 1.0])
+    modes = ("primary", "secondary")
+    actual = isotonic.scores(keys, np.ldexp(values, exponent), modes)
+    assert actual == isotonic.scores(keys, values, modes)
+
+
+def test_compiled_float32_residual_precision():
+    from numba import config
+
+    from zadu.kernels import isotonic
+
+    if config.DISABLE_JIT:
+        pytest.skip("Checks the compiled float32 arithmetic")
+    keys = np.array([1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6], dtype=float)
+    values = np.array(
+        [2.1, 1.3, 1.7, 1.2, 0.2, 3, 4.7, 1.8, 1.5, 2.4, 1.5], dtype=np.float32
+    )
+    result, blocks = isotonic.scores(keys, values, ("secondary", "primary"))
+    # Before accelerated scaling, the compiled energy used binary32 squares.
+    assert result == pytest.approx(
+        {"secondary": 0.41773985880718345, "primary": 0.41728672937658184},
+        rel=0,
+        abs=1e-15,
+    )
+    assert blocks == {"secondary": 2, "primary": 4}
