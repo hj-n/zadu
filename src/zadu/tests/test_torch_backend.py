@@ -1025,7 +1025,7 @@ def test_torch_native_batch_overflow_reports_the_exact_embedding_index():
     embeddings = [rng.normal(size=(32, 2)) for _ in range(3)]
     embeddings[1][0, 0] = np.finfo(np.float64).max
     runner = ZADU(
-        [{"id": "stress"}],
+        [{"id": "lcmc"}],
         orig,
         execution=ExecutionConfig(
             backend="torch",
@@ -1041,3 +1041,28 @@ def test_torch_native_batch_overflow_reports_the_exact_embedding_index():
     assert error.value.embedding_index == 1
     assert isinstance(error.value.__cause__, BatchResourceError)
     assert "cannot be represented" in str(error.value.__cause__)
+
+
+def test_torch_native_batch_stress_rescales_before_float32_conversion():
+    _torch_provider(device="cpu", dtype="float32")
+    rng = np.random.default_rng(83)
+    orig = rng.normal(size=(32, 4))
+    embeddings = [rng.normal(size=(32, 2)) for _ in range(3)]
+    embeddings[1][0, 0] = np.finfo(np.float64).max
+    runner = ZADU(
+        [{"id": "stress"}],
+        orig,
+        execution=ExecutionConfig(
+            backend="torch",
+            device="cpu",
+            dtype="float32",
+            embedding_workers=3,
+        ),
+    )
+
+    actual = runner.measure_many(embeddings)
+    assert runner.last_run_info["native_batch_size"] == 3
+    reference = ZADU([{"id": "stress"}], orig).measure_many(embeddings)
+    for result, expected in zip(actual, reference, strict=True):
+        assert np.isfinite(result[0]["stress"])
+        assert result[0]["stress"] == pytest.approx(expected[0]["stress"], rel=2e-6)

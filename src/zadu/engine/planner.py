@@ -363,7 +363,12 @@ def build_execution_plan(
             resources.append(key)
             canonical_by_pair[distance_pair] = key
         elif pair_strategy is PairStrategy.CONDENSED and (
-            space is Space.EMBEDDED or has_pair_statistics
+            # For ordered scores the NumPy provider can compute a transient
+            # original vector inside PAIR_ORDER. Native providers must build
+            # it explicitly, otherwise adding Stress changes distance ties.
+            space is Space.EMBEDDED
+            or has_pair_statistics
+            or backend in {"mlx", "torch"}
         ):
             condensed_pair = (ResourceKind.CONDENSED_PAIRS, space)
             key = ResourceKey(ResourceKind.CONDENSED_PAIRS, space)
@@ -586,6 +591,14 @@ def build_execution_plan(
         )
     )
     release_after_prepare: dict[Space, tuple[ResourceKey, ...]] = {}
+    if (
+        pair_strategy is PairStrategy.CONDENSED
+        and not has_pair_statistics
+        and original_source_key is not None
+    ):
+        # The sorted ranks survive across embeddings. The original lengths
+        # are needed only to create them and are budgeted during preparation.
+        release_after_prepare[Space.ORIGINAL] = (original_source_key,)
     estimated_cache_bytes = _estimate_cache_bytes(
         resources,
         n_samples,
