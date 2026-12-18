@@ -191,7 +191,7 @@ if __name__ == "__main__":
     if args.record:
         from zadu.registry import METRICS
 
-        from .report import STATUS, status_page
+        from .report import record
 
         directory = ROOT / "results"
         # Preserve the original single-measure recording command.
@@ -205,9 +205,5 @@ if __name__ == "__main__":
             )
             for m in METRICS
         }
-        page = status_page(reports)
-        directory.mkdir(exist_ok=True)
-        (directory / "tnc.json").write_text(output + "\n", encoding="utf-8")
-        (directory / "tnc.md").write_text(summary(report), encoding="utf-8")
-        STATUS.write_text(page, encoding="utf-8")
+        record(reports, tnc_only=True)
     print(output)

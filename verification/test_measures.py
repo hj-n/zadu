@@ -10,7 +10,7 @@ from zadu.registry import METRICS
 
 from .checks import ROOT, compare_values, read, seeded
 from .reference import classes, neighbors, pairs
-from .report import STATUS, specification, status_page, verify
+from .report import README, STATUS, readme_page, specification, status_page, verify
 
 DOCS = ROOT.parent / "docs"
 OTHER = [metric for metric in METRICS if metric.alias != "tnc"]
@@ -82,6 +82,35 @@ def python_blocks(path):
     return re.findall(
         r"\x60{3}python\n(.*?)\n\x60{3}", path.read_text(encoding="utf-8"), re.S
     )
+
+
+def test_readme_tables_and_links():
+    text = README.read_text(encoding="utf-8")
+    reports = {m.alias: read(f"results/{m.alias}.json") for m in METRICS}
+    assert readme_page(reports) == text
+    table = text.split("<!-- BEGIN measures -->")[1].split("<!-- END measures -->")[0]
+    assert sorted(re.findall(r"\| `(\w+)` \|", table)) == sorted(reports)
+    for target in re.findall(r"\]\(([^)]+)\)", text):
+        if target.startswith("#"):
+            assert f"## {target[1:].replace('-', ' ')}\n" in text.lower()
+        elif not target.startswith("https://"):
+            assert (README.parent / target).is_file(), target
+
+
+def test_readme_examples():
+    scope = {}
+    blocks = python_blocks(README)
+    with threadpool_limits(limits=1):
+        for block in blocks:
+            exec(compile(block, str(README), "exec"), scope)
+    text = README.read_text(encoding="utf-8").replace("**", "")
+    for name, (tnc, stress) in zip(("PCA", "Isomap"), scope["scores"], strict=True):
+        assert (
+            f"| {name} | {tnc['trustworthiness']:.3f} | {tnc['continuity']:.3f} | "
+            f"{stress['scale_normalized_stress']:.3f} |"
+        ) in text
+    assert scope["local_scores"][0]["local_trustworthiness"].shape == (800,)
+    assert scope["item"].index == 1
 
 
 @pytest.fixture(scope="module")

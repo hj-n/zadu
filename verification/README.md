@@ -11,12 +11,15 @@ python -m verification --all
 ```
 
 Each command prints JSON and exits unsuccessfully on a failed comparison.
-Ordinary runs leave tracked files unchanged. To refresh the [status page](../docs/correctness/index.md)
+Ordinary runs leave tracked files unchanged. To refresh the [README tables](../README.md), [status page](../docs/correctness/index.md)
 and [recorded results](results/) from a reviewed revision, run
 `python -m verification --all --record`. This writes results after every measure passes.
 The original `python -m verification.tnc --record` command refreshes only
 the T&C row and its files, keeping all other recorded results. To test the guides and check the recorded evidence,
 install `.[dev]` and run `python -m pytest -q verification`.
+
+To regenerate the Swiss roll figure with the development dependencies installed,
+run `python -m verification.readme_figure`.
 
 ## T&C proofs
 
