@@ -218,9 +218,16 @@ If the input or budget does not qualify, NumPy uses SciPy's `pdist`
 for Euclidean pairs. Streaming and external ordering keep their own
 block and disk budgets.
 
-For large vectors, compiled loops can gather projected distances and
-accumulate the three Spearman products from doubled, centered midranks.
-Each subtotal fits in a signed 64-bit integer. Python integers combine
+For large vectors, NumPy can check the index range once before gathering
+projected distances. With JIT enabled and at least 524,288 binary64
+distances, Spearman can carry each original midrank along when sorting
+the projected lengths. The same permutation of both vectors preserves
+the correlation. Each group of exactly equal projected lengths receives
+its average rank in a private copy. Non-Metric Stress still sees the
+projected lengths in original-distance order.
+
+Compiled loops can accumulate the three Spearman products from doubled,
+centered midranks. Each subtotal fits in a signed 64-bit integer. Python integers combine
 the subtotals before normalization. Non-Metric Stress can sort long
 runs of tied original distances with NumPy for the primary tie policy.
 It rescales binary64 lengths with a single power-of-two factor when

@@ -5,6 +5,8 @@ import math
 import numpy as np
 from numba import config, njit
 
+from . import pair_ranks
+
 
 def block_size(count: int) -> int:
     """Bound each int64 subtotal. Zero selects arbitrary-precision products."""
@@ -60,6 +62,29 @@ def _products(x, y):
 
 def correlation(x, y):
     return from_products(_products(x, y))
+
+
+@njit(cache=True, nogil=True)
+def _replace_with_midranks(ordered):
+    """Replace each run of equal lengths in a private vector by its rank."""
+    start = 0
+    while start < len(ordered):
+        stop = start + 1
+        while stop < len(ordered) and ordered[stop] == ordered[start]:
+            stop += 1
+        rank = (start + stop + 1) * 0.5
+        for i in range(start, stop):
+            ordered[i] = rank
+        start = stop
+
+
+def ordered_correlation(original_ranks, distances):
+    """A common permutation of both spaces preserves all three products."""
+    if config.DISABLE_JIT or len(distances) < 524288 or distances.dtype != np.float64:
+        return correlation(original_ranks, pair_ranks.ranks(distances))
+    aligned, ordered, _ = pair_ranks.order(distances, paired=original_ranks)
+    _replace_with_midranks(ordered)
+    return correlation(aligned, ordered)
 
 
 def validate_distances(distances):

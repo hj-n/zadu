@@ -50,5 +50,5 @@ def measure(
         )
     spearman.validate_distances(u)
     spearman.validate_distances(v)
-    rho = spearman.correlation(pair_ranks.ranks(u), pair_ranks.ranks(v))
+    rho = spearman.ordered_correlation(pair_ranks.ranks(u), v)
     return {"spearman_rho": rho}

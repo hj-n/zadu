@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **Spearman correlation keeps paired ranks together during sorting.**
+  Large binary64 inputs can skip restoring projected ranks to their
+  previous order. Spearman and Non-Metric Stress can also validate
+  index bounds in one pass before gathering projected distances.
+
 - **T&C, class-aware T&C and MRRE accelerate cross-space rank queries.**
   NumPy can skip distances beyond all requested rank thresholds and
   their rounding margins. The two T&C measures can also reduce a

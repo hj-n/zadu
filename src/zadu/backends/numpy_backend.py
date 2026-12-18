@@ -626,8 +626,8 @@ class NumpyResourceProvider:
                     "Spearman correlation is undefined for constant distances"
                 )
             spearman.validate_distances(emb_distances)
-            spearman_rho = spearman.correlation(
-                pair_order.sorted_ranks, pair_ranks.ranks(ordered_emb)
+            spearman_rho = spearman.ordered_correlation(
+                pair_order.sorted_ranks, ordered_emb
             )
 
         fitted, blocks = {}, {}

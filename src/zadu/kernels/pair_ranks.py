@@ -59,9 +59,13 @@ def _small_squared_order(distances):
     return ids, values
 
 
-@njit(cache=True, nogil=True, boundscheck=True)
+@njit(cache=True, nogil=True)
 def _gather(distances, ids):
-    result = np.empty_like(distances)
+    # Check the whole permutation before indirect access. A bounds check
+    # per element serializes otherwise independent memory reads.
+    if ids.min() < -len(distances) or ids.max() >= len(distances):
+        raise IndexError("Pair index is outside the distance vector")
+    result = np.empty(len(ids), dtype=distances.dtype)
     for i in range(len(ids)):
         result[i] = distances[ids[i]]
     return result
@@ -79,8 +83,23 @@ def gather(distances, ids):
     return distances[ids]
 
 
+def _bucket_order(distances, low, scale, paired=None):
+    n = len(distances)
+    if paired is None:
+        aligned = np.empty(n, dtype=np.int32)
+        values = np.empty_like(distances)
+    else:
+        # Keep each length and its original-space midrank together so
+        # distribution and insertion move just one contiguous record.
+        records = np.empty((n, 2), dtype=np.float64)
+        values, aligned = records[:, 0], records[:, 1]
+    if _distribute(distances, low, scale, paired, aligned, values):
+        return aligned, values
+    return None
+
+
 @njit(cache=True, nogil=True)
-def _bucket_order(distances, low, scale):
+def _distribute(distances, low, scale, paired, aligned, values):
     """Stable distribution followed by bounded, full-precision insertion sort."""
     n = len(distances)
     # Bucket IDs are only hints. Both passes use the same binary64 map,
@@ -95,12 +114,10 @@ def _bucket_order(distances, low, scale):
         offsets[i] = start
         start += size
 
-    ids = np.empty(n, dtype=np.int32)
-    values = np.empty_like(distances)
     for i, value in enumerate(distances):
         key = min(int((value - low) * scale), n - 1)
         pos = offsets[key]
-        ids[pos] = i
+        aligned[pos] = i if paired is None else paired[i]
         values[pos] = value
         offsets[key] += 1
 
@@ -110,28 +127,30 @@ def _bucket_order(distances, low, scale):
     for i in range(1, n):
         value = values[i]
         if values[i - 1] > value:
-            index = ids[i]
+            item = aligned[i]
             j = i
             while j and values[j - 1] > value:
                 values[j] = values[j - 1]
-                ids[j] = ids[j - 1]
+                aligned[j] = aligned[j - 1]
                 j -= 1
                 remaining -= 1
                 if remaining == 0:
-                    return None
+                    return False
             values[j] = value
-            ids[j] = index
-    return ids, values
+            aligned[j] = item
+    return True
 
 
-def order(distances):
-    """Return a permutation, the unmodified sorted lengths and the method.
+def order(distances, *, paired=None):
+    """Return sorted IDs (or aligned midranks), lengths and method.
 
     Small integral squared lengths are common for image data. A 16-bit
     candidate key permits a cheap stable counting sort. The prefix test
     only decides whether to try it. Certify the *entire* permutation against
     the original lengths before using it, including any colliding keys.
     """
+    if paired is not None and paired.shape != distances.shape:
+        raise ValueError("Pair ranks and distances must have the same shape")
     if (
         distances.size >= 65536
         and distances.dtype in (np.float32, np.float64)
@@ -155,9 +174,13 @@ def order(distances):
                         del keys
                         values = distances[ids]
                     if not np.any(values[1:] < values[:-1]):
-                        return ids, values, "verified_uint16"
+                        return (
+                            ids if paired is None else paired[ids],
+                            values,
+                            "verified_uint16",
+                        )
                     del ids, values
-        # One counter and one pair ID per distance. Both fit in int32.
+        # Each counter and pair ID must fit in int32. Midranks use float64.
         if (
             524288 <= distances.size <= np.iinfo(np.int32).max
             and distances.flags.c_contiguous
@@ -168,20 +191,20 @@ def order(distances):
             if high > low:
                 scale = (distances.size - 1) / (high - low)
                 if math.isfinite(scale):
-                    candidate = _bucket_order(distances, low, scale)
+                    candidate = _bucket_order(distances, low, scale, paired)
                     if candidate is not None:
-                        ids, values = candidate
+                        aligned, values = candidate
                         if not np.any(values[1:] < values[:-1]):
-                            return ids, values, "verified_buckets"
-                        del ids, values, candidate
+                            return aligned, values, "verified_buckets"
+                        del aligned, values, candidate
         # A nonnegative native IEEE float has the same order as its
         # unsigned bit pattern. Exclude negative zero along with negatives.
         unsigned = np.uint64 if distances.itemsize == 8 else np.uint32
         ids = np.argsort(distances.view(unsigned))
-        return ids, distances[ids], "unsigned_bits"
+        return ids if paired is None else paired[ids], distances[ids], "unsigned_bits"
 
     ids = np.argsort(distances)
-    return ids, distances[ids], "numpy.argsort"
+    return ids if paired is None else paired[ids], distances[ids], "numpy.argsort"
 
 
 def midranks(ordered):

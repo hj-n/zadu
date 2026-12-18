@@ -268,3 +268,57 @@ def test_condensed_grid_respects_pair_scratch_budget(rows):
         values, height = pair_ranks.grid_condensed(x, scratch)
         assert height == rows
         np.testing.assert_array_equal(values, pdist(x))
+
+
+@pytest.mark.parametrize("kind", ["buckets", "grid", "overload", "signed_zero"])
+def test_paired_distance_sort_preserves_exact_spearman_products(kind):
+    from zadu.kernels import spearman
+
+    rng = np.random.default_rng(7)
+    n = 524289
+    x = rankdata(rng.integers(0, 256, n))
+    y = rng.random(n)
+    if kind == "buckets":
+        # The largest tie crosses product blocks. Adjacent unequal
+        # floats in a shared bucket must still have distinct ranks.
+        y[::3] = 0.5
+        y[1] = np.nextafter(0.5, 1)
+    elif kind == "grid":
+        y = np.sqrt(rng.integers(0, 65536, n).astype(float))
+    elif kind == "overload":
+        y = np.linspace(2.0, 1.0, n)
+        y[-1] = 1e100
+    else:
+        y[:2] = [-0.0, 0.0]
+    x.flags.writeable = y.flags.writeable = False
+    expected = spearman.correlation(x, rankdata(y))
+    aligned, values, method = pair_ranks.order(y, paired=x)
+    if kind == "buckets" and not pair_ranks.config.DISABLE_JIT:
+        assert method == "verified_buckets"
+        np.testing.assert_array_equal(aligned, x[np.argsort(y, kind="stable")])
+    assert not np.shares_memory(aligned, x)
+    assert not np.shares_memory(values, y)
+    np.testing.assert_array_equal(values, np.sort(y))
+    assert spearman.ordered_correlation(x, y) == expected
+
+
+def test_private_midrank_storage_handles_first_and_final_ties():
+    from zadu.kernels import spearman
+
+    ordered = np.array([0.0, 0.0, 1.0, np.nextafter(1.0, 2), 5.0, 5.0, 5.0])
+    expected = rankdata(ordered)
+    spearman._replace_with_midranks(ordered)
+    np.testing.assert_array_equal(ordered, expected)
+    with pytest.raises(ValueError, match="same shape"):
+        pair_ranks.order(ordered, paired=expected[:-1])
+
+
+def test_large_gather_checks_both_index_bounds():
+    a = np.arange(524288, dtype=float)
+    ids = np.arange(len(a), dtype=np.int32)
+    ids[:2] = [-1, -len(a)]
+    np.testing.assert_array_equal(pair_ranks.gather(a, ids), a[ids])
+    for invalid in (-len(a) - 1, len(a)):
+        ids[-1] = invalid
+        with pytest.raises(IndexError):
+            pair_ranks.gather(a, ids)
