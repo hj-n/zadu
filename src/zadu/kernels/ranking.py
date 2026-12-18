@@ -24,11 +24,17 @@ from zadu.engine.resources import compact_index_dtype
 # Budget for the distance tile and scratch, plus sorting and scanning one row.
 RANK_CELL_BYTES = 64
 DEFAULT_WORK_BYTES = 64 * 1024**2
+# Counting against a few thresholds beats sorting long rows. Bound both
+# k and any boundary tie expansion to avoid quadratic work per row.
+MAX_SELECTED = 24
 
 
 @dataclass
 class RankStats:
     integer_grid: bool = False
+    histogram_rows: int = 0
+    selected_rows: int = 0
+    fallback_rows: int = 0
     refined_rows: int = 0
     refined_candidates: int = 0
     boundary_tie_rows: int = 0
@@ -198,9 +204,15 @@ def rank_rows(
     n = len(points)
     if not 1 <= k < n or block_rows < 1:
         raise ValueError("Ranking needs 1 <= k < n and a positive block size")
-    guard = _guard(points)
     if stats is None:
         stats = RankStats()
+    for i, distances, guard in _distances(points, block_rows, stats):
+        yield _order(points, i, distances, k, guard, stats)
+
+
+def _distances(points, block_rows, stats):
+    n = len(points)
+    guard = _guard(points)
     # Here every term and partial sum is an integer <= 2**53. Only use
     # contiguous float64 inputs so SciPy needs no unplanned coordinate copy.
     stats.integer_grid = (
@@ -215,10 +227,109 @@ def rank_rows(
         else:
             tile = squared_block(points, start, stop)
         for i in range(start, stop):
-            yield _order(
-                points, i, None if tile is None else tile[i - start], k, guard, stats
-            )
+            yield i, None if tile is None else tile[i - start], guard
         del tile
+
+
+@dataclass
+class RankQuery:
+    """One anchor. Results are aligned with the opposite space's selected IDs."""
+
+    row: RankRow | None
+    n: int
+    distances: np.ndarray | None = None
+    guard: float | None = None
+    points: np.ndarray | None = None
+    anchor: int = 0
+    stats: RankStats | None = None
+
+    def lookup(self, ids, width, intervals=True):
+        """Return index ranks up to width, and optional full tie intervals."""
+        row = self.row
+        if self.distances is not None:
+            if intervals and self.guard == 1 and len(ids) >= 12:
+                # The largest requested distance bounds the histogram.
+                # Larger distances, including the anchor, share one overflow bin.
+                limit = int(self.distances[ids].max())
+                if limit <= 2 * self.n:
+                    self.stats.histogram_rows += 1
+                    return self._histogram(ids, width, limit)
+            if len(ids) <= MAX_SELECTED:
+                result = self._count(ids, width, intervals)
+                if result is not None:
+                    self.stats.selected_rows += 1
+                    return result
+            # A large boundary group or an uncertain comparison needs the
+            # exact full ordering, never a rounded rank or a truncated tie.
+            self.stats.fallback_rows += 1
+            row = _order(
+                self.points,
+                self.anchor,
+                self.distances,
+                self.n - 1,
+                self.guard,
+                self.stats,
+            )
+        inverse = row.inverse(self.n)
+        ranks = inverse[ids[:width]]
+        if not intervals:
+            return ranks, None, None
+        pos = inverse[ids]
+        if not row.tied.any():
+            return ranks, pos, pos
+        low, high = row.intervals()
+        return ranks, low[pos - 1], high[pos - 1]
+
+    def _histogram(self, ids, width, limit):
+        bins = np.minimum(self.distances, limit + 1).astype(np.intp)
+        cdf = np.bincount(bins)
+        targets = bins[ids]
+        counts = cdf[targets]
+        np.cumsum(cdf, out=cdf)
+        high = cdf[targets]
+        low = high - counts + 1
+        ranks = low[:width].copy()
+        for pos, j in enumerate(ids[:width]):
+            if counts[pos] > 1:
+                ranks[pos] += np.count_nonzero(bins[:j] == bins[j])
+        return ranks, low, high
+
+    def _count(self, ids, width, intervals):
+        values = self.distances
+        exact = self.guard == 1
+        upper = values if exact else values * self.guard
+        low = np.empty(len(ids), dtype=np.int64)
+        high = np.empty_like(low)
+        ranks = np.empty(width, dtype=np.int64)
+        for pos, j in enumerate(ids):
+            v = values[j]
+            # Count only certified strict inequalities. For positive
+            # non-grid values the uncertainty band must contain just j.
+            first = 1 + np.count_nonzero(upper < v)
+            if exact or v == 0:
+                last = np.count_nonzero(values <= v) if intervals else first
+                if pos < width:
+                    ranks[pos] = first + np.count_nonzero(values[:j] == v)
+            else:
+                last = np.count_nonzero(values <= upper[j])
+                if first != last:
+                    return None
+                if pos < width:
+                    ranks[pos] = first
+            low[pos], high[pos] = first, last
+        return ranks, low, high
+
+
+def rank_queries(points, k, block_rows, stats, *, prefix=True):
+    """Stream exact prefixes and evaluate only requested cross-space ranks."""
+    n = len(points)
+    for i, distances, guard in _distances(points, block_rows, stats):
+        if n < 1024 or k > MAX_SELECTED or guard is None:
+            yield RankQuery(_order(points, i, distances, n - 1, guard, stats), n)
+        else:
+            distances[i] = np.inf
+            row = _order(points, i, distances, k, guard, stats) if prefix else None
+            yield RankQuery(row, n, distances, guard, points, i, stats)
 
 
 def neighbors(

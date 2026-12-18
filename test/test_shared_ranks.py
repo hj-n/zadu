@@ -37,3 +37,40 @@ def test_shared_ranks_match_standalone(monkeypatch, reverse, identical):
     assert records["rank_comparisons"]["details"]["shared_with"] == "expected_tnc"
     for kind in ("rank_comparisons", "expected_tnc"):
         assert records[kind]["released"]
+
+
+@pytest.mark.parametrize("kind", ["grid", "continuous", "overlap", "boundary"])
+def test_partial_ranks_match_complete_order(monkeypatch, kind):
+    from zadu.kernels import ranking
+
+    rng = np.random.default_rng(42)
+    n = 1031
+    x = rng.integers(-4, 5, (n, 3)).astype(float)
+    y = rng.normal(size=(n, 2))
+    if kind == "continuous":
+        x = rng.normal(size=x.shape)
+    elif kind == "overlap":
+        x = rng.normal(size=x.shape)
+        x[:3] = [[0, 0, 0], [1, 2**-50, 0], [1, 0, 0]]
+        y[:3] = 0
+    elif kind == "boundary":
+        y[:80] = 0
+    specs = [make_spec("mrre", k=5), make_spec("tnc", k=3), make_spec("ca_tnc", k=8)]
+    labels = np.arange(n) % 4
+    obj = ZADU(specs, x, return_local=True)
+    actual = obj.measure(y, labels)
+    details = next(
+        r["details"]
+        for r in obj.last_run_info["resources"]
+        if r["kind"] == "expected_tnc"
+    )
+    assert details["orig_refinement"]["selected_rows"] > 0
+    if kind == "boundary":
+        assert details["orig_refinement"]["histogram_rows"] > 0
+    if kind == "overlap":
+        assert details["orig_refinement"]["fallback_rows"] > 0
+    solo = ZADU(specs[:1], x, return_local=True).measure(y)
+    monkeypatch.setattr(ranking, "MAX_SELECTED", 0)
+    full = ZADU(specs, x, return_local=True).measure(y, labels)
+    np.testing.assert_equal(actual, full)
+    np.testing.assert_equal(solo, ([full[0][0]], [full[1][0]]))

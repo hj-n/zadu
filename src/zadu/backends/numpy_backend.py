@@ -38,7 +38,7 @@ from zadu.kernels import (
     topographic,
 )
 from zadu.kernels.lcmc import overlap_scores
-from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_rows
+from zadu.kernels.ranking import RANK_CELL_BYTES, RankStats, neighbors, rank_queries
 from zadu.kernels.tnc import EXPECTED_CELL_BYTES, expected_penalties
 from zadu.measures.utils import knn
 from zadu.measures.utils import pairwise_dist as pdist
@@ -756,11 +756,11 @@ class NumpyResourceProvider:
         # Always rank Euclidean coordinates from their input values. A rounded
         # matrix built for a different metric must not alter this ordering.
         x_stats, y_stats = RankStats(), RankStats()
-        for i, row in enumerate(
-            rank_rows(emb, n_samples - 1, plan.block_rows, y_stats)
-        ):
-            emb_indices[i] = row.indices[: plan.k]
-            emb_ranks_of_orig[i] = row.inverse(n_samples)[orig_indices[i]]
+        for i, query in enumerate(rank_queries(emb, plan.k, plan.block_rows, y_stats)):
+            emb_indices[i] = query.row.indices[: plan.k]
+            emb_ranks_of_orig[i] = query.lookup(
+                orig_indices[i], plan.k, intervals=False
+            )[0]
 
         block_count = math.ceil(n_samples / plan.block_rows)
         if plan.geodesic:
@@ -774,10 +774,12 @@ class NumpyResourceProvider:
                     inverse = np.argsort(np.argsort(values, kind="stable"))
                     orig_ranks_of_emb[i] = inverse[emb_indices[i]]
         else:
-            for i, row in enumerate(
-                rank_rows(orig, n_samples - 1, plan.block_rows, x_stats)
+            for i, query in enumerate(
+                rank_queries(orig, plan.k, plan.block_rows, x_stats, prefix=False)
             ):
-                orig_ranks_of_emb[i] = row.inverse(n_samples)[emb_indices[i]]
+                orig_ranks_of_emb[i] = query.lookup(
+                    emb_indices[i], plan.k, intervals=False
+                )[0]
 
         return self._finish_ranks(
             plan,
@@ -807,6 +809,14 @@ class NumpyResourceProvider:
                 emb_indices[:, :k],
                 max_block_bytes=plan.work_budget_bytes,
             )
+
+        def algorithm(stats):
+            if stats["histogram_rows"]:
+                return "selected_histogram"
+            if stats["selected_rows"]:
+                return "selected_counts"
+            return "index_inverse_scatter"
+
         return BuiltResource(
             value,
             "numpy",
@@ -821,8 +831,8 @@ class NumpyResourceProvider:
                 "working_bytes": traversal["working_bytes"],
                 "index_dtype": emb_indices.dtype.name,
                 "original_neighbor_source": "cached_stable_knn",
-                "original_rank_algorithm": "index_inverse_scatter",
-                "embedded_rank_algorithm": "index_inverse_scatter",
+                "original_rank_algorithm": algorithm(traversal["orig_refinement"]),
+                "embedded_rank_algorithm": algorithm(traversal["emb_refinement"]),
                 "orig_refinement": traversal["orig_refinement"],
                 "emb_refinement": traversal["emb_refinement"],
                 "original_distance_source": (
