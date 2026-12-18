@@ -111,6 +111,11 @@ TopoAE density comparison by default. In development, choose
 `method="chazal"` with an explicit `mass` to compare pointwise distances
 after scaling each space by its diameter.
 
+[KL divergence](docs/measures/kl-divergence.md) defaults to density
+shares. The development version also offers `method="sne"` for the sum of
+conditional KL scores and `method="tsne"` for symmetric pair probabilities.
+Use `scale="optimal"` with t-SNE to compare projections across scales.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

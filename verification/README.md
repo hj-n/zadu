@@ -95,7 +95,7 @@ The [KL project](lean/KL/README.md) bounds density KL using TopoAE DTM,
 characterizes feasible SNE and t-SNE perplexities and proves that a t-SNE
 scale objective can have two local minima. Run `python -m verification.lean_kl_div`
 to audit the proofs and replay the [evidence](lean/KL/evidence.json).
-Only density KL is compared with the released API. Run
+All three methods run through both API paths, including optimal t-SNE scaling. Run
 `python -m pytest -q verification/test_kl_div.py` for the ranking example,
 limiting distributions and scale comparisons.
 

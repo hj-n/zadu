@@ -4,6 +4,11 @@
 
 ### Computation
 
+- **KL divergence now supports `method="sne"` and `method="tsne"`.**
+  Both fit the input perplexity and share probabilities at the same target.
+  The t-SNE option `scale="optimal"` searches over positive scales and both
+  limits. The default density score keeps `sigma=0.1` and uses stable
+  evaluation near zero. Supplying invalid or conflicting caches raises an error.
 - **Distance-to-Measure now offers `method="chazal"` with explicit `mass`.**
   Inspect the pointwise distances and their normalized values in
   `last_run_info`. NumPy shares sorted rows across masses. The default

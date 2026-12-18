@@ -43,7 +43,7 @@ Open a measure name for its definition, parameters and sources. The
 | [Normalized Stress](stress.md)<br>[Smelser et al. (2024)](https://doi.org/10.1109/BELIV64461.2024.00010) | `stress` | `stress` | non-negative; 0 |
 | [Non-Metric Stress](non-metric-stress.md)<br>[Kruskal (1964)](https://doi.org/10.1007/BF02289565) | `nm_stress` | `non_metric_stress` | [0, √(1 − 2/n)], best 0 |
 | [Scale-Normalized Stress](scale-normalized-stress.md)<br>[Smelser et al. (2024)](https://arxiv.org/abs/2408.07724) | `sn_stress` | `scale_normalized_stress` | [0, √(1 − 1/(n − 1)²)], best 0 |
-| [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | non-negative; 0 |
+| [Kullback–Leibler Divergence](kl-divergence.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html) | `kl_div` | `kl_divergence` | Nonnegative, best 0 for density, SNE and t-SNE |
 | [Distance-to-Measure](distance-to-measure.md)<br>[Moor et al. (2020)](https://proceedings.mlr.press/v119/moor20a.html), [Chazal et al. (2011)](https://doi.org/10.1007/s10208-011-9098-0) | `dtm` | `distance_to_measure` | [0, 2) for TopoAE, [0, √(1 − 1/(nm))] for Chazal. Best is 0 |
 | [Topographic Product](topographic-product.md)<br>[Bauer & Pawelzik (1992)](https://doi.org/10.1109/72.143371) | `topo` | `topographic_product` | real-valued; 0 |
 | [Pearson Correlation](pearson-r.md)<br>[Pearson (1896)](https://doi.org/10.1098/rsta.1896.0007) | `pr` | `pearson_r` | [-1, 1]; 1 |
@@ -104,6 +104,13 @@ density scale you want to compare, and keep it fixed across projections.
 
 For `dtm` with `method="chazal"`, omit `sigma` and supply `mass` between
 1/n and 1, excluding both endpoints.
+
+### Neighbor probabilities
+
+For [KL divergence](kl-divergence.md#sne-and-t-sne) with `method="sne"`
+or `method="tsne"`, use `perplexity` (default 30) and omit `sigma`.
+Only t-SNE accepts `scale`. Choose `"none"` for the supplied coordinates
+or `"optimal"` to search across scales.
 
 ### Steadiness and Cohesiveness
 

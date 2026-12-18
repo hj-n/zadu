@@ -1,8 +1,8 @@
 # Kullback–Leibler divergence
 
-The released `kl_div` score compares two density vectors. P1 covers this
-score. P2 and P3 concern the SNE and t-SNE reference definitions for 2.0.
-Only the density cases run through the released API.
+P1 covers density KL. P2 characterizes feasible input perplexities for
+SNE and t-SNE. P3 proves that a t-SNE scale objective can have multiple
+local minima. All three methods run through the direct and NumPy paths.
 
 ## P1. Density KL and TopoAE distance
 
@@ -83,6 +83,62 @@ therefore lies in the interior. This proves at least two distinct local
 minima and rules out assuming a single valley in a global scale search.
 The five samples do not locate the minima or certify a global solution.
 
+## Numerical scale search
+
+The following analysis concerns the [search implementation](../../../src/zadu/kernels/kl_scale.py).
+The Lean theorems above do not certify its floating-point result.
+
+Let M be the largest projected distance. If all off-diagonal distances
+are equal, Q is uniform at every scale. Otherwise write u = log(d²/M²)
+for positive distances, t = log(α²M²) and h = sigmoid(t+u). For zero
+distances set h = 0. For fixed fitted probabilities P, differentiating
+the normalized Student objective gives
+
+```text
+F′ = E_P[h] − E_Q[h]
+F″ = Var_Q(h) + (E_P − E_Q)[h(1−h)] ≤ 1/2.
+```
+
+On [a,b] let H bound F″ from above. Subtracting Ht²/2 makes the
+function concave, so the smaller endpoint value minus H(b−a)²/8 bounds
+the minimum from below. The implementation tightens H in the tails.
+If all h lie in a range of width r, the variance is at most r²/4 and
+the difference of the expectations is at most r, since h(1−h) is
+1-Lipschitz. This difference is also bounded by 1/4, the largest h and
+the largest 1−h among positive distances.
+
+Let c and z count positive and zero distances among unordered pairs.
+The left tail differs from the uniform limit by at most exp(a), using
+the range of the perturbation to log weights. With z = 0 the right tail
+differs from the inverse-square limit by at most exp(−b−min u). With
+z > 0 the expected negative log weight increases, while log normalization
+can fall by at most c exp(−b−min u)/z from its value at b. In that case
+the variance on [a,b] is also bounded by the Q mass on positive distances,
+at most c sigmoid(−a−min u)/z. If P is entirely on coincident pairs,
+the infinite-scale limit yields the infimum directly.
+
+A very large finite scale and the infinite limit may round to the same
+score. For positive distances, set v = 1/α² and let R be the normalized
+inverse squared distances. To compare the two candidates accurately use
+
+```text
+F(α) − F(∞) = E_P[log1p(v/d²)] + log1p(−E_R[v/(d²+v)]).
+```
+
+For the 10⁻⁸ nat search target, the tail allowances are at most 1/4
+of the target. An interval is discarded when its lower bound could
+improve the current candidate by at most half the target. The remaining
+margin covers approximation of trial values. Above 5,000 positive pairs
+we group u at spacing 0.001 and retain second moments. For offsets of
+magnitude at most δ = 0.0005, the absolute softplus remainder and relative
+Student weight remainder are each at most exp(δ)δ³/6. Indeed the third
+derivative of softplus has magnitude at most one, and that of the Student
+weight is at most the weight itself. Summing and taking the log of the
+normalizer gives a combined error below 5×10⁻¹¹ nats per trial in real
+arithmetic. The selected candidate is rescored using every pair.
+Probability fitting and machine rounding fall outside this budget.
+A search that needs more than 100,000 splits raises an error.
+
 ## Reproduce
 
 From the checkout root after [Lean setup](../README.md), run
@@ -94,15 +150,19 @@ python -m pytest -q verification/test_kl_div.py
 
 [Audit.lean](Audit.lean) reports the axioms of the 23 declarations.
 [Check.lean](Check.lean) exports exact squared distances and input tie
-counts for all 12 fixtures, plus the 30 ordered Student probabilities at
+counts for all 20 fixtures, plus the 30 ordered Student probabilities at
 each of the five scales. The [Python checker](../../lean_kl_div.py)
 recomputes those quantities and compares them with the
 [recorded evidence](evidence.json).
 
-For the seven density cases, Python bounds exponentials using the DTM
+For the eight density cases, Python bounds exponentials using the DTM
 interval code. It reduces logarithms to [1, 2] and bounds the positive
 series for 2 atanh((x − 1)/(x + 1)) with outward rounding and a geometric
-tail. It compares both released paths against the resulting intervals.
-The five reference-only cases exercise the proposed pair distributions.
+tail. It compares both paths against the resulting intervals.
+The remaining twelve cases use scalar entropy bisection and explicit
+ordered pairs. For seven optimal-scale fixtures, the [independent
+reference](../../reference/pairs.py) brackets stationary points on a
+dyadic mesh and compares the limits. This mesh targets the separated
+extrema in the fixtures. It provides no general optimization guarantee.
 The Lean proofs apply to the mathematical definitions. The comparisons
 test specific inputs and do not verify floating-point code in general.

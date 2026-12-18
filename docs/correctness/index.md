@@ -2,8 +2,8 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI and DTM rows cover the
-development implementation.
+LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM and KL rows cover
+the development implementation.
 Other rows cover
 [ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
 Source review, numerical comparisons and formal proofs are tracked separately.
@@ -28,7 +28,7 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`l_tnc`](../measures/label-trustworthiness-and-continuity.md) | reviewed | `proved (P1)` | 60 | 4.44e-16 | 1e-12 |
 | [`nd`](../measures/neighbor-dissimilarity.md) | reviewed | `proved (P1–P3)` | 32 | 2.17e-16 | 1e-14 |
 | [`dtm`](../measures/distance-to-measure.md) | reviewed | `proved (P1–P2)` | 28 | 1.78e-16 | 1e-12 |
-| [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 14 | 3.2e-16 | 1e-12 |
+| [`kl_div`](../measures/kl-divergence.md) | reviewed | `proved (P1–P3)` | 40 | 2.84e-14 | 1e-12 |
 | [`dsc`](../measures/distance-consistency.md) | reviewed | `proved (P1–P2)` | 44 | 3.7e-17 | 1e-14 |
 | [`pr`](../measures/pearson-r.md) | reviewed | `proved (P2)` | 14 | 2.25e-16 | 1e-12 |
 | [`srho`](../measures/spearman-rho.md) | reviewed | `proved (P1)` | 16 | 1.11e-16 | 1e-12 |
@@ -199,13 +199,14 @@ distance to both ends of a rational interval containing the exact score.
 ## Kullback–Leibler Divergence
 
 The [KL guide](../measures/kl-divergence.md#how-density-kl-relates-to-dtm)
-gives two bounds relating density KL to TopoAE DTM. The reference-only
+gives two bounds relating density KL to TopoAE DTM. The
 SNE and t-SNE results characterize feasible perplexities and exhibit
 a t-SNE scale objective with at least two local minima.
 
 Run `python -m verification.lean_kl_div` to audit all three results,
-replay 12 geometry checks and compare seven density cases with both
-released paths. The scale example uses exact rational comparisons.
+replay 20 geometry checks and compare both API paths on eight density,
+two SNE and ten t-SNE cases. Seven cases exercise optimal scaling.
+The scale example uses exact rational comparisons.
 The proofs leave numerical optimization outside their scope.
 
 ## Distance Consistency
