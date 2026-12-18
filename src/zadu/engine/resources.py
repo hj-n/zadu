@@ -263,6 +263,7 @@ class PairStatistics:
     scale_residual_squared: float | None = None
     refined_pearson: float | None = None
     stress_shift: int = 0
+    fitted_stress: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -643,7 +644,8 @@ class ResourceCache:
             or (self.geodesic and key.space is Space.ORIGINAL)
             or self.provider.name != "numpy"
             or not any(
-                self.plan.metric_plans[i].metric_id == "stress"
+                self.plan.metric_plans[i].metric_id
+                in {"stress", "scale_normalized_stress"}
                 for i in self.plan.consumers[key]
             )
         ):
@@ -664,7 +666,7 @@ class ResourceCache:
         consumers = {
             self.plan.metric_plans[i].metric_id for i in self.plan.consumers[key]
         }
-        if "stress" in consumers and consumers <= {
+        if consumers & {"stress", "scale_normalized_stress"} and consumers <= {
             "stress",
             "scale_normalized_stress",
             "pearson_r",

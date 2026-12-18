@@ -386,7 +386,7 @@ class NumpyResourceProvider:
     ) -> BuiltResource:
         stream_orig, stream_emb = orig, emb
         if plan.strategy in {PairStrategy.STREAMING, PairStrategy.EXTERNAL}:
-            if "stress" in plan.metric_ids:
+            if set(plan.metric_ids) & {"stress", "scale_normalized_stress"}:
                 dx = 0 if geodesic else stress.point_exponent(orig)
                 dy = stress.point_exponent(emb)
                 distance_exponents = dx, dy
@@ -433,7 +433,7 @@ class NumpyResourceProvider:
                     stream_emb,
                     plan.block_rows,
                     geodesic=geodesic,
-                    check_short=accumulator.needs_stress,
+                    check_short=accumulator.needs_stress or accumulator.needs_scale,
                 )
 
             return blocks
@@ -452,30 +452,10 @@ class NumpyResourceProvider:
                 emb,
                 geodesic_block=self.geodesic_distance_block if geodesic else None,
             )
-        refined_scale = False
-        if accumulator.needs_scale and statistics.sum_emb_squared > 0:
-            alpha = statistics.sum_product / statistics.sum_emb_squared
-            residual = (
-                statistics.sum_orig_squared
-                - 2 * alpha * statistics.sum_product
-                + alpha**2 * statistics.sum_emb_squared
+        if accumulator.needs_scale:
+            statistics = replace(
+                statistics, fitted_stress=stress.fit(statistics, pair_blocks())
             )
-            # Near a perfect fit, sufficient-statistic subtraction loses the
-            # residual. Revisit the same bounded pair source instead.
-            threshold = np.sqrt(np.finfo(float).eps) * statistics.sum_orig_squared
-            if residual <= threshold:
-
-                def squared_residuals():
-                    for original, embedded in pair_blocks():
-                        delta = np.multiply(embedded, alpha, dtype=np.float64)
-                        np.subtract(original, delta, out=delta)
-                        yield float(np.vdot(delta, delta))
-
-                statistics = replace(
-                    statistics,
-                    scale_residual_squared=math.fsum(squared_residuals()),
-                )
-                refined_scale = True
         if statistics.count != plan.pair_count:
             raise RuntimeError(
                 "Pair provider produced an unexpected number of distances "
@@ -495,7 +475,7 @@ class NumpyResourceProvider:
                 "distance_exponents": list(distance_exponents),
                 "pearson_refined": statistics.refined_pearson is not None,
                 "reduction_passes": 1
-                + int(refined_scale)
+                + int(accumulator.needs_scale)
                 + int(statistics.refined_pearson is not None),
             },
         )

@@ -77,3 +77,77 @@ def repair_short_lengths(distances, left, right=None):
         for j in np.flatnonzero(row < 2.0**-500):
             row[j] = math.dist(x, rows[j])
     return distances
+
+
+def _scaled_moments(stats):
+    a, b, c = stats.sum_orig_squared, stats.sum_emb_squared, stats.sum_product
+    if stats.max_orig <= 0 or stats.max_emb <= 0:
+        raise ValueError(
+            "Scale-normalized stress is undefined when all pairwise distances are zero"
+        )
+    if not all(map(math.isfinite, (a, b, c))) or min(a, b) <= 0 or c < 0:
+        raise ValueError("Invalid Scale-Normalized Stress moments")
+    # Convert the two norms to order-one magnitudes. Scaling by powers
+    # of two preserves exact ratios such as u = 2v.
+    ex = math.frexp(a)[1] // 2
+    ey = math.frexp(b)[1] // 2
+    aa = math.ldexp(a, -2 * ex)
+    bb = math.ldexp(b, -2 * ey)
+    cc = math.ldexp(c, -ex - ey)
+    if not c:
+        raise ValueError(
+            "Scale-normalized stress requires a positive distance dot product"
+        )
+    if cc > math.sqrt(aa * bb) * (1 + 1e-12):
+        raise ValueError("Invalid Scale-Normalized Stress dot product")
+    return ex, ey, aa, bb, cc
+
+
+def fit(stats, blocks):
+    """Project onto the distance vector using one global fit across blocks."""
+    ex, ey, a, b, c = _scaled_moments(stats)
+    # Project in binary units, then divide by the input norm. This is
+    # the residual of the unit input along the unit projection direction.
+    weight = c / b
+    residual = 0.0
+    with np.errstate(under="ignore"):
+        for u, v in blocks:
+            if not u.size:  # A final diagonal block can contain just one row.
+                continue
+            delta = np.ldexp(np.asarray(u, dtype=np.float64), -ex)
+            projected = np.ldexp(np.asarray(v, dtype=np.float64), -ey)
+            projected *= weight
+            delta -= projected
+            # Sum contiguous squares pairwise. Rescue tiny nonzero errors
+            # before squaring and combine block norms without squaring again.
+            peak = max(abs(float(delta.min())), abs(float(delta.max())))
+            if not peak:
+                continue
+            shift = min(0, math.frexp(peak)[1] + 450)
+            if shift:
+                np.ldexp(delta, -shift, out=delta)
+            np.square(delta, out=delta)
+            block_norm = math.ldexp(math.sqrt(float(np.sum(delta))), shift)
+            residual = math.hypot(residual, block_norm)
+    score = residual / math.sqrt(a)
+    if not math.isfinite(score) or score > 1 + 1e-12:
+        raise ValueError("Invalid Scale-Normalized Stress residual")
+    return min(1.0, score)
+
+
+def fitted_from_statistics(stats):
+    """Use the directly evaluated residual, or moments from an older cache."""
+    _, _, a, b, c = _scaled_moments(stats)
+    if stats.fitted_stress is not None:
+        score = stats.fitted_stress
+    elif stats.scale_residual_squared is not None:
+        score = math.sqrt(stats.scale_residual_squared) / math.sqrt(
+            stats.sum_orig_squared
+        )
+    else:
+        # Without the pair source, rounded moments limit accuracy near zero.
+        cosine = min(1.0, c / math.sqrt(a * b))
+        score = math.sqrt((1 - cosine) * (1 + cosine))
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        raise ValueError("Invalid Scale-Normalized Stress residual")
+    return float(score)

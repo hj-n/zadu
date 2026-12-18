@@ -9,7 +9,7 @@ import numpy.typing as npt
 
 from zadu.engine.resources import PairStatistics, PairStrategy
 
-from .stress import difference
+from .stress import difference, fitted_from_statistics
 
 
 class PairAccumulator:
@@ -217,25 +217,7 @@ def stress_from_statistics(statistics: PairStatistics) -> float:
 
 
 def scale_normalized_stress_from_statistics(statistics: PairStatistics) -> float:
-    if statistics.max_orig <= 0 or statistics.max_emb <= 0:
-        raise ValueError(
-            "Scale-normalized stress is undefined when all pairwise distances "
-            "are zero"
-        )
-    sum_orig_squared = statistics.sum_orig_squared
-    if statistics.scale_residual_squared is not None:
-        return math.sqrt(statistics.scale_residual_squared / sum_orig_squared)
-    sum_emb_squared = statistics.sum_emb_squared
-    sum_product = statistics.sum_product
-    alpha = sum_product / sum_emb_squared
-    numerator = sum_orig_squared - 2 * alpha * sum_product + alpha**2 * sum_emb_squared
-    scale = max(sum_orig_squared, abs(2 * alpha * sum_product), 1.0)
-    tolerance = 64 * np.finfo(np.float64).eps * scale
-    if numerator < -tolerance:
-        raise RuntimeError(
-            "Scale-normalized stress accumulated a negative squared residual"
-        )
-    return math.sqrt(max(0.0, numerator) / sum_orig_squared)
+    return fitted_from_statistics(statistics)
 
 
 def pearson_from_statistics(statistics: PairStatistics) -> float:

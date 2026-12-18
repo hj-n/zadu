@@ -147,5 +147,165 @@
     "expected": {
       "scale_normalized_stress": 0.0
     }
+  },
+  {
+    "dataset": "sn_scale_half",
+    "params": {},
+    "id": "sn_scale_half",
+    "expected": {
+      "scale_normalized_stress": 0.0
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_ratio",
+    "params": {},
+    "id": "sn_ratio",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "projection": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_scale_overflow",
+    "params": {},
+    "id": "sn_scale_overflow",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e-155
+        ],
+        [
+          3e-155
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_opposite_units",
+    "params": {},
+    "id": "sn_opposite_units",
+    "expected": {
+      "scale_normalized_stress": 0.1889822365046136
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1e+200
+        ],
+        [
+          2e+200
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1e-200
+        ],
+        [
+          3e-200
+        ]
+      ]
+    }
+  },
+  {
+    "dataset": "sn_near",
+    "params": {},
+    "id": "sn_near",
+    "expected": {
+      "scale_normalized_stress": 4.301594681203597e-09
+    },
+    "coordinates": {
+      "original": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.0
+        ]
+      ],
+      "projection": [
+        [
+          0.0
+        ],
+        [
+          1.0
+        ],
+        [
+          2.000000014901161
+        ]
+      ]
+    }
   }
 ]

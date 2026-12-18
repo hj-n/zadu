@@ -82,13 +82,15 @@ def pairs(alias, x, y, ties="secondary"):
     if alias == "stress":
         # Independent library norms avoid squaring extreme distances.
         return {"stress": dist(a, b) / hypot(*a)}, {}
-    factor = dot(a, b) / dot(b, b)
-    key = "scale_normalized_stress"
-    return {
-        key: sqrt(
-            fsum((u - factor * v) ** 2 for u, v in zip(a, b, strict=True)) / dot(a, a)
-        )
-    }, {}
+    # Fit the physical scale directly in high precision, even when the
+    # scale itself is too large to represent in binary64.
+    with localcontext() as ctx:
+        ctx.prec = 96
+        u, v = ([Decimal.from_float(d) for d in lengths] for lengths in (a, b))
+        factor = sum(i * j for i, j in zip(u, v, strict=True)) / sum(j * j for j in v)
+        loss = sum((i - factor * j) ** 2 for i, j in zip(u, v, strict=True))
+        score = (loss / sum(i * i for i in u)).sqrt()
+        return {"scale_normalized_stress": float(score)}, {}
 
 
 def profile(points, sigma, mass):

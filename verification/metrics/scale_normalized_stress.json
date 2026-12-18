@@ -16,7 +16,7 @@
   ],
   "interpretation": {
     "purpose": "Compare distance patterns when the projection can be resized freely. The score fits one scale for the entire layout.",
-    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nChoose a ≥ 0 to minimize ‖u − av‖₂. Expanding the quadratic gives the optimum a = (u · v) / (v · v). Report ‖u − av‖₂ / ‖u‖₂. The scale multiplies the projected distances.\n\nBoth spaces must have a positive distance. Compare with [normalized Stress](stress.md) to see how much of the distance error a uniform change in scale can remove.",
+    "definition": "Form two vectors u and v from Euclidean distances in the original and projected spaces. Use the same unordered row pairs i < j once in each vector, excluding self-distances.\n\nChoose a > 0 to minimize ‖u − av‖₂. Expanding the quadratic gives the optimum a = (u · v) / (v · v). Report ‖u − av‖₂ / ‖u‖₂. The scale multiplies the projected distances.\n\nBoth spaces must have positive distance energy and the distance dot product must be positive. Compare with [normalized Stress](stress.md) to see how much of the distance error a uniform change in scale can remove.",
     "interpretation": "scale_normalized_stress has minimum 0 and maximum √(1 − 1/(n − 1)²) for n observations. Lower is better. Zero means all projected pair lengths are proportional to the original lengths. A single scale cannot undo an uneven stretch along one axis."
   },
   "outputs": {
@@ -33,6 +33,14 @@
         "direct",
         "runner"
       ]
+    },
+    "development": {
+      "target": "2.0",
+      "scope": "One strictly positive scale on all projected distances, with direct evaluation of the fitted residual.",
+      "paths": [
+        "direct",
+        "runner"
+      ]
     }
   },
   "fixtures": "fixtures/sn_stress.json",
@@ -42,7 +50,7 @@
     "absolute_tolerance": 1e-12,
     "relative_tolerance": 0,
     "rationale": "Allow floating-point rounding in reductions, transformed distances and numerical library operations on the fixed small inputs.",
-    "reference": "The verifier fits the scale from explicit dot products, then evaluates the residual vector. A scaled copy supplies a zero target. Shared one-dimensional cases compare the score with the square root of an exact rational target.",
+    "reference": "The verifier fits the physical scale from explicit pair lengths using 96-digit Decimal arithmetic and evaluates the residual vector. Shared one-dimensional cases also use the square root of an exact rational target.",
     "out_of_scope": [
       "optional accelerators",
       "user-provided intermediate arrays",
