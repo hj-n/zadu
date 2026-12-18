@@ -36,7 +36,7 @@ projection shape is known. Their estimates appear in
 ## Use temporary disk storage for pair ordering
 
 Spearman and Non-Metric Stress order all `n * (n - 1) / 2` unique sample pairs.
-In the development version, both Non-Metric Stress tie policies can share
+In 0.6.0, both Non-Metric Stress tie policies can share
 one sort. Within each tie in the original distances, the external merge
 orders projected lengths from smallest to largest. The two fits reuse
 the same temporary block storage in sequence.

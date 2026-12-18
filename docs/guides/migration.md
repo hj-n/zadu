@@ -1,9 +1,8 @@
 # Migrating from 0.5.4
 
-The 0.6.0 candidate keeps the 22 short IDs, full measure names and
-result keys. Several defaults change what a score means. Record the
-checkout revision alongside your specifications. Until a new release is
-published, the package version alone cannot identify the implementation.
+ZADU 0.6.0 keeps all 22 short IDs, full measure names and result keys.
+Several defaults change what a score means. See the
+[release notes](../releases/0.6.0.md) for an overview.
 
 If you compare projections across versions, score all candidates again
 with one set of options. For exact historical reproduction, keep the old
@@ -24,7 +23,7 @@ environment, inputs, row order, estimator settings and random seeds.
 ## Compare the two tie policies
 
 The two specifications below differ only in the handling of equal
-distances. The first uses the development default. The second uses
+distances. The first uses the 0.6.0 default. The second uses
 the 0.5.4 row-index policy.
 
 ```python
@@ -44,7 +43,7 @@ so merging them would discard one result.
 
 ## Choose a scoring convention
 
-| Measure | Development behavior | For comparisons with 0.5.4 |
+| Measure | 0.6.0 behavior | For comparisons with 0.5.4 |
 | --- | --- | --- |
 | [`tnc`](../measures/trustworthiness-continuity.md), [`ca_tnc`](../measures/class-aware-trustworthiness-continuity.md) | `tie_method="expected"` averages over row priorities shared by both spaces. Both require `1 <= k <= n-2`. | Set `tie_method="index"`. |
 | [`mrre`](../measures/mean-relative-rank-error.md) | `normalization="theoretical"` keeps both scores in [0, 1]. | Set `normalization="paper"`. Scores can be negative. |

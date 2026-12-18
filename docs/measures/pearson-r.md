@@ -42,7 +42,7 @@ Pair selection can even change the sign. For (0, 1, 3) projected to
 giving −1. Flattening both complete distance matrices, including their
 zero diagonals, gives +1/3. ZADU has excluded self-pairs since 0.5.0.
 
-## Numerical behavior in development
+## Numerical behavior
 
 `pr` has no score parameters and returns one global value. The NumPy
 runner and standalone function rescale each vector before accumulating
@@ -97,10 +97,10 @@ alongside the correlation.
 
 ## Verification
 
-The [Lean proof](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/PR)
+The [Lean proof](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/PR)
 derives the formula from the six coordinates and checks the unique
 nearest neighbor of every row. The three examples above also run through
-both development NumPy entry points.
+both NumPy entry points.
 
 The reference computes centered products of explicit pair lists. It includes
 coincident rows, uniform scaling and layouts with reordered pairs.

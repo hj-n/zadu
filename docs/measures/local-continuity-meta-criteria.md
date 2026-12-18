@@ -20,7 +20,7 @@ scores = ZADU(specs, original).measure(projection)[0]
 
 Use an integer `1 <= k < n`. The default `k=20` needs at least 21 rows.
 Each anchor excludes itself. Other rows with the same coordinates remain
-eligible. The development API accepts `tie_method="index"` as its only
+eligible. ZADU 0.6.0 accepts `tie_method="index"` as its only
 tie policy. Both the standalone function and the runner order equal
 distances by ascending row index. In 0.5.4, omit this argument.
 
@@ -74,7 +74,7 @@ Swapping the last two rows in both arrays changes the global score from
 ## Verification
 
 Lean proves the chance correction, bounds, maximum and invariances.
-The [proofs and exact results](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/LCMC)
+The [proofs and exact results](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/LCMC)
 include a cutoff tie example. The numerical checks compare every
 pointwise and global result with an exact fraction.
 

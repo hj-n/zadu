@@ -86,7 +86,7 @@ For Steadiness and Cohesiveness, omission and `k=None` both select
 `floor(sqrt(n))`. Require `2 <= k < n`.
 
 ZADU returns MRRE as **one minus normalized rank error**, so larger values are
-better. The development default `normalization="theoretical"` uses the largest
+better. The default `normalization="theoretical"` uses the largest
 attainable error. Use `normalization="paper"` for the 0.5.4 divisor, which
 allows negative scores. MRRE always breaks ties by row index.
 
@@ -146,7 +146,7 @@ multiply the default unit result by four in uniform or exact mode.
 ### Gap Index
 
 The 2D projection must have distinct rows and span a plane. Both spaces
-need positive total triangle area. The development defaults are
+need positive total triangle area. The defaults are
 `metric="euclidean"` for the original space and `denominator_floor=0.0`
 for signed deformations. Use `1e-6` for the 0.5.4 denominator. See the
 [Gap Index guide](gap-index.md) for other distance functions, precomputed

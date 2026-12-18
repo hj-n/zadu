@@ -2,7 +2,7 @@
 
 Each [measure guide](../measures/index.md) explains the score, cites its
 sources and identifies the implementation under review. All 22 rows cover
-the development implementation.
+the 0.6.0 scoring conventions.
 
 ## How to read the evidence
 
@@ -113,7 +113,7 @@ For 30 observations at `k=20`, Lean proves that a specific assignment of
 ranks gives `mrre_false` of approximately −0.01119 with `paper` and
 exactly 0 with `theoretical`. The regression test constructs tie-free
 Euclidean coordinates and checks the required ranks at every anchor.
-Both development entry points check seven inputs under both divisors,
+Both Python entry points check seven inputs under both divisors,
 including the two-row boundary. The default is `theoretical`. Select
 `paper` to use the 0.5.4 divisor.
 
@@ -128,7 +128,7 @@ gives the exact range for each neighborhood size. Lean proves the zero
 baseline for uniform sampling, both bounds, the condition for reaching
 the maximum, and invariance under space exchange or reordering within
 unchanged neighbor sets. The proof allows `k = n − 1`.
-The development implementation uses `tie_method="index"`. Both Python
+ZADU 0.6.0 uses `tie_method="index"`. Both Python
 entry points check 11 inputs, including two orderings of a cutoff tie.
 
 Run `python -m verification.lean_lcmc` to check the four properties
@@ -143,7 +143,7 @@ explains how class sizes constrain the score. Lean proves the bounds, the
 conditions for scores of zero and one, the expectation under uniform
 label permutations, and invariance to class renaming, changes in the original
 coordinates and rank changes that preserve neighborhood membership.
-Both development entry points use `tie_method="index"` and check 17
+Both Python entry points use `tie_method="index"` and check 17
 inputs, including single-class data and a tie at the cutoff.
 
 Run `python -m verification.lean_nh` to check the proofs and both Python
@@ -231,7 +231,7 @@ The [six-point example](../measures/pearson-r.md#can-every-nearest-neighbor-chan
 has no preserved nearest neighbors even as the correlation approaches 1.
 Lean proves this for all sufficiently large separations at any chosen
 positive tolerance. Run `python -m verification.lean_pr` to audit the proof,
-check the geometry of 11 inputs and compare both development paths
+check the geometry of 11 inputs and compare both Python paths
 against rational bounds. These include the nearly constant case with
 correlation −1/4.
 
@@ -241,7 +241,7 @@ The [repeated triples](../measures/spearman-rho.md#can-every-nearest-neighbor-ch
 have average ranks for tied distances and unique nearest neighbors.
 Lean proves that the global rank correlation approaches 1 while every
 nearest neighbor changes. Run `python -m verification.lean_srho` to audit
-the proof and compare 12 inputs through both development NumPy entry
+the proof and compare 12 inputs through both NumPy entry
 points. Exact signed squares preserve the sign in tolerance checks.
 
 ## Internal Validation Measure

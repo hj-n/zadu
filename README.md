@@ -183,10 +183,11 @@ iterators and shared labels.
 
 ## Migrating to 0.6.0
 
-This development checkout changes several defaults, including how T&C
+ZADU 0.6.0 changes several defaults, including how T&C
 handles tied distances and how MRRE scales rank errors. Before comparing
 scores with 0.5.4, review the [migration guide](docs/guides/migration.md)
-and evaluate all candidates with the same version and settings.
+and evaluate all projections with the same version and settings. See the
+[release notes](docs/releases/0.6.0.md) for new scoring options.
 
 ## Contributing
 
@@ -222,7 +223,23 @@ release below and copy its BibTeX entry. Each software citation
 retains the original ZADU authors and cumulatively adds major contributors
 whose work is included in that or an earlier release.
 
-<!-- zadu-citation-latest: 0.5.4 -->
+<!-- zadu-citation-latest: 0.6.0 -->
+
+<details>
+<summary><strong>ZADU 0.6.0</strong></summary>
+
+```bibtex
+@software{zadu_0_6_0,
+  author = {Jeon, Hyeon and Cho, Aeri and Jang, Jinhwa and Lee, Soohyun and Hyun, Jake and Ko, Hyung-Kwon and Jo, Jaemin and Seo, Jinwook and Kim, Minhyeong and Miller, Jacob L. and Heine, Lukas and Gunaratne, Kaviru and Ros, Jaume},
+  title = {{ZADU: A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections}},
+  version = {0.6.0},
+  year = {2026},
+  month = dec,
+  url = {https://github.com/hj-n/zadu/releases/tag/v0.6.0}
+}
+```
+
+</details>
 
 <details>
 <summary><strong>ZADU 0.5.4</strong></summary>

@@ -174,7 +174,7 @@ This excludes probability fitting and floating-point rounding. Above 5,000
 positive unordered pairs, the search uses a second-order approximation in
 log squared distance and re-evaluates the chosen finite candidate on all
 pairs. The runner reports `subdivisions`. Exceeding 100,000 subdivisions
-raises `ArithmeticError`. The [verification notes](https://github.com/hj-n/zadu/blob/codex/tnc-verification/verification/lean/KL/README.md)
+raises `ArithmeticError`. The [verification notes](https://github.com/hj-n/zadu/blob/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/KL/README.md)
 explain the bounds.
 
 ## Can a scale search assume one minimum?
@@ -194,7 +194,7 @@ perplexity is about 1.241528. Five scales give the following values.
 
 The value at 0.08 lies below both endpoints of [0.04, 0.4]. The same
 holds at 0.8 for [0.4, 1]. Continuity forces a local minimum inside each
-interval. The [Lean proof](https://github.com/hj-n/zadu/blob/codex/tnc-verification/verification/lean/KL/README.md)
+interval. The [Lean proof](https://github.com/hj-n/zadu/blob/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/KL/README.md)
 uses exact comparisons and gives the input coordinates. The sampled
 scales illustrate the inequalities and need not be the minimizers.
 

@@ -103,7 +103,7 @@ that beat both rivals at once.
 Lean proves the binary bound and its attainability for every pair of
 positive class sizes. It also checks the six coordinates, all pair
 scores, both overall scores and the two Label T&C values. See the
-[proofs and reproduction steps](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/DSC).
+[proofs and reproduction steps](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/DSC).
 
 Lean and a separate Python calculation compare exact centroids, successful
 row IDs, overall scores and all class-pair scores on eleven integer layouts.

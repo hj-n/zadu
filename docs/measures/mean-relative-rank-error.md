@@ -34,7 +34,7 @@ Swapping the first two neighbors adds 1 + 1/2 to the unscaled error. The same sw
 ## Score range and normalization
 
 A value of 1 requires agreement of order as well as membership. Both the
-standalone function and the runner accept these choices in the development version.
+standalone function and the runner accept these choices.
 
 | Choice | Divisor | Score range |
 | --- | --- | --- |

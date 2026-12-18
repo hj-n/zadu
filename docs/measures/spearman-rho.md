@@ -50,7 +50,7 @@ Since 0.5.0, ZADU excludes the diagonal. For (0, 1, 3) projected to
 score is −1. Including the diagonal in both flattened matrices would
 give about +0.434.
 
-## Numerical behavior in development
+## Numerical behavior
 
 `srho` has no score parameters and returns one global value. Two
 distances tie when their computed values are equal. For example, 1
@@ -109,7 +109,7 @@ Here the spacing stays fixed and the number of triples increases.
 
 ## Verification
 
-The [Lean proof](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/SRho)
+The [Lean proof](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/SRho)
 shows that for every ε > 0, all sufficiently large numbers of triples
 give 1 − ε < ρ < 1 with zero nearest-neighbor overlap. It accounts for
 equal distances throughout.

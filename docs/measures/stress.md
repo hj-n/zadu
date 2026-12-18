@@ -43,7 +43,7 @@ For comparisons across projections, use consistent distance units or
 choose [Scale-Normalized Stress](scale-normalized-stress.md) if a
 uniform change of display scale should have no cost.
 
-## Numerical behavior in development
+## Numerical behavior
 
 `stress` returns one global value and has no tuning parameters. The
 NumPy implementation can rescale coordinates by powers of two before

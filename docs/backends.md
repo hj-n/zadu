@@ -41,7 +41,7 @@ hardware test jobs cover CPU, MLX, and MPS; no real-CUDA parity result is record
 ## What runs on the selected device
 
 MLX and PyTorch accelerate specific resources. The following table covers
-Euclidean inputs in the development version. A single measure can use both
+Euclidean inputs in 0.6.0. A single measure can use both
 a device and the CPU.
 
 | Measures | Work on the selected MLX or PyTorch device | CPU work |

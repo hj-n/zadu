@@ -17,7 +17,7 @@ specs = [make_spec("nm_stress"), make_spec("nm_stress", ties="primary")]
 scores, primary = ZADU(specs, original).measure(projection)
 ```
 
-The development version supports both of Kruskal’s tie policies. The first
+ZADU 0.6.0 supports both of Kruskal’s tie policies. The first
 specification uses the default `ties="secondary"`. Both specifications
 return the key `non_metric_stress` and share the original distance order.
 

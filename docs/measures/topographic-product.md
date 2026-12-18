@@ -31,7 +31,7 @@ This default requires at least 21 rows. An integer cutoff must satisfy
 `1 <= k < n`. The second specification uses the paper's full range from
 1 through `n-1`. In this example the two cutoffs are 20 and 149.
 
-In the development version both specifications share one pair of neighbor
+In 0.6.0, both specifications share one pair of neighbor
 tables. The full range requires quadratic storage for the neighbor IDs.
 The `topographic_product_statistics` resource in `runner.last_run_info`
 records `n`, the largest effective `k`, all `requested_ks` and `ties`.

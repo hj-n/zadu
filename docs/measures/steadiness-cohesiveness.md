@@ -5,7 +5,7 @@ close in the original data. Cohesiveness asks whether groups that were close
 originally stay together.
 
 Higher scores indicate better preservation. Low `steadiness` suggests merging.
-Low `cohesiveness` suggests fragmentation. In the development version, the
+Low `cohesiveness` suggests fragmentation. In 0.6.0, the
 default scores lie in [0, 1] whenever there is a comparison in that direction.
 A direction without comparisons returns `NaN`.
 

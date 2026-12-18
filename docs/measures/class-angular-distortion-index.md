@@ -40,7 +40,7 @@ to a different class. A singleton can supply the anchor.
 In each space, take the cosine of the angle between the rays from i to j
 and from i to k. If either ray has length zero, set the angle to zero
 and its cosine to 1 in that space. The unit loss is
-`(cos θX − cos θY)² / 4`. The development default estimates the mean
+`(cos θX − cos θY)² / 4`. The default estimates the mean
 over all eligible triples. Both spaces use the same row IDs.
 
 ### Sampling

@@ -53,7 +53,7 @@ author scale. ZADU retains negative scores.
 
 ### Moving from CH-btw to CH-A
 
-**The development version replaces `cvm="ch_btw"` with `cvm="ch_a"`.**
+**ZADU 0.6.0 replaces `cvm="ch_btw"` with `cvm="ch_a"`.**
 The new formula changes the scores. Recompute both sides of a comparison
 using the same class measure. Requests for `ch_btw` raise `ValueError`.
 To reproduce historical CH-btw results, use ZADU 0.5.4 with the original

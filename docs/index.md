@@ -13,8 +13,8 @@ distortions point by point.
 [Run the quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
 [Choose a measure](guides/choosing-measures.md){ .md-button }
 
-**Working with 0.5.4?** These pages describe the 0.6.0 candidate.
-[Check which defaults changed](guides/migration.md) before comparing scores.
+[What’s new in 0.6.0](releases/0.6.0.md) ·
+[Upgrading from 0.5.4](guides/migration.md)
 
 ## What does an embedding preserve?
 

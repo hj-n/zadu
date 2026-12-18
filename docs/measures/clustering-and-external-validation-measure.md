@@ -20,7 +20,7 @@ partition = runner.last_run_info["metrics"][0]["partition"]
 
 ### DBSCAN noise and coverage
 
-**In the development version, DBSCAN excludes predicted noise by default.**
+**In 0.6.0, DBSCAN excludes predicted noise by default.**
 DBSCAN fits all projection rows once. ZADU then applies `noise_policy`
 to the fitted labels.
 

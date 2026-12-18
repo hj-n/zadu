@@ -22,7 +22,7 @@ labels on every row give 0. The runner takes the original array, but NH
 only uses the projection and labels.
 
 Each row excludes itself. Other rows with the same coordinates remain
-eligible. The development API accepts `tie_method="index"` as its only
+eligible. ZADU 0.6.0 accepts `tie_method="index"` as its only
 tie policy. Equal distances are ordered by ascending row index. In 0.5.4,
 omit this argument.
 
@@ -88,7 +88,7 @@ neighbor and reduces the score to 1/3.
 
 ## Verification
 
-The [Lean proofs and exact results](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/NH)
+The [Lean proofs and exact results](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/NH)
 cover the four mathematical properties above. The numerical checks compare
 global and pointwise scores with exact fractions and include ties, singleton
 classes and the full neighborhood.

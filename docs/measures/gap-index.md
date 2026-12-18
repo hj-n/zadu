@@ -28,7 +28,7 @@ specs = [{"id": "gi", "params": {"metric": "euclidean", "denominator_floor": 0.0
 score = ZADU(specs, original).measure(projection)[0]["gap_index"]
 ```
 
-The development version requires a two-column projection with distinct
+ZADU 0.6.0 requires a two-column projection with distinct
 rows and at least three non-collinear points. The projected Delaunay
 triangulation defines the regions. Both spaces need positive total area.
 An individual triangle can have zero area in the original space.

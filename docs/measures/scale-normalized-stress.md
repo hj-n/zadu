@@ -38,7 +38,7 @@ is 9/14 and the score is 1/√28, about 0.189.
 
 ## Numerical evaluation
 
-The development version uses two passes in NumPy. The first fits one
+ZADU 0.6.0 uses two passes in NumPy. The first fits one
 scale across all blocks. The second measures the residual lengths using
 that same fit. Separate powers of two keep the distance units manageable
 even when the physical scale exceeds the range of a floating-point number.

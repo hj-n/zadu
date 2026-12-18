@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zadu"
-version = "0.5.4"
+version = "0.6.0"
 description = "A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -21,7 +21,7 @@ Supply one label per row. Every row participates, including rows labeled
 `-1`. The score uses only the projection and labels. The runner also takes
 the original array. Each request returns a single global score.
 
-In the development version, only Davies–Bouldin accepts `p` and `q`.
+In 0.6.0, only Davies–Bouldin accepts `p` and `q`.
 The following request uses Manhattan distance between centers and
 the root mean square radius within each class.
 
@@ -83,7 +83,7 @@ members of the other class at 0 and its last member at 1. The eight
 coincident members each score −1. The two remaining rows score zero,
 giving the minimum of −0.8.
 
-The [Lean proof and constructions](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/IVM)
+The [Lean proof and constructions](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/IVM)
 give the argument for every N and K. The proof uses a pseudometric,
 which allows distinct observations at zero distance.
 

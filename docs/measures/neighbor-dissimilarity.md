@@ -8,7 +8,7 @@ other’s nearest-neighbor lists.
 
 ## Choosing the graph mode
 
-**The development default changes to `graph_mode="directed"`.** This is
+**The default in 0.6.0 is `graph_mode="directed"`.** This is
 the binary graph used for Neighbor Dissimilarity in equation (3).
 When comparing with ZADU 0.5.4, select `graph_mode="undirected"` to
 keep the earlier graph convention. Report the mode alongside `n` and `k`.
@@ -116,7 +116,7 @@ actual neighbor lists, see [LCMC](local-continuity-meta-criteria.md).
 
 ## Verification
 
-The [Lean proofs and counterexample](https://github.com/hj-n/zadu/tree/codex/tnc-verification/verification/lean/ND)
+The [Lean proofs and counterexample](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/ND)
 cover both the directed binary graph in equation (3) and the undirected
 union used by ZADU 0.5.4. Both entry points check both modes.
 Zero scores must match exactly. For nonzero scores on the public examples,
