@@ -74,3 +74,18 @@ def test_partial_ranks_match_complete_order(monkeypatch, kind):
     full = ZADU(specs, x, return_local=True).measure(y, labels)
     np.testing.assert_equal(actual, full)
     np.testing.assert_equal(solo, ([full[0][0]], [full[1][0]]))
+
+
+def test_dyadic_cache_matches_one_row_scratch_at_extreme_scales():
+    from zadu.kernels.ranking import RankStats, rank_rows
+
+    points = np.random.default_rng(42).integers(-4, 5, (81, 3)).astype(float) / 10
+    points[:4] = [[0, 0, 0], [1, 2**-450, 0], [1, 0, 0], [2**450, 0, 0]]
+    slow, fast = RankStats(), RankStats()
+    for a, b in zip(
+        rank_rows(points, 8, 1, slow), rank_rows(points, 8, 81, fast), strict=True
+    ):
+        np.testing.assert_array_equal(a.indices, b.indices)
+        np.testing.assert_array_equal(a.tied, b.tied)
+    assert fast.refined_candidates == slow.refined_candidates > 0
+    assert fast.dyadic_cache and not slow.dyadic_cache

@@ -32,6 +32,7 @@ MAX_SELECTED = 24
 @dataclass
 class RankStats:
     integer_grid: bool = False
+    dyadic_cache: bool = False
     histogram_rows: int = 0
     selected_rows: int = 0
     fallback_rows: int = 0
@@ -128,11 +129,43 @@ def _exact_squared(points: np.ndarray, i: int, j: int) -> int:
     return total << (2 * (int(scale) - exponent))
 
 
-def _refine(points: np.ndarray, i: int, ids: np.ndarray, tied: np.ndarray) -> None:
+class _DyadicCache:
+    """Lazy, iterator-local integer coordinates for repeated exact comparisons."""
+
+    def __init__(self, points, stats):
+        self.points = points
+        self.stats = stats
+        self.rows = None
+
+    def get(self, i):
+        if self.rows is None:
+            # For a binary64 value with frexp exponent e, multiplication
+            # by 2**(53-e) gives an integer. The guard bounds the common
+            # shift by 502 and the largest scaled magnitude by 2**952.
+            magnitude = np.abs(self.points)
+            smallest = magnitude.min(initial=1.0, where=magnitude != 0)
+            self.shift = 53 - int(np.frexp(smallest)[1])
+            self.rows = [None] * len(self.points)
+            self.stats.dyadic_cache = True
+        row = self.rows[i]
+        if row is None:
+            scaled = np.ldexp(self.points[i], self.shift, dtype=np.float64)
+            row = self.rows[i] = tuple(map(int, scaled))
+        return row
+
+
+def _refine(points, i, ids, tied, cache=None) -> None:
     """Sort a connected group. Bound the number of retained arbitrary-size keys."""
+    origin = cache.get(i) if cache is not None else None
 
     def key(j):
-        return _exact_squared(points, i, int(j)), int(j)
+        j = int(j)
+        if origin is not None:
+            return (
+                sum((a - b) ** 2 for a, b in zip(origin, cache.get(j), strict=True)),
+                j,
+            )
+        return _exact_squared(points, i, j), j
 
     # Tiny groups are common. Larger groups use a bounded in-place heapsort.
     if len(ids) <= max(8, len(points) // 128) and points.dtype.itemsize <= 8:
@@ -162,7 +195,7 @@ def _refine(points: np.ndarray, i: int, ids: np.ndarray, tied: np.ndarray) -> No
         tied[p] = key(ids[p])[0] == key(ids[p + 1])[0]
 
 
-def _order(points, i, distances, k, guard, stats):
+def _order(points, i, distances, k, guard, stats, cache=None):
     n = len(points)
     if guard is None:
         ids = np.delete(np.arange(n), i)
@@ -188,7 +221,7 @@ def _order(points, i, distances, k, guard, stats):
                 stats.refined_rows += 1
                 edges = np.flatnonzero(np.diff(ambiguous, prepend=False, append=False))
                 for start, stop in edges.reshape(-1, 2):
-                    _refine(points, i, ids[start : stop + 1], tied[start:stop])
+                    _refine(points, i, ids[start : stop + 1], tied[start:stop], cache)
                     stats.refined_candidates += int(stop - start + 1)
     end = k
     while end < len(ids) and tied[end - 1]:
@@ -206,13 +239,24 @@ def rank_rows(
         raise ValueError("Ranking needs 1 <= k < n and a positive block size")
     if stats is None:
         stats = RankStats()
-    for i, distances, guard in _distances(points, block_rows, stats):
-        yield _order(points, i, distances, k, guard, stats)
+    for i, distances, guard, cache in _distances(points, block_rows, stats):
+        yield _order(points, i, distances, k, guard, stats, cache)
 
 
 def _distances(points, block_rows, stats):
     n = len(points)
     guard = _guard(points)
+    # Leave half of the 64 bytes/cell workspace for tiles and row
+    # scratch. Reserve 256 bytes per coordinate and per row for the
+    # bounded integers, tuple slots, and conversion scratch.
+    cache = None
+    if (
+        guard is not None
+        and guard > 1
+        and points.dtype.kind == "f"
+        and min(block_rows, n) >= 8 * (points.shape[1] + 1)
+    ):
+        cache = _DyadicCache(points, stats)
     # Here every term and partial sum is an integer <= 2**53. Only use
     # contiguous float64 inputs so SciPy needs no unplanned coordinate copy.
     stats.integer_grid = (
@@ -227,7 +271,7 @@ def _distances(points, block_rows, stats):
         else:
             tile = squared_block(points, start, stop)
         for i in range(start, stop):
-            yield i, None if tile is None else tile[i - start], guard
+            yield i, None if tile is None else tile[i - start], guard, cache
         del tile
 
 
@@ -242,6 +286,7 @@ class RankQuery:
     points: np.ndarray | None = None
     anchor: int = 0
     stats: RankStats | None = None
+    cache: _DyadicCache | None = None
 
     def lookup(self, ids, width, intervals=True):
         """Return index ranks up to width, and optional full tie intervals."""
@@ -269,6 +314,7 @@ class RankQuery:
                 self.n - 1,
                 self.guard,
                 self.stats,
+                self.cache,
             )
         inverse = row.inverse(self.n)
         ranks = inverse[ids[:width]]
@@ -323,13 +369,15 @@ class RankQuery:
 def rank_queries(points, k, block_rows, stats, *, prefix=True):
     """Stream exact prefixes and evaluate only requested cross-space ranks."""
     n = len(points)
-    for i, distances, guard in _distances(points, block_rows, stats):
+    for i, distances, guard, cache in _distances(points, block_rows, stats):
         if n < 1024 or k > MAX_SELECTED or guard is None:
-            yield RankQuery(_order(points, i, distances, n - 1, guard, stats), n)
+            yield RankQuery(_order(points, i, distances, n - 1, guard, stats, cache), n)
         else:
             distances[i] = np.inf
-            row = _order(points, i, distances, k, guard, stats) if prefix else None
-            yield RankQuery(row, n, distances, guard, points, i, stats)
+            row = (
+                _order(points, i, distances, k, guard, stats, cache) if prefix else None
+            )
+            yield RankQuery(row, n, distances, guard, points, i, stats, cache)
 
 
 def neighbors(
