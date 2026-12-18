@@ -80,7 +80,8 @@ Short aliases such as `"tnc"` and full IDs such as
 - Supply finite numeric arrays of shape `(n, d)` and `(n, p)`. **Row `i` must
   refer to the same sample in both arrays.** ZADU cannot detect a row permutation.
 - Most measures accept any positive feature count. Gap Index requires a
-  projection with exactly two columns.
+  projection with exactly two columns, distinct rows and at least three
+  non-collinear points.
 - Labels have shape `(n,)` in the same row order. Use numeric labels or strings
   of a consistent, comparable type.
 - Choose `1 <= k < n`. T&C and class-aware T&C require `k <= n - 2`.

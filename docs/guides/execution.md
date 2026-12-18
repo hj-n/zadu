@@ -26,8 +26,8 @@ The budget covers planned shared resources and the working buffers accounted
 for by the execution planner. It is **not a process RSS limit**. Inputs,
 including the runner's copy of the original array, retained results, Python
 objects, framework memory pools, and arbitrary callable allocations are outside
-that budget. Gap Index estimates Qhull workspace rather than controlling its
-native allocator.
+that budget. Gap Index estimates workspace for Qhull, face adjacency and
+variable-width integer arithmetic.
 
 Procrustes and Gap Index finalize their working-memory estimates after the
 projection shape is known. Their estimates appear in

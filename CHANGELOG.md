@@ -4,6 +4,13 @@
 
 ### Computation
 
+- **Gap Index uses the paper denominator by default.** Set
+  `denominator_floor=1e-6` to reproduce the 0.5.4 denominator. The weight
+  remains the larger area share. Projected rows must be distinct and span
+  a plane. Exact geometric predicates retain all vertices and resolve
+  empty-circle ties by coordinate order. The scalar key is `gap_index`
+  and `compute()` exposes the matched triangles and signed changes.
+
 - **Topographic Product uses log differences and compensated sums.**
   The default `k=20` requires at least 21 rows. `k=None` selects all
   `n-1` ranks. The NumPy runner shares work across cutoffs and records

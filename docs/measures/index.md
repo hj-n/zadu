@@ -58,7 +58,7 @@ Spearman uses average ranks for equal computed distances.
 
 | Measure and paper | ID | Return keys | Range; best |
 | --- | --- | --- | --- |
-| [Gap Index](gap-index.md)[^gap]<br>[Ros et al. (2026)](https://arxiv.org/abs/2607.28324) | `gi` | `gap_index` | [0, 1]; 0 |
+| [Gap Index](gap-index.md)[^gap]<br>[Ros et al. (2026)](https://arxiv.org/abs/2607.28324) | `gi` | `gap_index` | [0, 1); 0 |
 
 Gap Index measures distortion in empty triangular regions of a two-dimensional
 projection. See the [dedicated guide](gap-index.md) for regional output.
@@ -142,7 +142,10 @@ multiply the default unit result by four in uniform or exact mode.
 
 ### Gap Index
 
-`metric="euclidean"` measures original-space triangle edges. See the
+The 2D projection must have distinct rows and span a plane. Both spaces
+need positive total triangle area. The development defaults are
+`metric="euclidean"` for the original space and `denominator_floor=0.0`
+for signed deformations. Use `1e-6` for the 0.5.4 denominator. See the
 [Gap Index guide](gap-index.md) for other distance functions, precomputed
 distances, and regional output.
 

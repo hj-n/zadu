@@ -274,4 +274,7 @@ The [Gap Index project](lean/GI/README.md) proves the effect of a
 strictly determined diagonal change and a sharp upper bound in terms
 of the smallest projected area share. Run `python -m verification.lean_gi`
 to rebuild the proofs and compare the [exact results](lean/GI/evidence.json)
-with both public entry points.
+with both public entry points for 14 cases. Run `python -m verification --metric gi`
+for all 19 fixtures, including an empty-circle tie, distinct points in
+close proximity and an original triangle with zero area. The checks
+match row triples and compare both area shares and the signed changes.

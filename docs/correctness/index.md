@@ -1,11 +1,8 @@
 # Verification status
 
 Each [measure guide](../measures/index.md) explains the score, cites its
-sources and identifies the implementation under review. The T&C, CA-T&C, MRRE,
-LCMC, NH, ND, Procrustes, DSC, Label T&C, IVM, `c_evm`, SnC, CADI, DTM, KL, Pearson,
-Spearman, all three Stress scores and Topographic Product cover the
-development implementation. The Gap Index row covers
-[ZADU 0.5.4](https://github.com/hj-n/zadu/tree/1ec9dcec05954d50d01b9a97bb45e39d3a54206b/src/zadu).
+sources and identifies the implementation under review. All 22 rows cover
+the development implementation.
 Source review, numerical comparisons and formal proofs are tracked separately.
 `not_run` means no formal proof has been checked.
 
@@ -41,9 +38,9 @@ relative tolerance. Select a measure to see the formula and scope of its checks.
 | [`sn_stress`](../measures/scale-normalized-stress.md) | reviewed | `proved (joint P1)` | 36 | 1.61e-16 | 1e-12 |
 | [`nm_stress`](../measures/non-metric-stress.md) | reviewed | `proved (joint P1)` | 50 | 8.79e-17 | 1e-12 |
 | [`cadi`](../measures/class-angular-distortion-index.md) | reviewed | `proved (P1, full pair mean)` | 56 | 1.67e-16 | 1e-12 |
-| [`gi`](../measures/gap-index.md) | reviewed | `proved (P1–P2)` | 26 | 1.16e-14 | 1e-12 |
+| [`gi`](../measures/gap-index.md) | reviewed | `proved (P1–P2)` | 38 | 1.11e-16 | 1e-12 |
 
-The largest absolute error for a Gap Index regional deformation was `1.97e-12` (tolerance `1e-09` for that case).
+The largest absolute error for a Gap Index regional deformation was `1.53e-16` (tolerance `1e-12` for that case).
 
 <!-- END verification -->
 
@@ -61,10 +58,9 @@ The largest absolute error for a Gap Index regional deformation was `1.97e-12` (
   the law of cosines. Label T&C uses deterministic class scores.
 - **Gap Index.** The table reports the scalar. Additional checks match
   triangles by row IDs and compare area shares and signed deformations.
-  On `thin_share`, an edge length ratio near a million amplifies rounding.
-  The end-to-end regional deformation tolerance is `1e-9` for that input
-  alone. The shares and the formula applied to the returned shares retain
-  `1e-12`. The detailed errors are in `verification/results/gi.json`.
+  Every regional comparison uses an absolute tolerance of `1e-12`,
+  including `thin_share` with both denominator settings. See
+  `verification/results/gi.json` for the errors.
 
 These examples exercise specific parameters and small inputs. They do not
 establish correctness for arbitrary data, supplied intermediates or optional

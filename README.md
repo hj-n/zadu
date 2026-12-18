@@ -146,6 +146,12 @@ signed log products through `k=20` by default. Use `make_spec("topo", k=None)`
 for all `n-1` ranks. The cutoff can change the sign, and even a zero score
 can hide complete loss of the nearest neighbors.
 
+[Gap Index](docs/measures/gap-index.md) compares relative triangle areas
+using the same row IDs in both spaces. The development version requires
+distinct points in a two-dimensional projection and defaults to
+`denominator_floor=0.0`. Use `make_spec("gi", denominator_floor=1e-6)`
+for the earlier deformation denominator.
+
 Read the [quickstart](https://hyeonword.com/zadu/getting-started/quickstart/),
 [choose measures](https://hyeonword.com/zadu/guides/choosing-measures/), or
 browse the complete [measure reference](https://hyeonword.com/zadu/measures/).

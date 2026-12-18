@@ -64,15 +64,15 @@ the normalized areas agree.
 Run `python -m verification.lean_gi` at the repository root.
 [Audit.lean](Audit.lean) checks the theorem inventory. [Check.lean](Check.lean)
 uses integer in-circle tests on every triple and rational area shares to
-produce the [recorded values](evidence.json). The checks cover three
+produce the [recorded values](evidence.json). The checks cover four
 pairs of projections, four minimum-share examples and a small triangle
-where the floor changes the score. They compare both public APIs and
+with both `denominator_floor=0.0` and `denominator_floor=1e-6`. They compare both public APIs and
 the regional results from `compute()` against the independent reference.
 
 For the flip examples, divide the integer coordinates by c, the larger
 width, to recover unit-scale coordinates. The two widths differ by 2
 before rescaling. The determinant changes sign exactly halfway between
 them. The [Python tests](../../test_gi.py) also compare these normalized
-coordinates. Near a cocircular configuration, floating-point predicates
-can select a different diagonal from exact arithmetic. The theorem
-does not certify a floating-point triangulation backend.
+coordinates. Rounding coordinates near a cocircular configuration can
+change the diagonal. The proof covers exact inputs. The Python tests
+separately check triangulation on the stored coordinates.
