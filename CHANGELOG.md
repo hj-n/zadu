@@ -7,6 +7,11 @@ and the options that preserve earlier scoring conventions.
 
 ### Computation
 
+- **T&C, class-aware T&C and MRRE accelerate cross-space ranks.**
+  NumPy reuses the distance block algorithms from the neighbor search
+  and can count selected ranks with Numba. T&C computes mean penalties
+  directly when ties do not cross the neighborhood cutoff.
+
 - **NumPy accelerates exact nearest-neighbor searches.** Low-dimensional
   inputs can use a tree with a checked cutoff. Higher-dimensional inputs
   can reuse symmetric distances or exact integer dot products. The

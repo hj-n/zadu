@@ -209,12 +209,15 @@ def expected_penalties(
         if ca_ks:
             same = labels == labels[i]
             masks = (~same, same)
-        for d, (base, target) in enumerate((((lx, hx), y), ((ly, hy), x))):
-            tied = target.tied.any() or (
-                base[0] is not base[1] and np.any(base[0] != base[1])
+        for k, plain, ca in requests:
+            # Priority only changes membership when a tie crosses k.
+            # Otherwise every selected candidate contributes its full
+            # base interval's mean excess, including class-filtered sums.
+            boundary = (len(x.indices) > k and x.tied[k - 1]) or (
+                len(y.indices) > k and y.tied[k - 1]
             )
-            for k, plain, ca in requests:
-                if tied:
+            for d, (base, target) in enumerate((((lx, hx), y), ((ly, hy), x))):
+                if boundary:
                     total, filtered = _direction(
                         base,
                         target,
@@ -224,11 +227,15 @@ def expected_penalties(
                         plain is not None,
                     )
                 else:
-                    excess = np.maximum(base[0][:k] - k, 0)
+                    # Twice the excess is integral even for half ranks.
+                    low, high = base
+                    excess = np.maximum(low[:k] + high[:k] - 2 * k, 0)
                     if plain is not None:
-                        total = excess.sum()
+                        total = 0.5 * int(excess.sum())
                     if ca is not None:
-                        filtered = excess.sum(where=masks[d][target.indices[:k]])
+                        filtered = 0.5 * int(
+                            excess.sum(where=masks[d][target.indices[:k]])
+                        )
                 if plain is not None:
                     result[plain, d, i] = total
                 if ca is not None:

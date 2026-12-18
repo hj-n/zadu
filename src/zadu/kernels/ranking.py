@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
+from numba import config, njit
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
@@ -27,7 +28,7 @@ RANK_CELL_BYTES = 64
 DEFAULT_WORK_BYTES = 64 * 1024**2
 # Counting against a few thresholds beats sorting long rows. Bound both
 # k and any boundary tie expansion to avoid quadratic work per row.
-MAX_SELECTED = 24
+MAX_SELECTED = 64
 
 
 @dataclass
@@ -269,7 +270,7 @@ def rank_rows(
     if stats is None:
         stats = RankStats()
     for i, distances, guard, cache in _distances(
-        points, block_rows, stats, prefix=k < n - 1
+        points, block_rows, stats, fast_tiles=k < n - 1
     ):
         yield _order(points, i, distances, k, guard, stats, cache)
         del distances  # Release the row view before allocating the next tile.
@@ -319,7 +320,7 @@ def _prefix_tiles(points, block_rows, stats, cache):
         del tile
 
 
-def _distances(points, block_rows, stats, *, prefix=False):
+def _distances(points, block_rows, stats, *, fast_tiles=False):
     n = len(points)
     guard = _guard(points)
     # Leave half of the 64 bytes/cell workspace for tiles and row
@@ -339,7 +340,7 @@ def _distances(points, block_rows, stats, *, prefix=False):
         guard == 1.0 and points.dtype == np.float64 and points.flags.c_contiguous
     )
     if (
-        prefix
+        fast_tiles
         and guard is not None
         and n >= 512
         and block_rows >= 16
@@ -382,7 +383,7 @@ class RankQuery:
         """Return index ranks up to width, and optional full tie intervals."""
         row = self.row
         if self.distances is not None:
-            if intervals and self.guard == 1 and len(ids) >= 12:
+            if intervals and self.guard == 1 and len(ids) > 24:
                 # The largest requested distance bounds the histogram.
                 # Larger distances, including the anchor, share one overflow bin.
                 limit = int(self.distances[ids].max())
@@ -432,6 +433,16 @@ class RankQuery:
         return ranks, low, high
 
     def _count(self, ids, width, intervals):
+        if not config.DISABLE_JIT:
+            # Compact cached IDs and newly selected IDs share one signature.
+            return _selected_counts(
+                self.distances,
+                np.ascontiguousarray(ids, dtype=np.intp),
+                self.guard,
+                width,
+                intervals,
+            )
+        # Keep the vectorized path for installations with JIT disabled.
         values = self.distances
         exact = self.guard == 1
         upper = values if exact else values * self.guard
@@ -457,10 +468,50 @@ class RankQuery:
         return ranks, low, high
 
 
+@njit(cache=True, nogil=True)
+def _selected_counts(values, ids, guard, width, intervals):
+    """Count certified inequalities without allocating one mask per threshold.
+
+    No fastmath. A positive non-grid distance needs exactly one point in
+    the uncertainty band, otherwise the caller refines the entire order.
+    Grid distances and zeros are exact, including the row-index tiebreak.
+    """
+    low = np.empty(len(ids), dtype=np.int64)
+    high = np.empty(len(ids), dtype=np.int64)
+    ranks = np.empty(width, dtype=np.int64)
+    for pos, j in enumerate(ids):
+        v = values[j]
+        first, last, earlier = 1, 0, 0
+        if guard == 1 or v == 0:
+            for i in range(len(values)):
+                first += values[i] < v
+            if intervals:
+                for i in range(len(values)):
+                    last += values[i] <= v
+            else:
+                last = first
+            if pos < width:
+                for i in range(j):
+                    earlier += values[i] == v
+        else:
+            upper = v * guard
+            for i in range(len(values)):
+                first += values[i] * guard < v
+                last += values[i] <= upper
+            if first != last:
+                return None
+        low[pos], high[pos] = first, last
+        if pos < width:
+            ranks[pos] = first + earlier
+    return ranks, low, high
+
+
 def rank_queries(points, k, block_rows, stats, *, prefix=True):
     """Stream exact prefixes and evaluate only requested cross-space ranks."""
     n = len(points)
-    for i, distances, guard, cache in _distances(points, block_rows, stats):
+    for i, distances, guard, cache in _distances(
+        points, block_rows, stats, fast_tiles=True
+    ):
         if n < 1024 or k > MAX_SELECTED or guard is None:
             yield RankQuery(_order(points, i, distances, n - 1, guard, stats, cache), n)
         else:
