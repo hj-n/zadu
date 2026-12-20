@@ -158,9 +158,10 @@ class ZADU:
         state.pop("_density_target", None)
         state.pop("_chazal_target", None)
         state.pop("_proc_target", None)
+        state.pop("_tnc_target", None)
         return state
 
-    def loss(self, emb, *, label=None):
+    def loss(self, emb, *, label=None, objective=None, temperature=None):
         """Return a scalar PyTorch objective for one measure (experimental).
 
         Use squared scores for "stress", "sn_stress" and "nm_stress",
@@ -175,16 +176,21 @@ class ZADU:
         For "cadi", pass label= to minimize the selected angular score.
         Use an integer random_seed for repeatable samples across loss calls.
         "proc" uses the local Procrustes score with a first-order derivative.
+        For "tnc" use objective="trustworthiness", "continuity", or
+        "mean" (default). The first-order surrogate uses temperature=0.05
+        by default in row RMS units. Projected ties are smoothed.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
         """
-        self._validate_objective("loss")
+        self._validate_objective("loss", objective, temperature)
         from ._pair_loss import pair_loss
 
-        return pair_loss(self, emb, label=label)
+        return pair_loss(
+            self, emb, label=label, objective=objective, temperature=temperature
+        )
 
-    def _validate_objective(self, method):
+    def _validate_objective(self, method, objective, temperature):
         if len(self._metrics) != 1 or self._definitions[0].alias not in {
             "stress",
             "sn_stress",
@@ -195,12 +201,15 @@ class ZADU:
             "cadi",
             "proc",
             "nm_stress",
+            "tnc",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc' or 'nm_stress' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress' or 'tnc' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
+        if metric != "tnc" and (objective is not None or temperature is not None):
+            raise ValueError("objective and temperature are only available for tnc")
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
                 f"{method}() requires scale='none' for KL with method='tsne'"
@@ -220,6 +229,8 @@ class ZADU:
         lr=0.1,
         random_state=None,
         return_history=False,
+        objective=None,
+        temperature=None,
     ):
         """Optimize a full embedding with Adam (experimental).
 
@@ -236,9 +247,11 @@ class ZADU:
         "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
         "silhouette", "calinski_harabasz", "davies_bouldin", "class_angular_distortion_index"
         "procrustes" or "non_metric_stress").
-        Use measure() for independent evaluation.
+        For "tnc", objective and temperature follow loss(). Its history
+        contains loss and the selected soft_trustworthiness and/or
+        soft_continuity. Use measure() for independent evaluation.
         """
-        self._validate_objective("optimize")
+        self._validate_objective("optimize", objective, temperature)
         from ._optimization import optimize
 
         return optimize(
@@ -250,6 +263,8 @@ class ZADU:
             lr=lr,
             random_state=random_state,
             return_history=return_history,
+            direction=objective,
+            temperature=temperature,
         )
 
     def measure(self, emb, label=None):

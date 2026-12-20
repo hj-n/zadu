@@ -83,6 +83,72 @@ Average over the chosen tie policy, then over all *n* anchors.
 Swapping the spaces exchanges the scores when their distance orders travel
 with them.
 
+## Optimizing a projection
+
+The experimental PyTorch interface minimizes a smooth approximation to
+neighbor selection and ranking, with a positive-part penalty for continuity.
+Use the exact scores to evaluate the resulting coordinates.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("tnc", k=10)], original)
+projection, history = runner.optimize(
+    init="pca", objective="mean", temperature=0.05, steps=100, return_history=True
+)
+scores = runner.measure(projection)[0]
+```
+
+For a trainable float32 or float64 PyTorch coordinate tensor `y`, use
+`runner.loss(y, objective="mean", temperature=0.05)` and call
+`.backward()` on the scalar. Both methods accept the same options.
+
+| `objective` | Loss | Score keys in addition to `history["loss"]` |
+| --- | --- | --- |
+| `"trustworthiness"` | 1 − soft T | `soft_trustworthiness` |
+| `"continuity"` | 1 − soft C | `soft_continuity` |
+| `"mean"` (default) | Arithmetic mean of the two losses | Both keys |
+
+A step that improves one direction can hurt the other. The history
+includes the initial state and each update. Its soft scores can differ
+from both exact scores, even for an identical input and projection.
+
+### What the loss computes
+
+Exclude the anchor from every row. Divide projected distances by their
+row root mean square to obtain *z*. This makes `temperature` independent
+of a uniform change in scale. Smaller positive temperatures sharpen the
+rank transitions and can produce vanishing gradients. The default is 0.05.
+
+For each anchor, choose a threshold *t* such that the projected membership
+weights sum to *k*. Write σ for the logistic sigmoid and τ for temperature.
+
+```text
+a[j] = σ((t − z[j]) / τ)
+r[j] = 1 + sum over other candidates l of σ((z[j] − z[l]) / τ)
+T loss per row = sum_j a[j] P[j] / b
+C loss per row = sum_j W[j] max(r[j] − k, 0) / b
+```
+
+Here *P* is the original positive rank excess and *W* is original
+top-*k* membership. Use the same maximum *b* as above and average over
+anchors. For `expected`, average each original quantity over its tie
+interval. For `index`, resolve original ties by row ID. With either
+policy, projected equal distances are treated symmetrically. As τ tends
+to zero the losses approach the exact penalties for distinct projected
+distances. Projected ties can invalidate this limit. For example, with
+four equally spaced vertices of a regular simplex in both spaces and
+*k* = 1, exact T and C are both 1 and both soft scores are 0.5.
+
+The first derivative includes the moving threshold and the RMS divisor.
+The implementation takes the zero subgradient at a zero distance or a
+zero rank excess. A completely collapsed projection has no RMS scale.
+The first-order kernel runs in CPU float64, including for tensors copied
+from accelerators. T stores a quadratic original penalty table. C alone
+stores the original neighbors including boundary ties and compares them
+against all candidates. For fixed embedding dimension this costs O(n²k)
+per step without boundary ties, up to O(n³) with extensive ties.
+
 ## Verification
 
 The [verification status](../correctness/index.md#trustworthiness-and-continuity)

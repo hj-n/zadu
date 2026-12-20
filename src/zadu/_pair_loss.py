@@ -150,7 +150,9 @@ def _projection_unit(emb: torch.Tensor, metric: str, *, allow_collapsed=False) -
         return math.ldexp(1.0, math.frexp(peak.item())[1] - 1)
 
 
-def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
+def pair_loss(
+    runner: ZADU, emb: torch.Tensor, *, label=None, objective=None, temperature=None
+) -> torch.Tensor:
     try:
         import torch
     except ModuleNotFoundError as exc:
@@ -192,6 +194,10 @@ def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
         )
     if label is not None:
         raise ValueError(f"{metric} does not use label")
+    if metric == "tnc":
+        from ._tnc_loss import tnc_loss
+
+        return tnc_loss(runner, emb, objective, temperature)
     if metric == "nm_stress":
         from ._nm_stress_loss import nm_stress_loss
 

@@ -1585,3 +1585,117 @@ seconds on the test host while three benchmark processes ran concurrently.
 python -m pytest -q verification/test_nm_stress_loss.py
 python -m benchmarks.benchmark_nm_stress --baseline benchmarks/result/stress --output benchmarks/result/nm_stress
 ```
+
+## 2026-12-20 · Trustworthiness and Continuity
+
+### Definition and checks
+
+The training objectives approximate the two normalized penalties. The
+evaluation API, including its shared-priority tie calculation, is unchanged.
+For each anchor, P is the original positive rank excess and W is original
+top-k membership. Under expected ties, average each over its exact rank
+interval. Under index ties, use row ID. Let z denote the nonself projected
+distances divided by their row RMS, τ the temperature, and b the existing
+piecewise maximum per anchor.
+
+```text
+a_j = sigmoid((t − z_j)/τ),   sum_j a_j = k
+r_j = 1 + sum_{l ≠ j} sigmoid((z_j − z_l)/τ)
+L_T = mean_i sum_j P_j a_j / b
+L_C = mean_i sum_j W_j max(r_j − k, 0) / b
+L_mean = (L_T + L_C)/2
+```
+
+The moving threshold is solved by safeguarded Newton iterations. With
+w = a(1−a), its derivative with respect to z_j is w_j/sum(w). Thus the
+unnormalized T derivative is w_j times (the weighted mean of P minus P_j)
+divided by τ. For an active C term, each sigmoid contributes opposite
+derivatives to its two distances. The kernel also differentiates the RMS
+and uses zero at coincidences and the hinge. Only first derivatives are
+supported. The forward pass computes the coordinate derivative on CPU in
+float64. Backward multiplies it by the upstream scalar on the input device.
+
+The independent small-array oracle uses Brent's method and a dense comparison
+matrix. Checks cover float64 finite differences, scale/translation/orthogonal
+invariance, exact limits with untied Y, both k regimes, duplicate points,
+mass conservation, cache promotion and CPU/MPS parity. Projected ties remain
+symmetric. With X = Y = I₄ and k = 1, exact T and C are 1 while both soft
+scores are 0.5. This discrepancy persists as τ approaches zero.
+
+### Controlled experiment
+
+Use the same saved rows and two-dimensional PCA starts as the Stress
+benchmark for Iris (150), MNIST (2,000), Fashion-MNIST (2,000) and COIL-20
+(1,000). This sweep uses all 1,797 scikit-learn Digits rows with full PCA
+instead of the USPS dataset in earlier experiments. Use k = 10, expected
+ties and 100 full-batch Adam updates in CPU float64. For comparable step
+sizes across datasets, set the benchmark learning rate to 0.03 times the
+population standard deviation of the initial coordinate array. Keep it
+fixed across all nine conditions for that dataset. The API default learning
+rate remains 0.1. Evaluate the final iterate using measure(). All aggregate
+scores give each dataset equal weight.
+
+| Objective | τ | Exact T | Exact C | (T + C) / 2 | Both increased vs PCA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PCA | — | .87185 | .95802 | .91494 | — |
+| T | .02 | .98354 | .94215 | .96285 | 0/5 |
+| T | .05 | .98179 | .94120 | .96149 | 0/5 |
+| T | .10 | .97272 | .94230 | .95751 | 0/5 |
+| C | .02 | .95109 | .98836 | .96973 | 5/5 |
+| C | .05 | .95542 | .98769 | .97155 | 5/5 |
+| C | .10 | .95889 | .98644 | .97267 | 5/5 |
+| Mean | .02 | .98317 | .96904 | .97610 | 5/5 |
+| Mean | .05 | .98308 | .96984 | .97646 | 5/5 |
+| Mean | .10 | .97813 | .97257 | .97535 | 4/5 |
+
+All 45 training losses fell and each corresponding exact objective improved.
+T-only training reduced C in all 15 trials. C-only training improved both
+in all 15. With the mean objective only Iris at τ = .10 lost continuity
+(.99082 to .99057). The strongest average combined score used the default
+mean and .05, just .00036 above mean and .02. One fixed start per dataset
+does not establish an optimal temperature.
+
+| Data | T at PCA → mean .05 | C at PCA → mean .05 |
+| --- | ---: | ---: |
+| Iris | .98296 → .99070 | .99082 → .99270 |
+| MNIST | .74394 → .96146 | .90889 → .92743 |
+| Fashion-MNIST | .91439 → .98430 | .96836 → .97677 |
+| Digits | .83000 → .98669 | .95051 → .97083 |
+| COIL-20 | .88794 → .99225 | .97154 → .98147 |
+
+Mean absolute discrepancies between final soft and exact scores over the
+15 projections at each temperature were as follows. T was more sensitive
+to smoothing in these trials.
+
+| τ | T gap | C gap |
+| --- | ---: | ---: |
+| .02 | .00875 | .00057 |
+| .05 | .02537 | .00297 |
+| .10 | .05827 | .01145 |
+
+### Timing and reproduction
+
+On the local Apple Silicon host with PyTorch 2.14.1, four Torch threads
+and one BLAS thread, the replay took 78.1 seconds summed over optimize()
+calls. Excludes initial ranking, warm-up, data loading and exact rescoring.
+The process peak RSS reached 1,028 MiB including datasets and the runtime.
+The 2,000-row medians (six runs per objective) were as follows. The warm
+forward timing includes computing the first derivative.
+
+| Objective | Forward (ms) | Backward (ms) | 100 steps (s) |
+| --- | ---: | ---: | ---: |
+| T | 31.21 | .074 | 3.22 |
+| C | 18.63 | .060 | 1.99 |
+| Mean | 35.64 | .063 | 3.64 |
+
+A complete replay reproduced all 45 coordinate arrays and all 4,545 history
+states exactly on this host. Independent reduction of the final hard ranks
+agreed with the recorded evaluations within 1e-12, using the public evaluator
+for any projected ties. CUDA was unavailable. The measurements cover CPU
+training only.
+
+```bash
+python -m pytest -q verification/test_tnc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/tnc
+```

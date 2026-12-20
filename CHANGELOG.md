@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Experimental `tnc` training via `loss()` and `optimize()` supports
+  `objective="trustworthiness"`, `"continuity"` or `"mean"` with a
+  positive temperature. The soft histories are separate from exact
+  `measure()` scores, including their projected tie semantics.
+- Copy tensor initializations to CPU before casting to float64 in
+  `optimize()` to preserve MPS input coordinates.
+
 - Experimental `ZADU.loss(emb)` returns differentiable squared Normalized
   Stress for a single `stress` specification with the optional PyTorch
   dependency. `measure()` continues to return the original score.

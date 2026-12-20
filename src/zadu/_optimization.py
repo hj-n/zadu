@@ -46,7 +46,17 @@ def _initial_coordinates(orig, init, n_components, random_state):
 
 
 def optimize(
-    runner, init, *, label, n_components, steps, lr, random_state, return_history
+    runner,
+    init,
+    *,
+    label,
+    n_components,
+    steps,
+    lr,
+    random_state,
+    return_history,
+    direction,
+    temperature,
 ):
     steps = positive_count(steps, "steps")
     lr = validate_positive_real(lr, "lr")
@@ -66,6 +76,7 @@ def optimize(
         score_key = runner._metrics[0].params["measure"]
     elif score_key not in {
         "kl_divergence",
+        "trustworthiness_continuity",
         "class_angular_distortion_index",
     } and np.all(runner.orig == runner.orig[0]):
         raise ValueError(
@@ -74,7 +85,7 @@ def optimize(
     if isinstance(init, torch.Tensor):
         if init.is_complex():
             raise TypeError("init must contain real coordinates")
-        init = init.detach().to(device="cpu", dtype=torch.float64).numpy()
+        init = init.detach().cpu().double().numpy()
     initial = _initial_coordinates(runner.orig, init, n_components, random_state)
     # Own the storage even when the caller supplied a NumPy view or a tensor.
     initial = np.array(initial, dtype=np.float64, order="C", copy=True)
@@ -86,6 +97,7 @@ def optimize(
         adam = torch.optim.Adam([y], lr=lr)
         losses = []
         ch_scores = []
+        soft_history = {} if return_history else None
         if score_key in {"calinski_harabasz", "davies_bouldin"}:
             from ._ivm_loss import ch_loss, groups
 
@@ -97,6 +109,14 @@ def optimize(
             angular = prepare_cadi(runner, y, label)
 
         def objective():
+            if score_key == "trustworthiness_continuity":
+                from ._tnc_loss import tnc_loss
+
+                if label is not None:
+                    raise ValueError("tnc does not use label")
+                if not torch.isfinite(y).all():
+                    raise FloatingPointError("Nonfinite T&C coordinates")
+                return tnc_loss(runner, y, direction, temperature, soft_history)
             if score_key == "class_angular_distortion_index":
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite CADI coordinates")
@@ -139,6 +159,8 @@ def optimize(
     if not return_history:
         return result
     losses.append(final)
+    if score_key == "trustworthiness_continuity":
+        return result, {"loss": losses, **soft_history}
     if score_key == "calinski_harabasz":
         return result, {"loss": losses, score_key: ch_scores}
     scores = np.asarray(losses)

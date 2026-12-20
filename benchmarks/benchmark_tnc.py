@@ -1,0 +1,141 @@
+"""Refine fixed PCA starts, then score both directions with exact T&C."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+from threadpoolctl import threadpool_limits
+
+from zadu import ZADU, make_spec
+
+if __package__:
+    from .differentiable_data import dataset
+else:
+    from differentiable_data import dataset
+
+
+DATASETS = ("iris", "mnist", "fashion", "digits", "coil20")
+TEMPERATURES = (0.02, 0.05, 0.10)
+DIRECTIONS = ("trustworthiness", "continuity", "mean")
+K = 10
+STEPS = 100
+
+
+def inputs(name, baseline):
+    if name == "digits":
+        x, labels = load_digits(return_X_y=True)
+        return (
+            x,
+            labels,
+            np.arange(len(x)),
+            PCA(n_components=2, svd_solver="full").fit_transform(x),
+        )
+    x, labels, rows = dataset(name, baseline / "raw", False)
+    with np.load(baseline / f"{name}.npz") as saved:
+        np.testing.assert_array_equal(rows, saved["rows"])
+        np.testing.assert_array_equal(labels, saved["labels"])
+        return x, labels, rows, saved["pca"]
+
+
+def peak_mib():
+    if sys.platform not in ("darwin", "linux"):
+        return None
+    import resource
+
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return rss / (1024**2 if sys.platform == "darwin" else 1024)
+
+
+def run(name, baseline, output):
+    x, labels, rows, initial = inputs(name, baseline)
+    spec = make_spec("tnc", k=K, tie_method="expected")
+    runner = ZADU([spec], x)
+    evaluator = ZADU([spec], x)
+    lr = 0.03 * float(initial.std())
+    start = evaluator.measure(initial)[0]
+    np.savez_compressed(
+        output / f"{name}.npz", x=x, labels=labels, rows=rows, initial=initial
+    )
+    print(name, len(x), start, flush=True)
+    for temperature in TEMPERATURES:
+        for objective in DIRECTIONS:
+            tag = f"{name}-{objective}-{temperature:.2f}"
+            kwargs = dict(objective=objective, temperature=temperature)
+            y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
+            runner.loss(y, **kwargs).backward()
+            assert torch.isfinite(y.grad).all()
+            begin = perf_counter()
+            loss = runner.loss(y, **kwargs)
+            forward = perf_counter() - begin
+            before = perf_counter()
+            grad = torch.autograd.grad(loss, y)[0]
+            backward = perf_counter() - before
+            np.testing.assert_allclose(grad.numpy(), y.grad.numpy(), atol=1e-12)
+            begin = perf_counter()
+            final, h = runner.optimize(
+                init=initial, steps=STEPS, lr=lr, return_history=True, **kwargs
+            )
+            elapsed = perf_counter() - begin
+            for values in h.values():
+                assert len(values) == STEPS + 1 and np.isfinite(values).all()
+            assert np.isfinite(final).all()
+            end = evaluator.measure(final)[0]
+            with torch.no_grad():
+                scores = [
+                    runner.loss(
+                        torch.from_numpy(final), objective=key, temperature=temperature
+                    ).item()
+                    for key in DIRECTIONS[:2]
+                ]
+            selected = (
+                np.mean(scores)
+                if objective == "mean"
+                else scores[DIRECTIONS.index(objective)]
+            )
+            np.testing.assert_allclose(
+                [loss.item(), selected], [h["loss"][0], h["loss"][-1]], atol=1e-12
+            )
+            record = dict(
+                dataset=name,
+                n=len(x),
+                k=K,
+                steps=STEPS,
+                lr=lr,
+                **kwargs,
+                initial=start,
+                final=end,
+                soft_final=dict(
+                    zip(DIRECTIONS[:2], (1 - np.array(scores)).tolist(), strict=True)
+                ),
+                loss_initial=h["loss"][0],
+                loss_final=h["loss"][-1],
+                grad_norm=grad.norm().item(),
+                seconds=elapsed,
+                forward=forward,
+                backward=backward,
+                process_peak_mib=peak_mib(),
+                torch_version=torch.__version__,
+                threads=torch.get_num_threads(),
+            )
+            np.savez_compressed(output / f"{tag}.npz", final=final, **h)
+            (output / f"{tag}.json").write_text(json.dumps(record, indent=2) + "\n")
+            print(tag, round(elapsed, 2), end, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--dataset", choices=DATASETS)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    torch.set_num_threads(4)
+    with threadpool_limits(limits=1, user_api="blas"):
+        for name in (DATASETS if args.dataset is None else [args.dataset]):
+            run(name, args.baseline, args.output)
