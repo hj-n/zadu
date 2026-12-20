@@ -69,11 +69,14 @@ updates in CPU float64 using `loss()`. The optional history reports the
 initial state and every updated state. The final state is returned even if
 an earlier step achieved a lower loss. A fully collapsed start is rejected.
 
-### Reproduce the four datasets
+### Reproduce the five datasets
 
-Run with the optional PyTorch dependency. The first run downloads the
-three image test sets and verifies the SHA-256 digests in the script.
+Install PyTorch and Pillow (included with `.[dev,torch]`). The first run
+downloads four image archives or file sets and verifies their SHA-256
+digests. The five default datasets use the shared loader in
+[`differentiable_data.py`](../benchmarks/differentiable_data.py).
 Omit `--download` on subsequent runs with the same output directory.
+Use `--datasets coil20` to run only the COIL-20 benchmark.
 
 ```bash
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download
@@ -86,7 +89,16 @@ contributed 2,000 observations each. Sampling used proportional allocation
 by class, seed 42 and no replacement. Pixels were mapped to [0, 1].
 All 150 [Iris](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_iris.html)
 rows retained the four input measurements in their original units.
-Labels were excluded from PCA, the optimization objective and scoring.
+
+For [COIL-20](https://www.cs.columbia.edu/CAVE/software/softlib/coil-20.php)
+(S. A. Nene, S. K. Nayar and H. Murase, CUCS-005-96, 1996), we used
+Columbia's processed grayscale archive. Each object contributes 50 of its
+72 views without replacement, using seed 42. Each of the 1,000 observations
+retains 128 × 128 pixels flattened in row-major order and divided by 255.
+Source row IDs are `72 * (object_id - 1) + view_id`, with objects 1–20 and
+views 0–71. The saved row IDs and an offline regression test fix the subset
+for future metrics. Labels were excluded from PCA, the optimization
+objective and scoring.
 
 Each run started from full-SVD PCA in 2D with 200 Adam steps at learning
 rate 0.1. The scale-only baseline multiplies PCA coordinates by
@@ -100,20 +112,21 @@ against the Euclidean norm ratio computed from SciPy pair distances
 | Fashion-MNIST | 0.38641 | 0.27105 | 0.24585 | 0.91439 → 0.92436 | 0.96836 → 0.96962 | 8.20 |
 | MNIST | 0.63934 | 0.40215 | 0.35746 | 0.74394 → 0.78212 | 0.90889 → 0.91363 | 7.81 |
 | USPS | 0.48755 | 0.35516 | 0.29462 | 0.81285 → 0.85953 | 0.94308 → 0.93459 | 7.57 |
+| COIL-20 | 0.46433 | 0.34868 | 0.30109 | 0.88794 → 0.90063 | 0.97154 → 0.96253 | 4.80 |
 | Iris | 0.04180 | 0.04048 | 0.03272 | 0.98296 → 0.98492 | 0.99082 → 0.99138 | 0.08 |
 
 One CPU run per dataset on an arm64 Mac, PyTorch 2.14.1 with four threads
 and single-threaded BLAS. The timings cover the optimizer call including
 PCA and target creation. They exclude loading and separate scoring.
 The Iris trajectory increased at 41 updates, including the first one.
-The last step had the lowest observed loss on all four datasets.
-Continuity decreased on USPS. These results concern one sample per dataset.
+The last step had the lowest observed loss on all five datasets.
+Continuity decreased on USPS and COIL-20. These results concern one sample per dataset.
 
 The initial and final history scores differed from independent evaluation
-by at most 5.89e-15. Replaying all four runs from the saved PCA arrays
+by at most 5.89e-15. Replaying all five runs from the saved PCA arrays
 on the same machine reproduced all 201 loss values and the final coordinates
 exactly. Test results after adding the optimizer were 56 passed and one
-CUDA skip in the focused module, 1,454 passed and 38 skips in the full
+CUDA skip in the focused module, 1,456 passed and 38 skips in the full
 suite. Ruff, Black and strict MkDocs passed.
 
 Stress is ready for review. No other objectives were added.
