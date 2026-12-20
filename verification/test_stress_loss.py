@@ -112,7 +112,7 @@ def test_reuse_only_fixed_data_and_train_encoder():
     x.fill(0)
     with torch.inference_mode():
         runner.loss(data)
-    cached = runner._stress_target
+    cached = runner._pair_target
     assert not cached.lengths.requires_grad
     model = torch.nn.Linear(1, 1, bias=False, dtype=torch.float64)
     torch.nn.init.constant_(model.weight, 0.5)
@@ -121,13 +121,13 @@ def test_reuse_only_fixed_data_and_train_encoder():
         optimizer.zero_grad()
         y = model(data)
         loss = runner.loss(y)
-        assert runner._stress_target is cached
+        assert runner._pair_target is cached
         assert loss.item() == pytest.approx(expected)
         loss.backward()
         optimizer.step()
     assert runner.last_run_info is None and runner.emb is None
     restored = pickle.loads(pickle.dumps(runner))
-    assert not hasattr(restored, "_stress_target")
+    assert not hasattr(restored, "_pair_target")
     assert restored.loss(data).item() == 0
     assert runner.loss(data.float()).dtype == torch.float32
 
@@ -159,7 +159,7 @@ def test_invalid_or_unsupported_inputs():
         ZADU(SPEC, np.zeros((3, 1))).loss(y)
     with pytest.raises(ValueError, match="finite range"):
         runner.loss(y * 1e200)
-    for specs in ([{"id": "pr"}], SPEC * 2, [*SPEC, {"id": "pr"}]):
+    for specs in ([{"id": "srho"}], SPEC * 2, [*SPEC, {"id": "pr"}]):
         with pytest.raises(NotImplementedError, match="one 'stress'"):
             ZADU(specs, y.numpy()).loss(y)
     with pytest.raises(NotImplementedError, match="memory budget"):

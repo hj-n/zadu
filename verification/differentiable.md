@@ -130,3 +130,654 @@ CUDA skip in the focused module, 1,456 passed and 38 skips in the full
 suite. Ruff, Black and strict MkDocs passed.
 
 Stress is ready for review. No other objectives were added.
+
+## 2026-12-20 · Scale-Normalized Stress
+
+The approved approach differentiates the complete fit. At every forward
+pass the loss forms a single multiplier `a = dot(u, v) / dot(v, v)` over
+all unordered pairs. Both dot products participate in autograd. The sum of
+squared residuals divided by the original distance energy is the squared
+score. Independent binary units in X and Y keep the internal fit finite
+even for opposite extreme scales. These numerical units cancel from the
+objective. The optimizer returns the actual final coordinates without
+applying the fitted scale. Use `history["scale_normalized_stress"]` for the
+square root of each loss.
+
+Coincident pairs use a zero norm gradient. A fully collapsed space raises
+an error. No smoothing or extra regularization is applied. A representable
+score can still have an unrepresentably small square or an excessively
+large derivative near collapse.
+
+### Checks
+
+The 18 archived float64 examples had a maximum score error of 1.11e-16.
+On the nine examples with stored Lean results the maximum absolute error
+of the squared value was 2.22e-16. These are checks against existing Lean
+values. Autograd was tested numerically. On 12 smooth coordinates, the
+largest gradient discrepancies were 2.78e-17 against the explicit envelope
+derivative and 7.62e-11 against central differences of the squared
+`measure()` score with step 1e-6. Both gradcheck and gradgradcheck passed.
+The second derivative check matters because freezing a fitted multiplier
+can still produce the right first derivative.
+
+The dedicated module had 29 passes and one CUDA skip, including CPU float64
+and CPU and MPS float32 checks. The full suite had 1,485 passes and 39
+skips (MLX, CUDA and the optional legacy SnC oracle). Ruff, Black and
+strict MkDocs passed.
+
+On the same 256-row Swiss roll as above, SN-Stress went from 0.224255 to
+0.202954, trustworthiness from 0.884606 to 0.938507 and continuity from
+0.981885 to 0.973744. Squared losses at steps 0, 10, 50, 100 and 200 were
+0.050290, 0.044495, 0.041355, 0.041203 and 0.041190.
+
+### Five real datasets
+
+Run the previous Stress benchmark first to generate the baseline and its
+raw cache. Use a separate output directory for this experiment.
+
+```bash
+python -m pytest -q verification/test_sn_stress_loss.py
+python benchmarks/benchmark_sn_stress.py --baseline benchmarks/result/stress --output benchmarks/result/sn-stress
+```
+
+All three columns below use the original SN-Stress evaluator. Each run
+used the same rows and PCA coordinates, CPU float64, 200 Adam updates at
+learning rate 0.1 and k = 10 for T&C. The reported gains use the last step.
+Every fitted score was checked against a separate SciPy distance calculation
+to absolute tolerance 1e-12. Times include target creation for the main
+SN-Stress run but exclude PCA and evaluation.
+
+| Dataset | PCA | Stress optimization | SN-Stress optimization | Gain vs PCA | Trustworthiness before → after | Continuity before → after | Seconds |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| Fashion-MNIST | 0.271045 | 0.245851 | 0.245833 | 9.3% | 0.91439 → 0.92433 | 0.96836 → 0.96967 | 9.01 |
+| MNIST | 0.402147 | 0.357461 | 0.355898 | 11.5% | 0.74394 → 0.80196 | 0.90889 → 0.91652 | 8.56 |
+| USPS | 0.355158 | 0.294621 | 0.294588 | 17.1% | 0.81285 → 0.86032 | 0.94308 → 0.93497 | 8.40 |
+| COIL-20 | 0.348679 | 0.300702 | 0.290859 | 16.6% | 0.88794 → 0.90845 | 0.97154 → 0.96250 | 3.52 |
+| Iris | 0.040482 | 0.032716 | 0.032717 | 19.2% | 0.98296 → 0.98430 | 0.99082 → 0.99132 | 0.09 |
+
+On the 2,000-row inputs warm median CPU times were 14.0–14.4 ms forward
+and 27.5–27.7 ms backward across ten timed passes each. Peak process RSS
+over the whole benchmark including scoring was about 1.18 GiB. These
+single-machine measurements are descriptive.
+
+### Initial coordinate scale
+
+Changing Y to 10Y preserved the initial score within 5.56e-17. On COIL-20
+the final score was 0.323375 with learning rate 0.1 and 0.290868 with
+learning rate 1.0, versus 0.290859 at the original scale and 0.1.
+Changing both scale and learning rate by 10 gave final scores within
+1.4e-5 of the original runs across the five datasets. This is an empirical
+observation for Adam and these starting points. Training trajectories can
+differ even when initial scores agree. No automatic adjustment was added.
+
+### Follow-up for optimize() · automatic learning rate
+
+**Open research item, 2026-12-20.** Evaluate an opt-in automatic learning
+rate for scale-invariant objectives. The SN-Stress results below motivate
+the experiment. The public default remains a fixed learning rate of 0.1.
+
+| Dataset | PCA, lr 0.1 | 10 × PCA, lr 0.1 | 10 × PCA, lr 1.0 |
+| --- | ---: | ---: | ---: |
+| Fashion-MNIST | 0.2458327 | 0.2472353 | 0.2458328 |
+| MNIST | 0.3558976 | 0.3599562 | 0.3558836 |
+| USPS | 0.2945883 | 0.2972284 | 0.2945761 |
+| COIL-20 | 0.2908589 | 0.3233749 | 0.2908681 |
+| Iris | 0.0327172 | 0.0327148 | 0.0327172 |
+
+The entries are final SN-Stress scores after 200 Adam updates. Scaling
+only the coordinates slowed improvement on the four image datasets.
+Iris finished slightly lower at the fixed rate. Scaling the learning rate
+with the coordinates nearly recovered the original scores across all five.
+
+Candidate experiment: set the initial Adam rate proportional to the RMS
+distance of the starting points from their centroid. This length changes
+linearly under uniform scaling and is invariant to translation and rotation.
+Calibrate the proportionality constant separately. Compare against fixed
+rates across seeds, initializations, coordinate scales and objectives.
+Record convergence speed, final exact scores, stability near collapse and
+the effect on secondary metrics. Keep explicit numeric rates available.
+Ordinary Stress depends on scale and needs separate validation.
+
+## 2026-12-20 · Pearson correlation
+
+The approved loss for a single `pr` specification is 1 − r. It is
+implemented as half the squared distance between the unit vectors of
+centered pair lengths. Signs are preserved. For example, r = −1 has
+loss 2 and can be stationary. The history reports `loss` and `pearson_r`
+at step 0 through the final update. The three objectives share the
+full-batch pair code in `src/zadu/_pair_loss.py`.
+
+### Precision and verification
+
+The training path retains all off-diagonal zero distances and uses a
+zero norm gradient at coincidence. A constant distance vector in either
+space makes r undefined. Nearly constant Euclidean lengths (spread at
+most 0.1% of the maximum) trigger a CPU precision pass. It recovers gaps
+relative to the first distance from exact differences of squared lengths.
+For projected lengths the normalized gaps are the value at the current
+point. The live norm changes relative to this fixed reference retain
+the derivatives. Centering cancels the reference length and normalization
+cancels the common scale. This correction is rebuilt on every affected
+forward pass. The ordinary path stays on the tensor device for Y.
+
+A five-point example with a diagonal perturbation of 2⁻⁵² gave r = −0.25
+even when naive pair lengths rounded to a constant. A separate example
+with an orthogonal perturbation of 1e-200 also had a finite score, but
+a distance derivative exceeded float64 range. Backward raised an explicit
+`FloatingPointError` on this example. No epsilon was added.
+
+| Check | Maximum absolute error |
+| --- | ---: |
+| 1 − loss vs 11 stored scores | 4.44e-16 |
+| Loss vs three rational targets from the existing Lean examples | 7.59e-19 |
+| Autograd vs the centered distance derivative on 12 coordinates | 1.11e-16 |
+| Autograd vs central differences of 1 − measure(), step 1e-6 | 5.90e-11 |
+| Score vs independent SciPy distances and NumPy correlation, 30 layouts | 1.47e-14 |
+| Initial and final histories vs measure(), 15 optimizations | 7.33e-15 |
+
+First and second derivative checks passed on a smooth input. A separate
+first derivative check exercised the precision path. Lean covers the
+existing score examples and neighborhood counterexample. Gradients were
+checked numerically. The dedicated tests had 24 passes and one CUDA skip.
+The full suite had 1,509 passes and 40 skips (MLX, CUDA and legacy SnC).
+Ruff, Black and strict MkDocs passed.
+
+### Reproduce
+
+Use the saved Stress raw cache and the SN-Stress outputs generated above.
+
+```bash
+python -m pytest -q verification/test_pr_loss.py
+python benchmarks/benchmark_pr.py --raw benchmarks/result/stress/raw --baseline benchmarks/result/sn-stress --output benchmarks/result/pr
+```
+
+On the 256-point Swiss roll, PCA refinement increased r from 0.858453
+to 0.884201. Trustworthiness rose from 0.884606 to 0.938168 and continuity
+fell from 0.981885 to 0.974459. At steps 0, 10, 50, 100 and 200 the loss
+was 0.141547, 0.125348, 0.116187, 0.115841 and 0.115799.
+
+### Five real datasets
+
+All four layouts were rescored with the same signed Pearson evaluator.
+The first three layouts come from the saved runs. We verified source
+row IDs and labels before starting the new runs from the same PCA arrays.
+The following results use 200 CPU float64 Adam updates at learning rate
+0.1. T&C columns compare PCA to Pearson optimization with k = 10.
+Timings include target creation and exclude PCA and separate scoring.
+
+| Dataset | PCA r | Stress run r | SN-Stress run r | Pearson run r | Trustworthiness | Continuity | Seconds |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| Fashion-MNIST | 0.880225 | 0.918332 | 0.918387 | 0.938265 | 0.91439 → 0.92549 | 0.96836 → 0.96833 | 9.38 |
+| MNIST | 0.532426 | 0.657839 | 0.669660 | 0.794342 | 0.74394 → 0.80359 | 0.90889 → 0.90800 | 8.98 |
+| USPS | 0.721350 | 0.807280 | 0.807366 | 0.865087 | 0.81285 → 0.86081 | 0.94308 → 0.93330 | 8.90 |
+| COIL-20 | 0.785894 | 0.813468 | 0.834871 | 0.873561 | 0.88794 → 0.91195 | 0.97154 → 0.96518 | 3.87 |
+| Iris | 0.998384 | 0.998547 | 0.998547 | 0.998855 | 0.98296 → 0.98503 | 0.99082 → 0.99152 | 0.09 |
+
+On MNIST, SN-Stress increased from 0.402147 to 0.437713 despite the
+Pearson gain. Continuity decreased on the four image datasets. Changes
+on Fashion-MNIST and MNIST were below 0.001. These are single-sample
+observations. The last update was reported in every case. The highest
+observed r on USPS and Iris occurred at steps 175 and 125 respectively.
+
+For the 2,000-row inputs, median forward and backward times after warmup
+were 14.7–14.9 ms and 28.6–28.9 ms respectively. The entire process,
+including independent scoring, peaked at about 1.18 GiB RSS.
+
+### Further evidence on automatic learning rates
+
+| Dataset | PCA, lr 0.1 | 10 × PCA, lr 0.1 | 10 × PCA, lr 1.0 |
+| --- | ---: | ---: | ---: |
+| Fashion-MNIST | 0.938265 | 0.935500 | 0.938265 |
+| MNIST | 0.794342 | 0.772743 | 0.794341 |
+| USPS | 0.865087 | 0.861228 | 0.865086 |
+| COIL-20 | 0.873561 | 0.824120 | 0.873560 |
+| Iris | 0.998855 | 0.998855 | 0.998855 |
+
+Initial correlations agreed within 3.45e-15. Multiplying both initial
+coordinates and learning rate by 10 reproduced the final correlations
+within 1.56e-6. Across all intermediate steps the largest deviation was
+1.61e-4. This supports testing an optional scale-aware Adam rate on more
+initializations. Automatic adjustment remains an open item.
+
+## 2026-12-20 · Fixed-scale t-SNE KL
+
+`kl_div(method="tsne", scale="none")` uses the full forward KL in nats
+as both loss and score. The original conditional probabilities come from
+the evaluation plan, including geodesic inputs and limiting bandwidths.
+For i < j the cached mass is (p(j|i) + p(i|j)) / n. The projected weight
+1 / (1 + ‖yᵢ − yⱼ‖²) is normalized over the same unordered pairs. Pooling
+both directions leaves the ratio unchanged. The shared normalizer is
+differentiable, including for pairs with zero target mass. All projected
+data are recomputed on each call. There is no coordinate scale fit.
+
+The independent test solves for each bandwidth in linear precision using
+SciPy softmax and entropy, forms ordered pairs and evaluates
+[van der Maaten and Hinton (2008), equations 4 and 5](https://www.jmlr.org/papers/volume9/vandermaaten08a/vandermaaten08a.pdf#page=8).
+The gradient at i is 4 ∑ⱼ (Pᵢⱼ − Qᵢⱼ)(yᵢ − yⱼ) / (1 + ‖yᵢ − yⱼ‖²).
+The check uses eight rows, four original features, two projected
+coordinates, seed 42 and perplexity 3.
+
+| Comparison in CPU float64 | Maximum absolute error |
+| --- | ---: |
+| Three archived fixed-scale examples | 6.66e-16 |
+| Loss vs independent ordered pairs | 2.22e-16 |
+| Autograd vs the explicit gradient | 1.32e-16 |
+| Autograd vs central differences of measure(), step 1e-5 | 1.44e-11 |
+| Initial and final histories vs rescoring on five datasets | 2.04e-14 |
+
+First and second derivative checks include a near-perfect fit. For small
+losses the implementation sums q − p − p log(q/p) with expm1 near equality.
+On CPU float32 with 2,000 points, uniform P and a Gaussian layout scaled
+by 0.001, a fused log-softmax gave 1.60e-11 against 7.96e-12 in float64.
+Using logsumexp for float32 gave 8.04e-12. Absolute precision is limited
+near zero. Tests also cover coincident points, extreme coordinates,
+inference-mode caching, geodesic inputs, encoder gradients and unsupported
+KL options. A uniform input distribution is valid at perplexity n − 1
+even for identical input rows. A collapsed output has zero gradient.
+
+The dedicated tests passed 18 cases including MPS with one CUDA skip.
+The full suite passed 1,527 cases with 41 skips (MLX, CUDA and legacy SnC).
+Ruff, Black and strict MkDocs passed. These checks are numerical. Existing
+Lean results on KL properties do not verify the autograd implementation.
+
+### Reproduce
+
+Use the raw cache and the saved Pearson layouts from the preceding runs.
+
+```bash
+python -m pytest -q verification/test_tsne_loss.py
+python benchmarks/benchmark_tsne.py --raw benchmarks/result/stress/raw --baseline benchmarks/result/pr --output benchmarks/result/tsne
+```
+
+On the 256-point Swiss roll above, KL at steps 0, 10, 50, 100 and 200
+was 0.778027, 0.626957, 0.510964, 0.477886 and 0.453745. Trustworthiness
+increased from 0.884606 to 0.990003 and continuity decreased from 0.981885
+to 0.968188.
+
+### Five real datasets
+
+Both solvers received copies of the same unscaled 2D PCA coordinates
+after checking row IDs and labels. Both ran 1,000 updates with perplexity
+30. ZADU used PyTorch 2.14.1 CPU float64 Adam at lr 0.1, four threads and
+no early exaggeration. Scikit-learn 1.10.0 used exact t-SNE, seed 42,
+early exaggeration 12 and automatic learning rate (50 for each run).
+The explicit PCA arrays replace scikit-learn's built-in initialization.
+All columns use ZADU's evaluation score on the resulting coordinates.
+The Stress, SN-Stress and Pearson controls are the earlier 200-step runs.
+Only the Adam 200 column is taken directly from the training history.
+
+| Dataset | PCA | Stress | SN-Stress | Pearson | Adam 200 | Adam 1,000 | sklearn 1,000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 2.150134 | 2.011887 | 2.108208 | 2.224995 | 1.206989 | 0.978163 | 0.911643 |
+| MNIST | 2.953053 | 2.723595 | 2.775343 | 3.174160 | 1.517435 | 1.189469 | 1.070322 |
+| USPS | 2.811246 | 2.579429 | 2.724907 | 2.939669 | 1.318873 | 1.015955 | 0.956323 |
+| COIL-20 | 1.271332 | 1.362017 | 1.236979 | 1.488332 | 0.469004 | 0.311706 | 0.251431 |
+| Iris | 0.584222 | 0.570112 | 0.558757 | 0.574987 | 0.142897 | 0.127047 | 0.125163 |
+
+T&C at k = 10. Times in seconds cover the input probability fit separately
+from ZADU optimization. The scikit-learn column times fit_transform.
+All exclude PCA, data loading and independent rescoring.
+
+| Dataset | PCA T / C | Adam T / C | sklearn T / C | Input fit | Adam | sklearn |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Fashion-MNIST | .91439 / .96836 | .98311 / .97745 | .98348 / .97902 | 0.55 | 42.86 | 24.07 |
+| MNIST | .74394 / .90889 | .96905 / .94392 | .96870 / .95471 | 0.57 | 43.13 | 24.29 |
+| USPS | .81285 / .94308 | .97782 / .96692 | .98044 / .96922 | 0.35 | 43.15 | 24.58 |
+| COIL-20 | .88794 / .97154 | .98907 / .98546 | .99432 / .99006 | 1.79 | 10.87 | 6.13 |
+| Iris | .98296 / .99082 | .98820 / .98871 | .98966 / .98804 | 0.01 | 0.78 | 0.28 |
+
+Adam attained its lowest observed KL at step 1,000 in all five runs.
+Scikit-learn produced a lower final KL in each comparison. The solvers
+differ in several settings, so this experiment cannot isolate the cause.
+On MNIST, Adam had slightly higher trustworthiness despite higher KL.
+Compared with PCA, Adam improved trustworthiness in all five runs and
+continuity in the four image datasets. Distance Pearson r fell in every
+run. Conversely, maximizing Pearson increased KL on all four image
+datasets. Each comparison uses one sample and one starting layout.
+
+On the three 2,000-row inputs, median forward and backward times after
+warmup were 15.7–15.8 ms and 26.7–26.9 ms. Peak RSS for the ZADU process
+including separate scoring was about 1.30 GiB. Storage for the projected
+pair differences scales as O(n²d) for d output coordinates.
+
+## 2026-12-20 · Conditional Gaussian SNE
+
+The experimental `kl_div(method="sne")` objective follows
+[Hinton and Roweis (2002), section 2, equations 1–5](https://papers.nips.cc/paper_files/paper/2002/file/6150ccc6069bea6b5716254057a194ef-Paper.pdf#page=2).
+For each anchor i, use the fitted input probabilities Pᵢⱼ from the
+evaluation plan and normalize exp(−‖yᵢ − yⱼ‖²) over j ≠ i to obtain Qᵢⱼ.
+The loss and `kl_divergence` history both report the **sum** of conditional
+KL divergences in nats. The coordinate gradient for i is
+2 ∑ⱼ (Pᵢⱼ − Qᵢⱼ + Pⱼᵢ − Qⱼᵢ)(yᵢ − yⱼ). Both directions contribute even
+though the conditional probabilities can be asymmetric.
+
+SNE and t-SNE reuse the same input fits at a common perplexity. SNE
+keeps directed rows and excludes self-pairs before log-softmax. Distant
+pairs can have negligible Q and still contribute through their log weights.
+A direct rescaling of the entire embedding for extreme inputs erased
+short distances with a constant feature of 10³⁰⁰ and caused nonfinite
+gradients. The fallback now rescales only rows whose nearest squared
+distance overflows and expands the squares around fixed coordinates for
+autograd. A required nonfinite log weight raises an error. Tests cover
+this case, ties, zero masses, duplicates, constant inputs, numerical
+cancellation, caching, encoder gradients, geodesic inputs and history.
+
+### Verification
+
+The independent reference fits the entropy using a scalar root search
+over precision, computes a directed Gaussian log-softmax and uses the
+explicit gradient above. The small example uses the same eight rows as
+the t-SNE check. The real-data check separately fits P from the full
+input distances and evaluates all coordinates at PCA and the final
+SNE layout, covering 28,600 partial derivatives across ten layouts.
+
+| Comparison in CPU float64 | Maximum absolute error |
+| --- | ---: |
+| Two archived SNE examples | 2.84e-14 |
+| Small example vs independent score | 1.78e-15 |
+| Small example vs equation 5 | 2.36e-15 |
+| Central differences of measure(), step 1e-5 | 1.03e-10 |
+| Five datasets, initial and final loss vs measure() | 2.46e-11 |
+| Five datasets, initial and final loss vs independent sums | 2.55e-11 |
+| Five datasets, initial and final gradients vs equation 5 | 5.11e-14 |
+
+The largest relative error against independent sums was 4.56e-15.
+The dedicated suite passed 12 tests including CPU, MPS and first and
+second derivative checks. CUDA was unavailable. The full suite passed
+1,538 tests with 42 skips (CUDA, MLX and legacy SnC). Ruff, Black and
+strict MkDocs passed. These checks are numerical.
+
+On the same 256-point Swiss roll, loss at steps 0, 10, 50, 100 and 200
+was 3941.950517, 2998.139723, 964.205458, 193.243231 and 119.529769.
+Trustworthiness went from 0.884606 to 0.939676 and continuity from
+0.981885 to 0.986344.
+
+### Reproduce
+
+Use the raw cache and t-SNE benchmark output from the previous section.
+
+```bash
+python -m pytest -q verification/test_sne_loss.py
+python benchmarks/benchmark_sne.py --raw benchmarks/result/stress/raw --baseline benchmarks/result/tsne --output benchmarks/result/sne
+```
+
+### Five real datasets
+
+Both ZADU runs used the saved PCA coordinates, perplexity 30 and 1,000
+CPU float64 Adam updates at lr 0.1. This compares the two objectives
+under the same optimizer. It omits the original SNE paper's random
+jitter. All row IDs and labels matched the previous benchmark. The seven
+layouts per dataset were rescored with both KL models, T&C, Pearson,
+Stress and SN-Stress. The t-SNE solver outputs were reused from the
+previous runs. Scikit-learn provided a t-SNE control only.
+
+The table divides SNE KL by the row count for display. Reduction is
+relative to PCA. Time covers ZADU optimization after input fitting and
+excludes separate evaluation. The returned layout is always step 1,000.
+
+| Dataset | Rows | PCA | SNE 200 | SNE 1,000 | Reduction | Best step | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 2,000 | 2.694826 | 1.444598 | 1.428608 | 47.0% | 494 | 24.85 |
+| MNIST | 2,000 | 3.552651 | 2.348398 | 2.348396 | 33.9% | 328 | 25.10 |
+| USPS | 2,000 | 2.490518 | 1.864110 | 1.864113 | 25.2% | 248 | 25.66 |
+| COIL-20 | 1,000 | 29.456776 | 2.964283 | 1.088978 | 96.3% | 1,000 | 6.28 |
+| Iris | 150 | 0.344149 | 0.127091 | 0.126733 | 63.2% | 994 | 0.62 |
+
+SNE attained the lowest SNE KL among the seven saved layouts on each
+dataset. Coordinate scale affects this score. The high initial COIL-20
+loss makes its percentage reduction especially sensitive to starting units.
+For a common comparison across both probability models, use T&C at k = 10.
+
+| Dataset | PCA T / C | ZADU SNE T / C | ZADU t-SNE T / C | sklearn t-SNE T / C |
+| --- | --- | --- | --- | --- |
+| Fashion-MNIST | .91439 / .96836 | .95465 / .98643 | .98311 / .97745 | .98348 / .97902 |
+| MNIST | .74394 / .90889 | .86447 / .96412 | .96905 / .94392 | .96870 / .95471 |
+| USPS | .81285 / .94308 | .89329 / .97595 | .97782 / .96692 | .98044 / .96922 |
+| COIL-20 | .88794 / .97154 | .96628 / .99180 | .98907 / .98546 | .99432 / .99006 |
+| Iris | .98296 / .99082 | .98593 / .99244 | .98820 / .98871 | .98966 / .98804 |
+
+SNE increased both T and C over PCA on every dataset. Both t-SNE runs
+had higher T and lower C than SNE in every comparison. The objectives
+differ in kernel, symmetrization and normalization. One initialization
+and one sample per dataset cannot isolate these factors. USPS had a
+slightly lower loss at step 200 than at 1,000. COIL-20 still improved
+substantially after step 200.
+
+On the 2,000-row inputs median warm forward and backward times ranged
+from 10.86 to 11.02 ms and from 13.96 to 14.15 ms. The full process
+including separate rescoring peaked at about 1.29 GiB RSS.
+
+## 2026-12-20 · Density KL
+
+The default `kl_div` objective follows the density comparison in
+[Moor et al. (2020), section 5.1.3](https://proceedings.mlr.press/v119/moor20a/moor20a.pdf#page=6)
+and the [authors' evaluation code](https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L190-L215).
+This experiment optimizes the score directly over 2D coordinates. It does
+not train a topological autoencoder.
+
+The input density shares p come from the evaluation plan. Given squared
+projected distances S and M = max S, compute Wᵢⱼ = exp(−Sᵢⱼ / M / σ),
+rᵢ = ∑ⱼ Wᵢⱼ including the diagonal, and qᵢ = rᵢ / ∑ⱼ rⱼ. Both the loss
+and `kl_divergence` report forward KL in nats. Autograd differentiates
+the diameter and both reductions. The numerical change of units cancels
+in S/M. At tied maxima the derivative of the maximum is shared equally
+among attaining entries. This convention handles possible kinks and is
+permutation equivariant. Both spaces must have positive diameter.
+
+The independent derivative in `verification/density_reference.py` starts
+with Aᵢⱼ = (pᵢ − qᵢ) Wᵢⱼ / (rᵢ M σ). If there are m entries equal to M,
+subtract ∑ᵢⱼ Aᵢⱼ Sᵢⱼ / (m M) from each maximal entry of A to obtain B.
+Then the gradient at i is 2 ∑ⱼ (Bᵢⱼ + Bⱼᵢ)(yᵢ − yⱼ). This calculation
+was derived for the verification suite. It uses SciPy distances and an
+independent mass calculation.
+
+### Verification
+
+| Comparison in CPU float64 | Maximum absolute error |
+| --- | ---: |
+| Eight archived density examples | 1.53e-16 |
+| Small example vs independent score, σ = 0.1 | 9.71e-17 |
+| Small example vs analytical gradient, σ = 0.1 | 4.16e-17 |
+| Central differences of measure(), step 1e-5, σ = 0.1 | 8.84e-12 |
+| Five datasets, initial and final loss vs measure() | 2.78e-17 |
+| Five datasets, initial and final loss vs independent sums | 4.37e-16 |
+| Five datasets, 28,600 partial derivatives vs analytical gradient | 4.44e-17 |
+
+The small example uses the same eight rows as the SNE checks. Tests
+include first and second derivatives at σ = 0.01, 0.1 and 1, a separate
+tied-diameter check, near-zero KL, duplicates, extreme units, a subnormal
+bandwidth, inference-mode caching, geodesic inputs and encoder gradients.
+The local series for close masses uses a wider interval in float32.
+The dedicated suite passed 23 tests including MPS with one CUDA skip.
+The full suite passed 1,560 tests with 43 skips (MLX, CUDA and legacy SnC).
+Ruff, Black and strict MkDocs passed. The gradient checks are numerical.
+
+On the same 256-point Swiss roll, PCA loss at steps 0, 10, 50, 100 and
+200 was 0.019653, 0.010961, 0.000812, 0.000219 and 0.000191. T increased
+from 0.884606 to 0.887779 and C decreased from 0.981885 to 0.942649.
+
+### Reproduce
+
+Use the raw cache and the previous SNE benchmark outputs.
+
+```bash
+python -m pytest -q verification/test_density_loss.py
+python benchmarks/benchmark_density.py --raw benchmarks/result/stress/raw --baseline benchmarks/result/sne --output benchmarks/result/density
+```
+
+### Five real datasets
+
+Each dataset starts from the saved PCA coordinates with matching row IDs
+and labels. We used σ = 0.1, 1,000 full-batch float64 Adam steps at lr 0.1
+and four CPU threads. Time excludes input fitting and separate evaluation.
+The tables report the final step even when an earlier loss was smaller.
+
+| Dataset | Rows | PCA KL | Step 200 | Step 1,000 | Reduction | Best step | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 2,000 | 0.052244 | 0.001692 | 0.001108 | 97.88% | 967 | 27.80 |
+| MNIST | 2,000 | 0.176518 | 0.023692 | 0.016710 | 90.53% | 999 | 28.38 |
+| USPS | 2,000 | 0.132494 | 0.006289 | 0.003919 | 97.04% | 905 | 27.97 |
+| COIL-20 | 1,000 | 0.155639 | 0.023737 | 0.006749 | 95.66% | 998 | 6.46 |
+| Iris | 150 | 0.000329 | 5.88e-9 | 1.03e-7 | 99.97% | 725 | 0.72 |
+
+| Dataset | TopoAE DTM | Trustworthiness at 10 | Continuity at 10 |
+| --- | --- | --- | --- |
+| Fashion-MNIST | .24819 → .02549 | .91439 → .83082 | .96836 → .85076 |
+| MNIST | .46134 → .12985 | .74394 → .66830 | .90889 → .77112 |
+| USPS | .41490 → .06073 | .81285 → .73759 | .94308 → .78855 |
+| COIL-20 | .47112 → .08158 | .88794 → .81576 | .97154 → .89109 |
+| Iris | .01903 → .00039 | .98296 → .95651 | .99082 → .95795 |
+
+The density-optimized layout had the smallest density KL and TopoAE DTM
+of the eight layouts per dataset. The other seven were PCA, Stress,
+SN-Stress, Pearson, SNE and both t-SNE runs. The two density measures
+shared the input and projected resources. All 40 layouts satisfied
+DTM² ≤ 2 KL within 1e-14. T and C decreased relative to PCA for all five
+real datasets. This observation concerns one sample and start per dataset.
+
+The MNIST layout showed a visible ring. In an exploratory check after
+plotting, take the midpoint of a farthest pair and count points at a
+radius within 10% of half the diameter. MNIST had 7.00% of rows in this
+band at PCA and 45.25% after optimization. This descriptive statistic
+depends on the choice of center and band. It does not establish a general
+property of the objective.
+
+The Iris loss reached 7.21e-16 at step 725, then rose to 1.03e-7.
+Recording the best step alongside the returned step could help evaluate
+future stopping rules. On the 2,000-row inputs warm forward and backward
+medians were 9.12–10.78 ms and 18.22–19.49 ms. Peak process RSS including
+rescoring was about 1.23 GiB.
+
+### Exact counterexample with no nearest-neighbor ties
+
+Take A = (0, 0), B = (1, 0), C = (1, 2), D = (0, 2). Swap B and C in
+the projection. Every vertex sees distances 1, 2 and √5, so every mass
+is 1/4 for all σ > 0. Density KL and TopoAE DTM are zero. Every nearest
+neighbor becomes the farthest, and conversely. Both T and C at k = 1
+are zero. The regression test also checks the zero gradient at this fit.
+
+## 2026-12-20 · TopoAE DTM
+
+The experimental `dtm(method="topoae")` loss follows
+[Moor et al., density_global](https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L221).
+It uses the same density shares as the previous KL experiment. The
+objective is the full L1 sum ∑ᵢ |qᵢ − pᵢ|. The score and loss are identical
+and the optimizer's score key is `distance_to_measure`. The Chazal option
+remains evaluation-only.
+
+Using the notation from the density KL section, set sᵢ = sign(qᵢ − pᵢ)
+with sign(0) = 0. For the independent derivative replace A by
+
+```text
+Aᵢⱼ = (∑ₖ qₖ sₖ − sᵢ) Wᵢⱼ / (M σ ∑ₖ rₖ).
+```
+
+The same maximum correction and coordinate derivative apply. At equal
+shares, zero is the selected absolute-value subgradient. The two sides
+can disagree. The test at an exact fit checks both one-sided slopes.
+Tied farthest pairs share the maximum derivative equally.
+
+### Rounding at an L1 kink
+
+With identical four-row input and output coordinates (two Gaussian
+features, seed 42), a NumPy versus PyTorch reduction difference initially
+gave a loss of 1.39e-16 and a largest absolute gradient of 0.1683.
+A sign at machine precision can send Adam away from an exact fit.
+
+For |qᵢ − pᵢ| ≤ 8 ε (pᵢ + qᵢ), the implementation rechecks the affected
+residuals with the evaluation provider. It forks the fixed input cache
+and recomputes the projected shares without changing the last evaluation.
+The forward value uses the rechecked residual plus the differentiable
+change from the current tensor value. The threshold selects the numerical
+path and does not round small errors to zero. This can add a CPU transfer
+and an extra distance pass. The check is heuristic and cannot guarantee
+identical signs across all backends or representable inputs.
+
+### Verification
+
+| Comparison, maximum absolute error in CPU float64 | Error |
+| --- | ---: |
+| Nine archived TopoAE examples | 2.22e-16 |
+| Small example vs independent score at σ = 0.1 | 0 |
+| Small example vs explicit coordinate gradient | 6.25e-17 |
+| Central differences of measure(), step 1e-5 | 1.33e-11 |
+| Five datasets, initial and final loss vs measure() | 8.33e-17 |
+| Five datasets, initial and final loss vs independent sums | 8.33e-17 |
+| Five datasets, 28,600 partial derivatives vs explicit gradient | 1.65e-17 |
+
+The dedicated tests passed 21 cases including MPS with one CUDA skip.
+Checks cover first and second derivatives on smooth examples at three
+bandwidths, kinks, tiny nonzero differences, ties, extreme units,
+geodesic inputs, duplicates, history and unsupported options. The full
+suite passed 1,581 tests with 44 skips (CUDA, MLX and legacy SnC).
+Ruff, Black and strict MkDocs passed. The gradient checks are numerical.
+
+On the 256-point Swiss roll, DTM at steps 0, 10, 50, 100 and 200 was
+0.152103, 0.093520, 0.019097, 0.011521 and 0.011099. T improved from
+0.884606 to 0.893274. C fell from 0.981885 to 0.946901.
+
+### Reproduce
+
+Use the raw cache and the preceding density KL outputs.
+
+```bash
+python -m pytest -q verification/test_topoae_loss.py
+python benchmarks/benchmark_density.py --objective topoae --raw benchmarks/result/stress/raw --baseline benchmarks/result/density --output benchmarks/result/dtm-topoae
+```
+
+### Five real datasets
+
+Both density objectives used the same saved PCA, σ = 0.1 and 1,000
+CPU float64 Adam steps at lr 0.1 with four threads. Row IDs and labels
+were verified. Scores below are DTM for each layout. The KL column
+rescores the previous KL-optimized layout using DTM. Timings cover
+L1 optimization after input fitting and exclude independent rescoring.
+
+| Dataset | Rows | PCA | KL at 1,000 | L1 at 200 | L1 at 1,000 | Reduction vs PCA | Best L1 step | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 2,000 | .248188 | .025491 | .027218 | .022490 | 90.94% | 1,000 | 28.56 |
+| MNIST | 2,000 | .461340 | .129847 | .156333 | .131269 | 71.55% | 969 | 28.54 |
+| USPS | 2,000 | .414895 | .060732 | .083555 | .055463 | 86.63% | 999 | 28.45 |
+| COIL-20 | 1,000 | .471122 | .081578 | .095070 | .071363 | 84.85% | 987 | 6.40 |
+| Iris | 150 | .019027 | .000387 | .003156 | .002251 | 88.17% | 969 | 0.66 |
+
+| Dataset | PCA T / C | KL T / C | L1 T / C |
+| --- | --- | --- | --- |
+| Fashion-MNIST | .91439 / .96836 | .83082 / .85076 | .85918 / .87817 |
+| MNIST | .74394 / .90889 | .66830 / .77112 | .68936 / .78792 |
+| USPS | .81285 / .94308 | .73759 / .78855 | .76312 / .81606 |
+| COIL-20 | .88794 / .97154 | .81576 / .89109 | .82928 / .90099 |
+| Iris | .98296 / .99082 | .95651 / .95795 | .94092 / .94947 |
+
+At k = 10, L1 improved T and C over density KL on all four image
+datasets. Both were lower than PCA on every real dataset. The ring
+pattern persisted. Using the previous descriptive radial band, 35.15%
+of MNIST rows fell in the band after L1 optimization, compared with
+45.25% for KL and 7.00% for PCA. This is a single sample and start.
+All 45 layouts satisfied DTM² ≤ 2 KL within 1e-14. The evaluator shared
+both density vectors across KL and DTM.
+
+For the three 2,000-row inputs warm median forward and backward times
+were 9.19–9.51 ms and 18.27–19.20 ms. Peak process RSS including
+rescoring was about 1.23 GiB.
+
+### Exploratory learning-rate restarts
+
+MNIST and Iris had lower DTM after the KL run than after the L1 run.
+To check sensitivity to update size, start two fresh Adam optimizers
+from each L1 step-1,000 layout. Run each for 200 additional updates and
+rescore the final coordinates. Both arms reset optimizer state.
+
+| Dataset | Initial DTM | lr 0.1 | lr 0.01 | Last 50 steps SD, 0.1 / 0.01 |
+| --- | ---: | ---: | ---: | --- |
+| Fashion-MNIST | .022490 | .022158 | .019978 | 1.04e-4 / 3.13e-5 |
+| MNIST | .131269 | .148372 | .125152 | 8.82e-4 / 8.60e-5 |
+| USPS | .055463 | .067182 | .052240 | 2.06e-3 / 2.95e-4 |
+| COIL-20 | .071363 | .071806 | .068726 | 3.31e-4 / 7.43e-5 |
+| Iris | .002251 | .002273 | .000324 | 2.00e-4 / 1.86e-5 |
+
+The smaller rate lowered final DTM and the last 50 steps' standard
+deviation in every pair. This motivates testing learning-rate decay.
+The last 50 values also reflect trends. The experiment gives no optimal
+initial rate and does not compare a continuous schedule to a restart.
+The public optimizer defaults and return policy are unchanged.

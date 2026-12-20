@@ -153,26 +153,49 @@ class ZADU:
 
     def __getstate__(self):
         state = self.__dict__.copy()
-        state.pop("_stress_target", None)
+        state.pop("_pair_target", None)
+        state.pop("_kl_target", None)
+        state.pop("_density_target", None)
         return state
 
     def loss(self, emb):
-        """Return squared Normalized Stress as a scalar PyTorch tensor (experimental).
+        """Return a scalar PyTorch objective for one measure (experimental).
 
-        Requires one stress specification and a full-batch float32 or float64
-        tensor. The tensor determines the training device and dtype. Only fixed
-        original-space data is cached. Use measure() for the unsquared score.
+        Use squared scores for "stress" and "sn_stress", 1 - r for "pr",
+        or KL in nats for "kl_div" with method="density" (default),
+        method="sne" (sum over rows) or method="tsne" and scale="none".
+        "dtm" with method="topoae" uses the L1 distance of density shares.
+        The full-batch float32 or float64 tensor sets the device and dtype.
+        The loss caches only fixed original-space and pair information.
+        Use measure() for the original score.
         """
         self._validate_objective("loss")
-        from ._stress_loss import squared_stress
+        from ._pair_loss import pair_loss
 
-        return squared_stress(self, emb)
+        return pair_loss(self, emb)
 
     def _validate_objective(self, method):
-        if len(self._metrics) != 1 or self._definitions[0].alias != "stress":
+        if len(self._metrics) != 1 or self._definitions[0].alias not in {
+            "stress",
+            "sn_stress",
+            "pr",
+            "kl_div",
+            "dtm",
+        }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div' or 'dtm' specification"
             )
+        if (
+            self._definitions[0].alias == "dtm"
+            and self._metrics[0].params["method"] != "topoae"
+        ):
+            raise NotImplementedError(f"{method}() requires method='topoae' for DTM")
+        if self._definitions[0].alias == "kl_div":
+            params = self._metrics[0].params
+            if params.get("scale") == "optimal":
+                raise NotImplementedError(
+                    f"{method}() requires scale='none' for KL with method='tsne'"
+                )
         if self.max_memory_bytes is not None:
             raise NotImplementedError(
                 f"Full-batch {method}() cannot enforce a memory budget"
@@ -188,16 +211,17 @@ class ZADU:
         random_state=None,
         return_history=False,
     ):
-        """Optimize a full embedding with Adam (experimental, single stress spec).
+        """Optimize a full embedding with Adam (experimental).
 
         Start from "pca", "random", or a copy of caller-supplied coordinates.
         Generated embeddings default to two components. Only "random" uses
         random_state. Training runs on CPU in float64 using optional PyTorch.
 
         Return the final NumPy array, or (array, history) with return_history.
-        history["loss"] and history["stress"] include the initial value at
-        index zero and the result of every step. Stress is the square root
-        of the training loss. Use measure() for independent evaluation.
+        The "loss" and score lists include the initial state at index zero and
+        the result of every step. The score key matches measure() ("stress",
+        "scale_normalized_stress", "pearson_r", "kl_divergence" or "distance_to_measure").
+        Use measure() for independent evaluation.
         """
         self._validate_objective("optimize")
         from ._optimization import optimize

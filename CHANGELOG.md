@@ -10,6 +10,30 @@
   or starts from PCA or random coordinates. It minimizes squared Normalized
   Stress with CPU Adam and optionally returns per-step loss and Stress.
 
+- `loss()` and `optimize()` also accept one `sn_stress` specification.
+  The squared Scale-Normalized Stress objective differentiates through the
+  global scale fit. Its history uses the score key `scale_normalized_stress`.
+
+- The experimental `pr` objective minimizes one minus the signed Pearson
+  correlation of pair distances. `optimize()` reports `pearson_r` and
+  `loss` when history is requested.
+
+- Fixed-scale t-SNE KL (`kl_div`, `method="tsne"`, `scale="none"`) now
+  supports `loss()` and `optimize()`. The objective and the reported
+  `kl_divergence` are both in nats. Density remains the scoring default.
+
+- `kl_div` with `method="sne"` now supports `loss()` and `optimize()`.
+  Both use the sum of conditional Gaussian KL values over all input rows,
+  matching `measure()` and preserving the `kl_divergence` history key.
+
+- The default density `kl_div` now supports `loss()` and `optimize()`.
+  Gradients include the projected diameter and the normalization of all
+  density shares. Tied farthest pairs split the diameter derivative equally.
+
+- `dtm` with `method="topoae"` now supports `loss()` and `optimize()`.
+  The objective is the L1 distance between density shares. Equal shares
+  use a zero subgradient and the history key is `distance_to_measure`.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

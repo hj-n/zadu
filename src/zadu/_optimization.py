@@ -59,8 +59,11 @@ def optimize(runner, init, *, n_components, steps, lr, random_state, return_hist
             "ZADU.optimize requires PyTorch. Install zadu[torch]."
         ) from exc
 
-    if np.all(runner.orig == runner.orig[0]):
-        raise ValueError("Stress is undefined when all original distances are zero")
+    score_key = runner._definitions[0].id
+    if score_key != "kl_divergence" and np.all(runner.orig == runner.orig[0]):
+        raise ValueError(
+            "The objective is undefined when all original distances are zero"
+        )
     if isinstance(init, torch.Tensor):
         if init.is_complex():
             raise TypeError("init must contain real coordinates")
@@ -91,4 +94,9 @@ def optimize(runner, init, *, n_components, steps, lr, random_state, return_hist
     if not return_history:
         return result
     losses.append(final)
-    return result, {"loss": losses, "stress": np.sqrt(losses).tolist()}
+    scores = np.asarray(losses)
+    if score_key == "pearson_r":
+        scores = 1.0 - scores
+    elif score_key in {"stress", "scale_normalized_stress"}:
+        scores = np.sqrt(scores)
+    return result, {"loss": losses, score_key: scores.tolist()}

@@ -66,7 +66,7 @@ def main():
         if step in (1, 10, 50, 100, 200):
             record(str(step), y.detach().numpy())
     assert snapshots["200"]["stress"] < snapshots["scale_only"]["stress"]
-    target = runner._stress_target
+    target = runner._pair_target
     fixed = (target.lengths, target.original_norm, target.pairs)
     report = {
         "torch": torch.__version__,

@@ -40,6 +40,42 @@ Taking absolute values preserves both contributions. A score of zero establishes
 agreement of density shares. Use [Stress](stress.md) to evaluate the pair lengths
 themselves.
 
+## Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select one TopoAE specification. This example
+starts from a private copy of the quickstart projection.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("dtm", method="topoae", sigma=0.1)], original)
+embedding, history = runner.optimize(
+    init=projection, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["distance_to_measure"]
+```
+
+For a trainable float32 or float64 PyTorch tensor `y`, use
+`runner.loss(y).backward()`. The loss is the full L1 score.
+`history["loss"]` and `history["distance_to_measure"]` both include the
+initial point and every update. The [coordinate optimizer](stress.md#optimize-coordinates)
+runs full-batch Adam in CPU float64 and returns the last update.
+
+The calculation uses the same density shares as
+[density KL](kl-divergence.md#density). The gradient includes changes in
+the diameter and the total mass. Tied farthest pairs split the diameter
+derivative equally. At equal shares the absolute value has a kink.
+Autograd selects zero for that term. Where rounding can affect the sign,
+ZADU rechecks the affected differences using the evaluation provider.
+This can require an extra distance pass and a device-to-CPU transfer.
+Small nonzero differences still contribute.
+
+Pair storage grows quadratically with sample count. Use float64 for
+numerical checks. Monitor neighborhood scores separately because even a
+[perfect density fit](kl-divergence.md#can-density-kl-miss-a-change-in-every-nearest-neighbor)
+can change every nearest neighbor. The Chazal option is available through
+`measure()` only.
+
 ## How bandwidth limits the score
 
 For n observations and bandwidth σ > 0, each kernel sum lies between
