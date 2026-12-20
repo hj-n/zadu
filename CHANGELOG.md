@@ -38,6 +38,14 @@
   and `optimize()`. The objective matches the mean absolute difference of
   normalized profiles. Tied neighbors share the remaining cutoff weight.
 
+- Fixed-label Silhouette (`ivm`) now supports `loss()` and `optimize()`
+  with `label=`. The objective is one minus mean Silhouette. The optional
+  optimization history includes both `loss` and `silhouette`.
+
+- Fixed-label Caliński–Harabasz (`ivm`, `measure="calinski_harabasz"`)
+  supports `loss()` and `optimize()`. The loss is within-class scatter
+  divided by total scatter. History reports the original CH score too.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

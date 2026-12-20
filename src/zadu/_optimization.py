@@ -45,7 +45,9 @@ def _initial_coordinates(orig, init, n_components, random_state):
     return points
 
 
-def optimize(runner, init, *, n_components, steps, lr, random_state, return_history):
+def optimize(
+    runner, init, *, label, n_components, steps, lr, random_state, return_history
+):
     steps = positive_count(steps, "steps")
     lr = validate_positive_real(lr, "lr")
     if not isinstance(return_history, bool):
@@ -60,7 +62,9 @@ def optimize(runner, init, *, n_components, steps, lr, random_state, return_hist
         ) from exc
 
     score_key = runner._definitions[0].id
-    if score_key != "kl_divergence" and np.all(runner.orig == runner.orig[0]):
+    if score_key == "internal_validation_measure":
+        score_key = runner._metrics[0].params["measure"]
+    elif score_key != "kl_divergence" and np.all(runner.orig == runner.orig[0]):
         raise ValueError(
             "The objective is undefined when all original distances are zero"
         )
@@ -78,9 +82,23 @@ def optimize(runner, init, *, n_components, steps, lr, random_state, return_hist
         y = torch.from_numpy(initial).requires_grad_()
         adam = torch.optim.Adam([y], lr=lr)
         losses = []
+        ch_scores = []
+        if score_key == "calinski_harabasz":
+            from ._ivm_loss import ch_loss, groups
+
+            partition = groups(y, label)
+
+        def objective():
+            if score_key != "calinski_harabasz":
+                return runner.loss(y, label=label)
+            value, score = ch_loss(y, partition, report=return_history)
+            if return_history:
+                ch_scores.append(score)
+            return value
+
         for step in range(steps):
             adam.zero_grad(set_to_none=True)
-            loss = runner.loss(y)
+            loss = objective()
             if return_history:
                 losses.append(loss.item())
             loss.backward()
@@ -89,13 +107,15 @@ def optimize(runner, init, *, n_components, steps, lr, random_state, return_hist
             adam.step()
         # The last loop loss precedes the final update.
         with torch.no_grad():
-            final = runner.loss(y).item()
+            final = objective().item()
         result = y.detach().numpy().copy()
     if not return_history:
         return result
     losses.append(final)
+    if score_key == "calinski_harabasz":
+        return result, {"loss": losses, score_key: ch_scores}
     scores = np.asarray(losses)
-    if score_key == "pearson_r":
+    if score_key in {"pearson_r", "silhouette"}:
         scores = 1.0 - scores
     elif score_key in {"stress", "scale_normalized_stress"}:
         scores = np.sqrt(scores)

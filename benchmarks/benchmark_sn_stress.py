@@ -21,14 +21,14 @@ else:
 KEY = "scale_normalized_stress"
 
 
-def profile(runner, initial):
+def profile(runner, initial, *, label=None):
     """Time warm full-batch passes on CPU, excluding Adam and scoring."""
     y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
     times = []
     for _ in range(12):
         y.grad = None
         start = perf_counter()
-        loss = runner.loss(y)
+        loss = runner.loss(y, label=label)
         middle = perf_counter()
         loss.backward()
         end = perf_counter()

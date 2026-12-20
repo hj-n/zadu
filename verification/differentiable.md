@@ -911,3 +911,248 @@ python benchmarks/benchmark_chazal.py --raw benchmarks/result/stress/raw --basel
 
 The benchmark writes per-dataset scores to JSON and saves coordinates,
 labels, row IDs and all 1,001 history entries per run in NPZ files.
+
+## 2026-12-20 · Fixed-label Silhouette
+
+### Objective
+
+For a single `ivm` specification with `measure="silhouette"`, pass
+`label=` to both `loss()` and `optimize()`. The [existing evaluator](../docs/measures/internal-validation-measure.md)
+follows Rousseeuw (1987), section 2. Minimize L = 1 − S, where S is
+mean Silhouette. Both quantities appear in the optimizer history.
+Labels stay fixed and include −1 as a class. A caller can supply a
+different partition on the next call. The original coordinates can
+initialize the optimization but have no role in this loss.
+
+Let a be a row's mean distance to the other members of its own class,
+b the minimum mean distance to a rival class, and m = max(a,b).
+For a nonsingleton with m > 0, the row contributes (1 − (b − a)/m)/n
+to the loss. Differentiating on either side of a = b gives
+
+```text
+∂Lᵢ/∂a =  b / (n m²)
+∂Lᵢ/∂b = −a / (n m²)
+```
+
+These derivatives agree at a = b > 0. Masking the row there would
+erase a valid gradient. [The independent derivative](silhouette_reference.py)
+distributes the first term among other members of the class and the
+second equally among tied rival classes, then among their members.
+For each directed distance the gradient contributions at the two
+endpoints are equal and opposite. A singleton or m = 0 has no direct
+derivative. Its coordinate can still affect other rows. At zero distance
+the selected derivative is zero. No smoothing or distance floor is used.
+
+The computation uses O(n²d) arithmetic for d projected coordinates and
+stores full pair arrays for autograd. Each dimension can add O(n²)
+saved values. A binary unit protects ordinary distance calculations.
+If one unit would lose short pairs, use separate row units and bound
+noncompetitive rival distances. The mixed-exponent forward check includes
+the smallest positive and largest finite float64 values in one layout.
+Derivatives at that scale can exceed the output dtype. The optimizer
+checks gradient finiteness before every step.
+
+### Validation
+
+| Maximum absolute error in CPU float64 | Value |
+| --- | ---: |
+| 15 archived Silhouette cases including the 12 Lean endpoint examples | 1.11e-16 |
+| Explicit gradient on 9 rows | 2.78e-17 |
+| Central differences of 1 − measure() with step 1e-5 | 2.84e-11 |
+| Recovered score vs measure() at 10 real-data endpoints | 2.22e-16 |
+| Recovered score vs independent class means at the same endpoints | 4.44e-16 |
+| Autograd vs independent gradient, 28,600 components | 5.21e-18 |
+
+Tests cover smooth first and second derivatives, rival ties, one-sided
+slopes, equal positive means, singleton classes, duplicates, collapse,
+large translations, class counts, label replacement, string labels,
+history and backpropagation through a linear encoder on CPU and Apple
+MPS. CUDA was unavailable. The all-coincident layout scores zero with a
+zero selected gradient. The optimizer rejects a fully collapsed start.
+
+On a 256-point Swiss roll (seed 42, noise .1), assign classes by
+quartiles of the roll parameter. Starting from two-dimensional PCA, S
+at steps 0, 10, 50, 100 and 200 was .12890, .22792, .65231, .96206 and
+.99918. Trustworthiness and Continuity at k = 10 went from .88461 /
+.98189 to .72182 / .84607.
+
+### Five real datasets
+
+Each run used the same saved PCA and verified labels and row IDs as
+the Stress benchmark. Run 1,000 full-batch Adam updates at lr .1,
+CPU float64, four threads, PyTorch 2.14.1. Report the last update.
+The table reports within-class scatter divided by total scatter (W/T).
+Both use sums of squared Euclidean distances, to each class centroid
+and the grand mean respectively. This ratio is invariant to uniform
+rescaling. The benchmark also saves both unnormalized sums divided by n.
+
+| Dataset | Rows | Classes | PCA S | S at 200 | Final S | PCA W/T | Final W/T | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 2,000 | 10 | −.03660 | .99777 | .99832 | .36356 | 8.83e-7 | 26.21 |
+| MNIST | 2,000 | 10 | .01801 | .99641 | .99734 | .38661 | 2.28e-6 | 26.67 |
+| USPS | 2,000 | 10 | .06548 | .99615 | .99721 | .32259 | 2.61e-6 | 28.23 |
+| COIL-20 | 1,000 | 20 | .01035 | .89899 | .99902 | .17795 | 9.78e-8 | 7.07 |
+| Iris | 150 | 3 | .53439 | .99738 | .99743 | .11320 | 6.08e-6 | .77 |
+
+Seconds cover optimization. The final run took 98.91 seconds including
+evaluation, with peak RSS of 1.03 GiB. Median warm forward and backward
+times on 2,000 rows were 7.55–7.91 and 18.63–19.30 ms over ten calls.
+All five reruns reproduced the exact coordinates and histories from the
+initial experiment after adding the mixed-exponent safeguard.
+
+### What remains of the neighborhoods?
+
+In addition to full-data T and C, restrict the neighbor search in
+each space to the same class, exclude self and break distance ties
+by row index. Average the fraction of the original ten nearest neighbors
+retained in projection across observations. For a class of size g,
+drawing ten distinct other members uniformly gives expected retention
+10/(g − 1). The last column averages this expectation over rows.
+
+| Dataset | PCA T / C | Final T / C | PCA retention | Final retention | Random expectation |
+| --- | --- | --- | ---: | ---: | ---: |
+| Fashion-MNIST | .91439 / .96836 | .78265 / .86746 | 30.16% | 4.87% | 5.03% |
+| MNIST | .74394 / .90889 | .73494 / .88513 | 20.12% | 5.03% | 5.03% |
+| USPS | .81285 / .94308 | .78071 / .89873 | 25.42% | 4.83% | 5.03% |
+| COIL-20 | .88794 / .97154 | .86427 / .95319 | 56.33% | 20.24% | 20.41% |
+| Iris | .98296 / .99082 | .84019 / .85048 | 75.87% | 21.33% | 20.41% |
+
+All five layouts exceeded .997 Silhouette. Within-class retention ended
+within one percentage point of the random expectation in every case.
+All image coordinates remained distinct, despite visually overlapping
+within classes. Iris retained the original pair of coincident points.
+These descriptive comparisons use a single sample and start per dataset.
+Repeated runs check reproducibility. They provide no independent evidence
+of generalization. The labels used for scoring also drove optimization.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_silhouette_loss.py
+python benchmarks/benchmark_silhouette.py --baseline benchmarks/result/stress --output benchmarks/result/silhouette --datasets iris coil20 fashion mnist usps
+```
+
+## 2026-12-20 · Fixed-label Caliński–Harabasz
+
+### Objective and independent checks
+
+Use a single `ivm` specification with `measure="calinski_harabasz"` and
+the same `label=` interface as Silhouette. Let W, B and T = W + B denote
+within-class, between-class and total scatter. With n points, g classes
+and c = (n − g)/(g − 1), the [original score](../docs/measures/internal-validation-measure.md#calinski-harabasz)
+is c B/W. For fixed labels minimize the following decreasing transform.
+
+```text
+L = W / T = c / (c + CH)
+∂L/∂yᵢ = 2 [(yᵢ − μ_class(i)) − L (yᵢ − μ)] / T
+```
+
+The derivative follows because deviations sum to zero about each mean.
+The approved transform removes the class-count factor from the loss.
+The [training implementation](../src/zadu/_ivm_loss.py) subtracts one
+member of each class before computing its mean offset. This keeps small
+within-class differences visible and gives exactly zero offsets for
+identical members. The original CH history uses B and W directly, since
+a tiny positive B can disappear when reconstructing CH from a rounded
+loss of 1. Both the start and last update are recorded.
+
+Training encodes fixed labels once per optimization, then uses O(nd)
+arithmetic and storage per update for d coordinates. No distance matrix
+is needed. At B = 0 and W > 0 the loss is 1 and the gradient vanishes.
+W = 0 raises ValueError, even if classes occupy distinct locations.
+There is no denominator floor. Positive scatter or loss rounding to
+zero raises FloatingPointError. A nonfinite CH history value raises
+OverflowError. Evaluation through measure() retains exact binary64
+scatter accumulation.
+
+The [independent reference](ch_reference.py) sums unordered squared
+pair distances divided by group size within each class and across
+the full sample. It uses the explicit gradient above. The real-data
+checks used four layouts per dataset (PCA, saved Silhouette, final CH
+and the replayed best CH step). On COIL-20 the best step was the last.
+The score history was checked against measure() at the start, best
+step and end. All 5,005 history entries also passed the transform check
+at relative tolerance 1e-12.
+
+| Check | Maximum absolute error unless specified |
+| --- | ---: |
+| Loss from four archived scores including Table II and large translation | 5.55e-17 |
+| Explicit gradient on 9 rows | 2.78e-17 |
+| Central differences of transformed measure(), step 1e-5 | 5.12e-12 |
+| Real-data loss vs independent pair sums | 1.11e-16 |
+| Real-data gradient, 57,200 coordinate components | 3.48e-17 |
+| CH history vs measure(), relative error | 4.66e-16 |
+
+Tests include singleton classes, −1 and string labels, changing labels,
+rotations and translations, extreme units, underflow, exact collapse,
+near-zero B, first and second derivatives, and CPU and MPS encoder
+gradients. CUDA was unavailable. On the preceding 256-point Swiss roll
+with four fixed angle quartiles, loss at steps 0, 10, 50, 100 and 200
+was .52528, .41286, .11674, .01007 and 1.10e-5. CH increased from 75.91
+to 7.62e6, while T / C went from .88461 / .98189 to .82321 / .87682.
+
+### Five real datasets and cross-evaluation
+
+Reused the same rows, labels and two-dimensional PCA, checked against
+both saved controls. Each objective ran separately for 1,000 full-batch
+CPU float64 Adam steps at lr 0.1 with four threads and PyTorch 2.14.1.
+All comparisons use the last step. S denotes mean Silhouette. The two
+middle CH columns evaluate both trained layouts with the same CH scorer.
+
+| Dataset | PCA CH | CH after S | CH after CH | S after S | S after CH | Final CH loss | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 387.06 | 2.51e8 | 1.45e11 | .998324 | .999984 | 1.52e-9 | .21 |
+| MNIST | 350.81 | 9.68e7 | 7.72e10 | .997345 | .999890 | 2.87e-9 | .21 |
+| USPS | 464.32 | 8.48e7 | 4.80e11 | .997211 | .999992 | 4.60e-10 | .22 |
+| COIL-20 | 238.27 | 5.27e8 | 2.54e11 | .999019 | .999993 | 2.03e-10 | .14 |
+| Iris | 575.81 | 1.21e7 | 3.08e8 | .997432 | .999877 | 2.39e-7 | .62 |
+
+Seconds cover CH optimization, including first-use setup on Iris.
+For 2,000 rows, median warm forward / backward took .138–.191 ms /
+.072–.075 ms over ten calls. The complete benchmark including independent
+rescoring took 14.34 s with peak RSS .89 GiB.
+
+The retention columns compare the ten closest other members of the
+same class against the original data. Use the same row-index tie policy
+and sample weighting as above. T and C use all classes with k = 10.
+
+| Dataset | T / C after S | T / C after CH | PCA retention | After S | After CH | Random expectation |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | .78265 / .86746 | .84485 / .89344 | 30.16% | 4.87% | 13.96% | 5.03% |
+| MNIST | .73494 / .88513 | .76631 / .88894 | 20.12% | 5.03% | 8.335% | 5.03% |
+| USPS | .78071 / .89873 | .79505 / .91227 | 25.42% | 4.825% | 9.20% | 5.03% |
+| COIL-20 | .86427 / .95319 | .90756 / .96641 | 56.33% | 20.24% | 44.24% | 20.41% |
+| Iris | .84019 / .85048 | .85128 / .86992 | 75.87% | 21.33% | 26.73% | 20.41% |
+
+CH refinement gave higher CH, S, T, C and retention than Silhouette
+refinement on all five inputs. Both reduced retention relative to PCA.
+All three 2,000-row inputs and COIL-20 retained distinct coordinates
+at the end. Tight visual overlap can coexist with different local
+orders. These are descriptive results for one sample, start, step
+budget and learning rate per dataset, with labels used in training.
+
+### Near-collapse sensitivity
+
+Four runs reached their best CH before the last step. Replaying Iris
+through step 783 yielded 20 distinct coordinates and CH 3.97e34,
+confirmed by measure(). Step 1,000 yielded 149 distinct coordinates
+and CH 3.08e8. A preliminary version without the second centering of
+the class centers also finished near 4e34. The reported results all
+use the final implementation.
+
+Rerunning the same order reproduced all five coordinate arrays and
+histories exactly. For each dataset also apply five permutations from
+NumPy default_rng with seeds 0 through 4 to both PCA rows and labels.
+Undo the permutation before comparing gradients and scoring. Across
+these runs the initial gradients differed by at most 5.55e-17 per
+component. Iris ended between 2.06e8 and 6.48e8 CH, while S ranged
+from .999856 to .999900. Very small W makes CH sensitive to numerical
+differences over many optimizer steps. The experiment leaves the
+learning rate and last-iterate return policy unchanged.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_ch_loss.py
+python benchmarks/benchmark_ch.py --baseline benchmarks/result/stress --silhouette benchmarks/result/silhouette --output benchmarks/result/ch --datasets iris coil20 fashion mnist usps
+```

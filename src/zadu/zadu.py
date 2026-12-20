@@ -159,7 +159,7 @@ class ZADU:
         state.pop("_chazal_target", None)
         return state
 
-    def loss(self, emb):
+    def loss(self, emb, *, label=None):
         """Return a scalar PyTorch objective for one measure (experimental).
 
         Use squared scores for "stress" and "sn_stress", 1 - r for "pr",
@@ -167,6 +167,8 @@ class ZADU:
         method="sne" (sum over rows) or method="tsne" and scale="none".
         "dtm" uses density L1 ("topoae") or mean absolute differences
         of normalized distance profiles ("chazal").
+        For "ivm", pass fixed class labels with label= to minimize
+        1 - Silhouette or within / total scatter ("calinski_harabasz").
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -174,7 +176,7 @@ class ZADU:
         self._validate_objective("loss")
         from ._pair_loss import pair_loss
 
-        return pair_loss(self, emb)
+        return pair_loss(self, emb, label=label)
 
     def _validate_objective(self, method):
         if len(self._metrics) != 1 or self._definitions[0].alias not in {
@@ -183,16 +185,24 @@ class ZADU:
             "pr",
             "kl_div",
             "dtm",
+            "ivm",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div' or 'dtm' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm' or 'ivm' specification"
             )
-        if self._definitions[0].alias == "kl_div":
-            params = self._metrics[0].params
-            if params.get("scale") == "optimal":
-                raise NotImplementedError(
-                    f"{method}() requires scale='none' for KL with method='tsne'"
-                )
+        metric = self._definitions[0].alias
+        params = self._metrics[0].params
+        if metric == "ivm" and params["measure"] not in {
+            "silhouette",
+            "calinski_harabasz",
+        }:
+            raise NotImplementedError(
+                f"{method}() requires measure='silhouette' or 'calinski_harabasz' for IVM"
+            )
+        if metric == "kl_div" and params.get("scale") == "optimal":
+            raise NotImplementedError(
+                f"{method}() requires scale='none' for KL with method='tsne'"
+            )
         if self.max_memory_bytes is not None:
             raise NotImplementedError(
                 f"Full-batch {method}() cannot enforce a memory budget"
@@ -202,6 +212,7 @@ class ZADU:
         self,
         init="pca",
         *,
+        label=None,
         n_components=None,
         steps=200,
         lr=0.1,
@@ -214,10 +225,12 @@ class ZADU:
         Generated embeddings default to two components. Only "random" uses
         random_state. Training runs on CPU in float64 using optional PyTorch.
 
+        Pass label= for fixed-label IVM objectives.
         Return the final NumPy array, or (array, history) with return_history.
         The "loss" and score lists include the initial state at index zero and
         the result of every step. The score key matches measure() ("stress",
-        "scale_normalized_stress", "pearson_r", "kl_divergence" or "distance_to_measure").
+        "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
+        "silhouette" or "calinski_harabasz").
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize")
@@ -226,6 +239,7 @@ class ZADU:
         return optimize(
             self,
             init,
+            label=label,
             n_components=n_components,
             steps=steps,
             lr=lr,

@@ -47,6 +47,44 @@ The implementation takes coordinate differences directly in blocks of
 rows. This preserves small separations after large translations when
 the input still represents those separations.
 
+#### Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select a single Silhouette specification.
+Pass one fixed label per row to both `loss()` and `optimize()`.
+For example, start from the quickstart projection.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("ivm", measure="silhouette")], original)
+embedding, history = runner.optimize(
+    init=projection, label=labels, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding, label=labels)[0]["silhouette"]
+```
+
+For trainable PyTorch coordinates `y`, call
+`runner.loss(y, label=labels).backward()`. The objective is
+**1 − mean Silhouette**. The two history keys are `loss` and
+`silhouette`. Each includes the start and every update.
+The [coordinate optimizer](stress.md#optimize-coordinates) runs full-batch
+Adam in CPU float64. Pair storage grows quadratically with sample count.
+See [CH refinement](#experimental-ch-refinement) for the other supported objective.
+DB currently supports evaluation only.
+
+Nearest rival classes with equal mean distance share the derivative
+equally. When a = b > 0, the row scores zero but the gradient can be
+nonzero. A singleton or a row with a = b = 0 contributes zero directly.
+Other rows may still use that point as a neighbor. The selected
+gradient of Euclidean distance at coincident points is zero.
+
+**Check structure within each class.** The loss uses only the supplied
+labels and projected coordinates. For classes with at least two members,
+placing all members of each class at a different single location gives
+Silhouette 1. This can erase the original arrangement inside every class.
+Compare the original and projected neighbors within each class as well
+as the overall [Trustworthiness and Continuity](trustworthiness-continuity.md).
+
 #### How the number of classes limits the mean Silhouette
 
 With N observations and K nonempty classes (2 ≤ K < N), the smallest
@@ -99,6 +137,34 @@ each class occupies its own single location. B = 0 with W > 0 gives zero.
 
 For the three groups in Table II of Caliński and Harabasz (1974),
 B = 21, W = 8.5 and n = 6 give (21 / 2) / (8.5 / 3) = 63 / 17.
+
+#### Experimental CH refinement
+
+With `zadu[torch]` installed, use one CH specification with fixed labels.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("ivm", measure="calinski_harabasz")], original)
+embedding, history = runner.optimize(
+    init=projection, label=labels, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding, label=labels)[0]["calinski_harabasz"]
+```
+
+For trainable PyTorch coordinates call `runner.loss(y, label=labels).backward()`.
+The objective is **W / (W + B)**. With c = (n − g)/(g − 1), this equals
+c/(c + CH). At fixed labels a smaller loss corresponds to a larger CH.
+The scatter calculation uses linear storage in the number of coordinates.
+The optimizer records `loss` and the untransformed `calinski_harabasz`
+from the two scatters at the start and after every update.
+
+If all class centers coincide and W > 0, the loss is 1 with zero
+gradient. Choose another start in this case. If W = 0, CH is undefined
+and training raises `ValueError`. No constant is added to W. If positive
+scatter or loss underflows to zero, try float64. Near collapse, small
+changes in coordinates can produce large changes in CH. Inspect the
+history and check whether neighbors within each class are preserved.
 
 ### Davies–Bouldin
 

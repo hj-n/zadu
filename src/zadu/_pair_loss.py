@@ -134,7 +134,7 @@ def _target(runner: ZADU, emb: torch.Tensor, *, metric: str) -> _PairTarget:
     return target
 
 
-def _projection_unit(emb: torch.Tensor, metric: str) -> float:
+def _projection_unit(emb: torch.Tensor, metric: str, *, allow_collapsed=False) -> float:
     """Pick binary units independently of X for the scale-invariant score."""
     import torch
 
@@ -144,11 +144,13 @@ def _projection_unit(emb: torch.Tensor, metric: str) -> float:
         lo, hi = emb.amin(dim=0), emb.amax(dim=0)
         peak = torch.where(lo != hi, torch.maximum(lo.abs(), hi.abs()), 0.0).max()
         if not peak:
+            if allow_collapsed:
+                return 1.0
             raise ValueError(f"{metric} is undefined for a collapsed embedding")
         return math.ldexp(1.0, math.frexp(peak.item())[1] - 1)
 
 
-def pair_loss(runner: ZADU, emb: torch.Tensor) -> torch.Tensor:
+def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
     try:
         import torch
     except ModuleNotFoundError as exc:
@@ -167,6 +169,19 @@ def pair_loss(runner: ZADU, emb: torch.Tensor) -> torch.Tensor:
         raise ValueError("emb must contain only finite values")
 
     metric = runner._definitions[0].alias
+    if metric == "ivm":
+        if runner._metrics[0].params["measure"] == "calinski_harabasz":
+            from ._ivm_loss import ch_loss, groups
+
+            return ch_loss(emb, groups(emb, label))[0]
+
+        from ._silhouette_loss import silhouette_loss
+
+        return silhouette_loss(
+            emb, label, _projection_unit(emb, "Silhouette", allow_collapsed=True)
+        )
+    if label is not None:
+        raise ValueError(f"{metric} does not use label")
     if metric == "dtm":
         if runner._metrics[0].params["method"] == "chazal":
             from ._chazal_loss import chazal_loss
