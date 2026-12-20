@@ -1,0 +1,94 @@
+"""Experimental full-batch coordinate optimization."""
+
+from numbers import Integral
+
+import numpy as np
+
+from .measures.utils.validation import (
+    as_finite_2d,
+    positive_count,
+    validate_positive_real,
+)
+
+
+def _initial_coordinates(orig, init, n_components, random_state):
+    if n_components is not None:
+        n_components = positive_count(n_components, "n_components")
+    if random_state is not None:
+        if isinstance(random_state, bool) or not isinstance(random_state, Integral):
+            raise TypeError("random_state must be a nonnegative integer or None")
+        if random_state < 0:
+            raise ValueError("random_state must be nonnegative")
+    if isinstance(init, str):
+        width = n_components or 2
+        if init == "random":
+            return np.random.default_rng(random_state).standard_normal(
+                (len(orig), width)
+            )
+        if init != "pca":
+            raise ValueError("init must be 'pca', 'random', or a coordinate array")
+        if width > min(orig.shape):
+            raise ValueError("PCA n_components cannot exceed min(orig.shape)")
+        from sklearn.decomposition import PCA
+
+        return PCA(n_components=width, svd_solver="full").fit_transform(
+            np.asarray(orig, dtype=np.float64)
+        )
+
+    points = as_finite_2d(init, "init")
+    if np.iscomplexobj(points):
+        raise TypeError("init must contain real coordinates")
+    if len(points) != len(orig):
+        raise ValueError("init and orig must have the same number of rows")
+    if n_components is not None and points.shape[1] != n_components:
+        raise ValueError("init width does not match n_components")
+    return points
+
+
+def optimize(runner, init, *, n_components, steps, lr, random_state, return_history):
+    steps = positive_count(steps, "steps")
+    lr = validate_positive_real(lr, "lr")
+    if not isinstance(return_history, bool):
+        raise TypeError("return_history must be a boolean")
+    try:
+        import torch
+    except ModuleNotFoundError as exc:
+        if exc.name != "torch":
+            raise
+        raise ImportError(
+            "ZADU.optimize requires PyTorch. Install zadu[torch]."
+        ) from exc
+
+    if np.all(runner.orig == runner.orig[0]):
+        raise ValueError("Stress is undefined when all original distances are zero")
+    if isinstance(init, torch.Tensor):
+        if init.is_complex():
+            raise TypeError("init must contain real coordinates")
+        init = init.detach().to(device="cpu", dtype=torch.float64).numpy()
+    initial = _initial_coordinates(runner.orig, init, n_components, random_state)
+    # Own the storage even when the caller supplied a NumPy view or a tensor.
+    initial = np.array(initial, dtype=np.float64, order="C", copy=True)
+    if np.all(initial == initial[0]):
+        raise ValueError("All initial points coincide. Choose a noncollapsed init.")
+
+    with torch.inference_mode(False), torch.enable_grad():
+        y = torch.from_numpy(initial).requires_grad_()
+        adam = torch.optim.Adam([y], lr=lr)
+        losses = []
+        for step in range(steps):
+            adam.zero_grad(set_to_none=True)
+            loss = runner.loss(y)
+            if return_history:
+                losses.append(loss.item())
+            loss.backward()
+            if not torch.isfinite(y.grad).all():
+                raise FloatingPointError(f"Nonfinite gradient at step {step + 1}")
+            adam.step()
+        # The last loop loss precedes the final update.
+        with torch.no_grad():
+            final = runner.loss(y).item()
+        result = y.detach().numpy().copy()
+    if not return_history:
+        return result
+    losses.append(final)
+    return result, {"loss": losses, "stress": np.sqrt(losses).tolist()}

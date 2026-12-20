@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Experimental `ZADU.loss(emb)` returns differentiable squared Normalized
+  Stress for a single `stress` specification with the optional PyTorch
+  dependency. `measure()` continues to return the original score.
+
+- Experimental `ZADU.optimize()` refines a copy of supplied coordinates
+  or starts from PCA or random coordinates. It minimizes squared Normalized
+  Stress with CPU Adam and optionally returns per-step loss and Stress.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

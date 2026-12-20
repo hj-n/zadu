@@ -151,6 +151,67 @@ class ZADU:
         # NumPy copies and some pickle protocols discard read-only flags.
         self.orig.flags.writeable = False
 
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        state.pop("_stress_target", None)
+        return state
+
+    def loss(self, emb):
+        """Return squared Normalized Stress as a scalar PyTorch tensor (experimental).
+
+        Requires one stress specification and a full-batch float32 or float64
+        tensor. The tensor determines the training device and dtype. Only fixed
+        original-space data is cached. Use measure() for the unsquared score.
+        """
+        self._validate_objective("loss")
+        from ._stress_loss import squared_stress
+
+        return squared_stress(self, emb)
+
+    def _validate_objective(self, method):
+        if len(self._metrics) != 1 or self._definitions[0].alias != "stress":
+            raise NotImplementedError(
+                f"{method}() requires exactly one 'stress' specification"
+            )
+        if self.max_memory_bytes is not None:
+            raise NotImplementedError(
+                f"Full-batch {method}() cannot enforce a memory budget"
+            )
+
+    def optimize(
+        self,
+        init="pca",
+        *,
+        n_components=None,
+        steps=200,
+        lr=0.1,
+        random_state=None,
+        return_history=False,
+    ):
+        """Optimize a full embedding with Adam (experimental, single stress spec).
+
+        Start from "pca", "random", or a copy of caller-supplied coordinates.
+        Generated embeddings default to two components. Only "random" uses
+        random_state. Training runs on CPU in float64 using optional PyTorch.
+
+        Return the final NumPy array, or (array, history) with return_history.
+        history["loss"] and history["stress"] include the initial value at
+        index zero and the result of every step. Stress is the square root
+        of the training loss. Use measure() for independent evaluation.
+        """
+        self._validate_objective("optimize")
+        from ._optimization import optimize
+
+        return optimize(
+            self,
+            init,
+            n_components=n_components,
+            steps=steps,
+            lr=lr,
+            random_state=random_state,
+            return_history=return_history,
+        )
+
     def measure(self, emb, label=None):
         """Compute every configured metric for *emb* in specification order."""
 

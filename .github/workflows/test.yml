@@ -92,7 +92,7 @@ jobs:
       - name: Run PyTorch CPU and MPS provider parity tests
         run: |
           python -c "import torch; assert torch.backends.mps.is_available()"
-          python -m pytest src/zadu/tests/test_torch_backend.py test/test_audit_regressions.py test/test_audit_round2.py -q
+          python -m pytest src/zadu/tests/test_torch_backend.py verification/test_stress_loss.py test/test_audit_regressions.py test/test_audit_round2.py -q
 
   build:
     needs: [lint, test, snc-compat, mlx, torch]

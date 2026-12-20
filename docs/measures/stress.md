@@ -28,6 +28,62 @@ At least two rows and a positive original distance are required. If the projecti
 collapses all rows to one location, the numerator equals the denominator and the
 score is 1.
 
+## Experimental PyTorch loss
+
+With the optional `zadu[torch]` dependency, configure a runner with one
+`stress` specification. Pass a full embedding tensor to `runner.loss(y)`
+and call `backward()` on the scalar result to differentiate through the
+coordinates or the encoder that produced them.
+
+The loss is **squared** Normalized Stress. It has the same minima as Stress
+alone, with a different gradient and relative weight in a combined objective.
+Use `runner.measure(y.detach().cpu().numpy())[0]["stress"]` to report the
+original score. The loss leaves the input coordinates unchanged.
+
+- The tensor selects the device and precision. Start with float64 for
+  numerical checks. Float32 is also supported. Squaring can exceed the
+  range of the tensor even if the original score is finite.
+- Coincident points contribute zero pair gradient. When their original
+  separation is positive the derivative is undefined there. A fully
+  collapsed projection has loss 1 and triggers a warning because a gradient
+  step cannot separate the points. Start with distinct coordinates.
+- Original lengths and pair indices are cached. For n rows and d embedding
+  dimensions, each step uses O(n²d) time and working memory. Full-batch
+  training does not support a configured memory budget.
+
+### Optimize coordinates
+
+With the same optional dependency, start from PCA or refine a projection.
+The following example uses the aligned arrays from the quickstart.
+
+```py
+from zadu import ZADU
+
+runner = ZADU([{"id": "stress"}], original)
+embedding, history = runner.optimize(
+    init=projection, steps=200, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["stress"]
+```
+
+- `init="pca"` (default) uses full SVD on the original coordinates.
+  `init="random"` draws independent standard normal coordinates. Set
+  `random_state` to a nonnegative integer for repeatable random starts.
+  Both start in two dimensions unless you set `n_components`.
+- An array or tensor initializes the coordinates directly. Its width
+  determines the output dimension and must match `n_components` if supplied.
+  The optimizer uses a private copy and rejects fully collapsed starts.
+- The optimizer runs full-batch Adam on the CPU in float64. The defaults
+  are 200 updates and a learning rate of 0.1. The learning rate is in
+  coordinate units and may need adjustment when you rescale your data.
+  For other optimizers or devices, use `loss()` with your own PyTorch loop.
+- The default return value is the final NumPy array. With
+  `return_history=True`, the second return value contains `loss` and
+  `stress` lists. Entry 0 describes the initial coordinates and entry
+  `steps` describes the returned coordinates. Stress in the history is
+  computed as the square root of the loss. Individual updates can increase
+  the objective. Always check the final score and other measures of interest.
+
 ## Which changes of units preserve the score?
 
 For input coordinates (0, 1, 2) and projection (0, 1, 3), the three
