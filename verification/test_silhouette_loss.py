@@ -197,13 +197,6 @@ def test_bad_labels(label):
 def test_scope():
     y = torch.arange(4.0)[:, None]
     labels = [0, 0, 1, 1]
-    name = "davies_bouldin"
-    r = ZADU([make_spec("ivm", measure=name)], y.numpy())
-    assert name in r.measure(y.numpy(), labels)[0]
-    with pytest.raises(NotImplementedError, match="silhouette"):
-        r.loss(y, label=labels)
-    with pytest.raises(NotImplementedError, match="silhouette"):
-        r.optimize(label=labels)
     with pytest.raises(ValueError, match="label"):
         ZADU([make_spec("pr")], y.numpy()).loss(y, label=labels)
 

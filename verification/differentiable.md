@@ -1156,3 +1156,151 @@ learning rate and last-iterate return policy unchanged.
 python -m pytest -q verification/test_ch_loss.py
 python benchmarks/benchmark_ch.py --baseline benchmarks/result/stress --silhouette benchmarks/result/silhouette --output benchmarks/result/ch --datasets iris coil20 fashion mnist usps
 ```
+
+## 2026-12-20 · Fixed-label Davies–Bouldin
+
+### Objective and independent derivative
+
+For one `ivm` specification with `measure="davies_bouldin"`, minimize the
+[existing DB score](../docs/measures/internal-validation-measure.md#experimental-db-refinement)
+directly. The optimizer returns identical `loss` and `davies_bouldin`
+histories. Only the projected coordinates and supplied labels affect the
+score. The defaults are p = 2 for center distances and q = 1 for the
+power mean of Euclidean radii. All classes have equal weight, including
+singletons. Labels stay fixed and −1 is a class.
+
+For member x of class i, let u = x − μᵢ and r = ‖u‖₂. Denote class size
+by nᵢ, scatter by Sᵢ, center difference by z = μᵢ − μⱼ and distance by
+D = ‖z‖ₚ. For positive radii and distinct centers use
+
+```text
+a(x) = (r / Sᵢ)^(q−1) u / (nᵢ r)
+∂Sᵢ/∂x = a(x) − meanᵢ a
+Rᵢⱼ = (Sᵢ + Sⱼ) / D
+∂Rᵢⱼ/∂x = [∂Sᵢ/∂x − Rᵢⱼ sign(z) (|z| / D)^(p−1) / nᵢ] / D
+```
+
+For members of j the center term changes sign. The [independent
+reference](db_reference.py) enumerates rivals, distributes each class's
+vote over all maximizing rivals, and accumulates the two endpoint
+derivatives. The [PyTorch implementation](../src/zadu/_db_loss.py) uses
+amax with no smoothing. At p = 1 choose sign(0) = 0. For q ≥ 1 use a
+zero radial contribution at r = 0. A fully collapsed class has a zero
+selected scatter derivative, including for q < 1. Its centroid can still
+move through the separation term.
+
+For 0 < q < 1 a zero radius with positive class scatter has a singular
+derivative. Loss and optimization raise ValueError. For example, on
+(0, 2, 4) and (10, 11, 12) with q = .5 the evaluator still returns
+4/27. Coincident centers invalidate the score itself. When cancellation
+might change these decisions, recompute affected differences with
+rational sums on CPU while preserving the original Jacobian. This can
+require a device transfer. No distance floor is added.
+
+The usual cost per step is O(nd + g²d) for n rows, g classes and d
+coordinates. The optimizer encodes the labels once. Scaling by maxima
+protects norm powers, with expm1/log1p for small q. For exponents above
+the square root of the dtype maximum, the power mean or norm uses its
+maximum limit at working precision. For q below the smallest positive
+normal value the geometric mean is used on positive radii. Finite
+precision still limits the representation of extreme distances and
+derivatives. Full-batch optimization rejects nonfinite gradients.
+
+### Numerical checks
+
+| Maximum absolute error | Value |
+| --- | ---: |
+| Six archived DB fixtures | 4.44e-16 |
+| Analytic derivative on 11 rows, five (p, q) pairs | 3.07e-14 |
+| Central differences of measure() with step 1e-6 | 2.57e-10 |
+| Real-data loss vs independent formula | 8.88e-15 |
+| Real-data loss vs measure() | 2.49e-14 |
+| Explicit gradient vs autograd, 71,500 components | 2.79e-14 |
+
+The five pairs were (2, 1), (1, 2), (3.5, 1.5), (1.5, .5) and
+(2, .01). Tests cover smooth first and second derivatives, competing
+rivals with equal scores, one-sided slopes, zero and nearly zero radii,
+extreme powers and units, label validation, and backpropagation to an
+encoder on CPU and Apple MPS. CUDA was unavailable. The real-data
+checks used PCA, saved Silhouette and CH layouts, and the final and
+best DB iterates. Fashion-MNIST reached its best DB at the last update.
+All five reruns reproduced the exact final coordinates and histories.
+
+On the same 256-row Swiss roll with four angle quartiles, DB at steps
+0, 10, 50, 100 and 200 was 1.82934, 1.36773, .61643, .23338 and
+.00418. T / C went from .88461 / .98189 to .75074 / .85457.
+
+### Three objectives on five real datasets
+
+Use identical saved PCA starts and verify row IDs and labels. Score all
+three trained layouts using the existing evaluator. The main comparison
+uses 1,000 full-batch CPU float64 Adam steps, lr .1, four threads and
+PyTorch 2.14.1. Report the last update. S denotes Silhouette. S and CH
+are maximized and DB is minimized.
+
+| Dataset | Trained on | S | CH | DB | T / C at 10 | Within-class retention at 10 |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+| Fashion-MNIST | S | 0.998324 | 2.505e+08 | 0.0024915 | 0.78265 / 0.86746 | 4.870% |
+| Fashion-MNIST | CH | 0.999984 | 1.454e+11 | 0.0000298 | 0.84485 / 0.89344 | 13.960% |
+| Fashion-MNIST | DB | 0.997303 | 5.093e+07 | 0.0047001 | 0.79193 / 0.85709 | 5.745% |
+| MNIST | S | 0.997345 | 9.681e+07 | 0.0037823 | 0.73494 / 0.88513 | 5.030% |
+| MNIST | CH | 0.999890 | 7.717e+10 | 0.0001738 | 0.76631 / 0.88894 | 8.335% |
+| MNIST | DB | 0.996295 | 1.176e+07 | 0.0081691 | 0.74159 / 0.88443 | 5.515% |
+| USPS | S | 0.997211 | 8.483e+07 | 0.0040932 | 0.78071 / 0.89873 | 4.825% |
+| USPS | CH | 0.999992 | 4.803e+11 | 0.0000205 | 0.79505 / 0.91227 | 9.200% |
+| USPS | DB | 0.995647 | 2.286e+07 | 0.0088985 | 0.77976 / 0.89944 | 4.950% |
+| COIL-20 | S | 0.999019 | 5.274e+08 | 0.0013999 | 0.86427 / 0.95319 | 20.240% |
+| COIL-20 | CH | 0.999993 | 2.538e+11 | 0.0000278 | 0.90756 / 0.96641 | 44.240% |
+| COIL-20 | DB | 0.998014 | 1.336e+08 | 0.0031975 | 0.86599 / 0.95226 | 21.570% |
+| Iris | S | 0.997432 | 1.208e+07 | 0.0037622 | 0.84019 / 0.85048 | 21.333% |
+| Iris | CH | 0.999877 | 3.078e+08 | 0.0002436 | 0.85128 / 0.86992 | 26.733% |
+| Iris | DB | 0.996085 | 4.681e+06 | 0.0054170 | 0.83615 / 0.85731 | 20.933% |
+
+At this fixed rate, CH refinement achieved the highest S, highest CH
+and lowest DB in all five datasets. DB refinement lowered DB by
+99.18–99.93% from PCA. It also reduced T, C and within-class retention
+from PCA in every dataset. Its retention lay within 1.17 percentage
+points of the expected overlap for random same-class neighbors.
+Despite visually coincident clusters all image rows remained distinct.
+These results describe a single sample and start per dataset. The
+labels used for evaluation were also used to train the coordinates.
+
+| Dataset | PCA DB | Step 200 | Best step | Best DB | Final DB | Optimization seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 4.60233 | .067257 | 1,000 | .004700 | .004700 | .31 |
+| MNIST | 9.52257 | .189205 | 962 | .003469 | .008169 | .30 |
+| USPS | 3.01388 | .008398 | 758 | .005107 | .008899 | .30 |
+| COIL-20 | 4.29509 | .479476 | 990 | .003121 | .003198 | .23 |
+| Iris | .66303 | .006732 | 960 | .005145 | .005417 | .57 |
+
+Iris includes first-use setup. For 2,000 rows, warm median forward and
+backward times were .196–.232 and .103–.105 ms over ten calls. Total
+benchmark time including reevaluation was 18.05 s with peak RSS .89 GiB.
+
+### Exploratory learning-rate sensitivity
+
+For DB alone, retain Adam state and the 1,000-update budget. Start at
+.1, multiply by .1 just before updates 801 and 901, and report the last
+update. In every run the first 801 loss entries (including PCA) were
+identical to the fixed-rate run.
+
+| Dataset | Fixed DB | Decayed DB | Fixed / decayed |
+| --- | ---: | ---: | ---: |
+| Fashion-MNIST | .00470008 | .00006072 | 77.41 |
+| MNIST | .00816911 | .00125502 | 6.51 |
+| USPS | .00889855 | .00010735 | 82.89 |
+| COIL-20 | .00319754 | .00003483 | 91.81 |
+| Iris | .00541705 | .00006237 | 86.85 |
+
+On Iris this brought DB below the .00024360 from fixed-rate CH.
+The schedule was chosen after seeing the fixed-rate results. Only DB
+received this extra experiment. The main comparison cannot establish
+a general ordering across optimizers or rates. Public defaults and
+last-iterate behavior are unchanged.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_db_loss.py
+python benchmarks/benchmark_db.py --baseline benchmarks/result/stress --ch benchmarks/result/ch --output benchmarks/result/db --datasets iris coil20 fashion mnist usps
+```

@@ -168,7 +168,8 @@ class ZADU:
         "dtm" uses density L1 ("topoae") or mean absolute differences
         of normalized distance profiles ("chazal").
         For "ivm", pass fixed class labels with label= to minimize
-        1 - Silhouette or within / total scatter ("calinski_harabasz").
+        1 - Silhouette, within / total scatter ("calinski_harabasz"),
+        or the Davies-Bouldin score ("davies_bouldin").
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -192,13 +193,6 @@ class ZADU:
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
-        if metric == "ivm" and params["measure"] not in {
-            "silhouette",
-            "calinski_harabasz",
-        }:
-            raise NotImplementedError(
-                f"{method}() requires measure='silhouette' or 'calinski_harabasz' for IVM"
-            )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
                 f"{method}() requires scale='none' for KL with method='tsne'"
@@ -230,7 +224,7 @@ class ZADU:
         The "loss" and score lists include the initial state at index zero and
         the result of every step. The score key matches measure() ("stress",
         "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
-        "silhouette" or "calinski_harabasz").
+        "silhouette", "calinski_harabasz" or "davies_bouldin").
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize")

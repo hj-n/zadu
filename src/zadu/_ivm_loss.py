@@ -25,14 +25,9 @@ def groups(emb, label):
     )
 
 
-def ch_loss(emb, partition, *, report=False):
-    """Minimize W / (W + B) and optionally report the untransformed CH."""
-    import torch
-
-    from ._pair_loss import _projection_unit
-
+def centered_groups(emb, partition, unit):
+    """Compute member residuals and class centers in common binary units."""
     ids, counts, first = partition
-    unit = _projection_unit(emb, "CH")
     points = emb / unit if unit >= 1 else emb
     anchors = points[first]
     # Subtract a member of each class before summing. Identical members
@@ -44,7 +39,20 @@ def ch_loss(emb, partition, *, report=False):
         base = base / unit
     sums = emb.new_zeros(anchors.shape).index_add_(0, ids, offsets)
     means = sums / counts[:, None]
-    within = (offsets - means[ids]).square().sum()
+    return offsets - means[ids], base, means
+
+
+def ch_loss(emb, partition, *, report=False):
+    """Minimize W / (W + B) and optionally report the untransformed CH."""
+    import torch
+
+    from ._pair_loss import _projection_unit
+
+    ids, counts, first = partition
+    residuals, base, means = centered_groups(
+        emb, partition, _projection_unit(emb, "CH")
+    )
+    within = residuals.square().sum()
     if not within:
         if torch.equal(emb, emb[first[ids]]):
             raise ValueError("CH requires positive within-class scatter")

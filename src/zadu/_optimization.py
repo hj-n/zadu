@@ -83,12 +83,16 @@ def optimize(
         adam = torch.optim.Adam([y], lr=lr)
         losses = []
         ch_scores = []
-        if score_key == "calinski_harabasz":
+        if score_key in {"calinski_harabasz", "davies_bouldin"}:
             from ._ivm_loss import ch_loss, groups
 
             partition = groups(y, label)
 
         def objective():
+            if score_key == "davies_bouldin":
+                from ._db_loss import db_loss
+
+                return db_loss(y, partition, runner._metrics[0].params)
             if score_key != "calinski_harabasz":
                 return runner.loss(y, label=label)
             value, score = ch_loss(y, partition, report=return_history)

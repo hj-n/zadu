@@ -46,6 +46,11 @@
   supports `loss()` and `optimize()`. The loss is within-class scatter
   divided by total scatter. History reports the original CH score too.
 
+- Fixed-label Davies–Bouldin (`ivm`, `measure="davies_bouldin"`) now
+  supports `loss()` and `optimize()` with the original `p` and `q` options.
+  The loss equals the score. Training reports singular gradients when
+  `q < 1` and a member lies at the center of a class with positive scatter.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

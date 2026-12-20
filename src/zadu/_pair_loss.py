@@ -175,6 +175,12 @@ def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
 
             return ch_loss(emb, groups(emb, label))[0]
 
+        if runner._metrics[0].params["measure"] == "davies_bouldin":
+            from ._db_loss import db_loss
+            from ._ivm_loss import groups
+
+            return db_loss(emb, groups(emb, label), runner._metrics[0].params)
+
         from ._silhouette_loss import silhouette_loss
 
         return silhouette_loss(

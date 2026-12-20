@@ -97,7 +97,7 @@ jobs:
             verification/test_stress_loss.py verification/test_sn_stress_loss.py \
             verification/test_pr_loss.py verification/test_density_loss.py \
             verification/test_topoae_loss.py verification/test_chazal_loss.py \
-            verification/test_silhouette_loss.py verification/test_ch_loss.py \
+            verification/test_silhouette_loss.py verification/test_ch_loss.py verification/test_db_loss.py \
             verification/test_sne_loss.py verification/test_tsne_loss.py \
             test/test_audit_regressions.py test/test_audit_round2.py
 

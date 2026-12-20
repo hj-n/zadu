@@ -69,8 +69,8 @@ For trainable PyTorch coordinates `y`, call
 `silhouette`. Each includes the start and every update.
 The [coordinate optimizer](stress.md#optimize-coordinates) runs full-batch
 Adam in CPU float64. Pair storage grows quadratically with sample count.
-See [CH refinement](#experimental-ch-refinement) for the other supported objective.
-DB currently supports evaluation only.
+See also [CH refinement](#experimental-ch-refinement) and
+[DB refinement](#experimental-db-refinement).
 
 Nearest rival classes with equal mean distance share the derivative
 equally. When a = b > 0, the row scores zero but the gradient can be
@@ -185,6 +185,43 @@ score is undefined and raises `ValueError`. The implementation checks
 centroids exactly before evaluating distances. A positive separation
 remains eligible at any scale. Both CH and DB raise `OverflowError`
 if the final score overflows float64.
+
+#### Experimental DB refinement
+
+Install `zadu[torch]` and select one DB specification. Minimize the
+Davies–Bouldin score directly, with fixed labels and the same exponents
+as the evaluator.
+
+```py
+from zadu import ZADU, make_spec
+
+spec = make_spec("ivm", measure="davies_bouldin", p=2, q=1)
+runner = ZADU([spec], original)
+embedding, history = runner.optimize(
+    init=projection, label=labels, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding, label=labels)[0]["davies_bouldin"]
+```
+
+For trainable coordinates `y`, call `runner.loss(y, label=labels).backward()`.
+The history keys `loss` and `davies_bouldin` contain identical values.
+The implementation compares all pairs of class centers. Tied worst
+rivals share the gradient equally. At zero distance from a class center
+the radial contribution uses a zero subgradient for q ≥ 1. A singleton
+or a class with all members at one location has zero scatter and a
+zero selected scatter derivative. Its center can still affect other
+classes. At p = 1, equal coordinate components contribute zero to the
+center-distance derivative.
+
+For **0 < q < 1**, a point at the precise center of a class with positive
+scatter gives an unbounded radial derivative. `loss()` and `optimize()`
+raise `ValueError` there. The score remains available via `measure()`.
+Coincident class centers invalidate all three calls. Close differences
+may trigger an exact CPU check, including a device transfer. Use
+float64 for numerical checks.
+
+DB can reach zero by placing each class at a single distinct location.
+Track neighborhood preservation separately when refining a projection.
 
 ## Verification
 
