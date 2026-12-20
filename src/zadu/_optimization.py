@@ -64,7 +64,10 @@ def optimize(
     score_key = runner._definitions[0].id
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
-    elif score_key != "kl_divergence" and np.all(runner.orig == runner.orig[0]):
+    elif score_key not in {
+        "kl_divergence",
+        "class_angular_distortion_index",
+    } and np.all(runner.orig == runner.orig[0]):
         raise ValueError(
             "The objective is undefined when all original distances are zero"
         )
@@ -88,7 +91,16 @@ def optimize(
 
             partition = groups(y, label)
 
+        if score_key == "class_angular_distortion_index":
+            from ._cadi_loss import prepare_cadi
+
+            angular = prepare_cadi(runner, y, label)
+
         def objective():
+            if score_key == "class_angular_distortion_index":
+                if not torch.isfinite(y).all():
+                    raise FloatingPointError("Nonfinite CADI coordinates")
+                return angular(y)
             if score_key == "davies_bouldin":
                 from ._db_loss import db_loss
 
@@ -103,6 +115,17 @@ def optimize(
         for step in range(steps):
             adam.zero_grad(set_to_none=True)
             loss = objective()
+            # At a congruent start Adam can amplify SVD roundoff into a
+            # macroscopic step. Leave a numerical zero fixed, keeping the
+            # measured residual and the full history length.
+            if (
+                step == 0
+                and score_key == "procrustes"
+                and loss.item() <= (32 * torch.finfo(y.dtype).eps) ** 2
+            ):
+                if return_history:
+                    losses.extend([loss.item()] * steps)
+                break
             if return_history:
                 losses.append(loss.item())
             loss.backward()
@@ -121,6 +144,6 @@ def optimize(
     scores = np.asarray(losses)
     if score_key in {"pearson_r", "silhouette"}:
         scores = 1.0 - scores
-    elif score_key in {"stress", "scale_normalized_stress"}:
+    elif score_key in {"stress", "scale_normalized_stress", "non_metric_stress"}:
         scores = np.sqrt(scores)
     return result, {"loss": losses, score_key: scores.tolist()}

@@ -947,6 +947,13 @@ class ResourceCache:
                 return value
         return None
 
+    def original_pair_order(self) -> PairOrder | None:
+        """Return the resident order shared by rank and monotone-fit objectives."""
+        plan = self.plan.pair_plan
+        if plan is None or plan.order_key is None:
+            return None
+        return self._values.get(plan.order_key)
+
     def condensed_pairs(self, space: Space) -> npt.NDArray | None:
         for key, value in self._values.items():
             if key.space is space and key.kind is ResourceKind.CONDENSED_PAIRS:

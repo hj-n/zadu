@@ -157,12 +157,14 @@ class ZADU:
         state.pop("_kl_target", None)
         state.pop("_density_target", None)
         state.pop("_chazal_target", None)
+        state.pop("_proc_target", None)
         return state
 
     def loss(self, emb, *, label=None):
         """Return a scalar PyTorch objective for one measure (experimental).
 
-        Use squared scores for "stress" and "sn_stress", 1 - r for "pr",
+        Use squared scores for "stress", "sn_stress" and "nm_stress",
+        1 - r for "pr",
         or KL in nats for "kl_div" with method="density" (default),
         method="sne" (sum over rows) or method="tsne" and scale="none".
         "dtm" uses density L1 ("topoae") or mean absolute differences
@@ -170,6 +172,9 @@ class ZADU:
         For "ivm", pass fixed class labels with label= to minimize
         1 - Silhouette, within / total scatter ("calinski_harabasz"),
         or the Davies-Bouldin score ("davies_bouldin").
+        For "cadi", pass label= to minimize the selected angular score.
+        Use an integer random_seed for repeatable samples across loss calls.
+        "proc" uses the local Procrustes score with a first-order derivative.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -187,9 +192,12 @@ class ZADU:
             "kl_div",
             "dtm",
             "ivm",
+            "cadi",
+            "proc",
+            "nm_stress",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm' or 'ivm' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc' or 'nm_stress' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
@@ -219,12 +227,15 @@ class ZADU:
         Generated embeddings default to two components. Only "random" uses
         random_state. Training runs on CPU in float64 using optional PyTorch.
 
-        Pass label= for fixed-label IVM objectives.
+        Pass label= for fixed-label IVM and CADI objectives.
+        Sampled CADI draws once per optimization, controlled by random_seed
+        in the specification independently of random_state.
         Return the final NumPy array, or (array, history) with return_history.
         The "loss" and score lists include the initial state at index zero and
         the result of every step. The score key matches measure() ("stress",
         "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
-        "silhouette", "calinski_harabasz" or "davies_bouldin").
+        "silhouette", "calinski_harabasz", "davies_bouldin", "class_angular_distortion_index"
+        "procrustes" or "non_metric_stress").
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize")

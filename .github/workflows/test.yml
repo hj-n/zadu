@@ -94,10 +94,11 @@ jobs:
           python -c "import torch; assert torch.backends.mps.is_available()"
           python -m pytest -q \
             src/zadu/tests/test_torch_backend.py \
-            verification/test_stress_loss.py verification/test_sn_stress_loss.py \
+            verification/test_stress_loss.py verification/test_sn_stress_loss.py verification/test_nm_stress_loss.py \
             verification/test_pr_loss.py verification/test_density_loss.py \
             verification/test_topoae_loss.py verification/test_chazal_loss.py \
             verification/test_silhouette_loss.py verification/test_ch_loss.py verification/test_db_loss.py \
+            verification/test_cadi_loss.py verification/test_proc_loss.py \
             verification/test_sne_loss.py verification/test_tsne_loss.py \
             test/test_audit_regressions.py test/test_audit_round2.py
 

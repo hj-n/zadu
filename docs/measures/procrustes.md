@@ -39,6 +39,47 @@ The table must follow the Euclidean index order above. For a supplied
 `(original, embedded)` pair it uses only the first table. Only its first
 k columns contribute. The runner shares one original table across projections.
 
+## Coordinate optimization (experimental)
+
+Install `zadu[torch]` and select a single `proc` specification. Both
+`loss()` and `optimize()` minimize the local Procrustes score above.
+The optional history has identical `loss` and `procrustes` lists,
+including the initial score and the score after each update.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("proc", k=20)], original)
+embedding, history = runner.optimize(
+    init=projection, steps=1000, lr=0.1, return_history=True
+)
+print(history["procrustes"][-1])
+```
+
+For direct differentiation use `runner.loss(y)` with a float32 or
+float64 PyTorch coordinate tensor. The runner reuses the original
+neighbor IDs and centers the corresponding projected rows at each
+step. When the input has more than k features, a QR factorization
+reduces each fixed patch to k columns while preserving the fit.
+
+The **first-order** derivative uses the optimal alignment at the
+current coordinates. Holding that alignment fixed when taking the
+derivative avoids differentiating singular vectors at repeated singular
+values. Higher-order derivatives are unsupported. For MPS tensors the
+small SVD runs on CPU.
+
+- A rank-deficient cross-product can have several optimal alignments.
+  Only numerically nonzero singular directions contribute to the
+  alignment term of the selected gradient. A constant projection
+  therefore has loss one and zero gradient. Choose a noncollapsed start.
+- An observation outside every original neighborhood receives zero
+  gradient and stays at its initial position. A larger k may include
+  more observations and changes the objective. Check neighbor retention
+  at a common cutoff when comparing different k values.
+- To avoid amplifying roundoff at a perfect fit, `optimize()` leaves the
+  start unchanged if its score is at most (32 × float64 machine epsilon)².
+  In this case every history entry repeats the initial score.
+
 ## Can a perfect fit hide lost neighbors?
 
 Yes. Imagine a grid where the nearest neighbors lie along rows. Compress

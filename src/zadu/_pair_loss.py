@@ -169,6 +169,10 @@ def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
         raise ValueError("emb must contain only finite values")
 
     metric = runner._definitions[0].alias
+    if metric == "cadi":
+        from ._cadi_loss import prepare_cadi
+
+        return prepare_cadi(runner, emb, label)(emb)
     if metric == "ivm":
         if runner._metrics[0].params["measure"] == "calinski_harabasz":
             from ._ivm_loss import ch_loss, groups
@@ -188,6 +192,14 @@ def pair_loss(runner: ZADU, emb: torch.Tensor, *, label=None) -> torch.Tensor:
         )
     if label is not None:
         raise ValueError(f"{metric} does not use label")
+    if metric == "nm_stress":
+        from ._nm_stress_loss import nm_stress_loss
+
+        return nm_stress_loss(runner, emb, _projection_unit(emb, "Non-metric stress"))
+    if metric == "proc":
+        from ._proc_loss import proc_loss
+
+        return proc_loss(runner, emb)
     if metric == "dtm":
         if runner._metrics[0].params["method"] == "chazal":
             from ._chazal_loss import chazal_loss

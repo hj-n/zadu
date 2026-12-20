@@ -80,6 +80,42 @@ uniformly within their classes. It assigns cosine 0 to a zero-length ray.
   by four and is available for uniform sampling and the full mean.
   A scaled sample is still an estimate. Legacy mode accepts only `"unit"`.
 
+## Coordinate optimization (experimental)
+
+Install `zadu[torch]` and use one CADI specification with fixed labels.
+This updates the embedding coordinates directly. The loss is the CADI
+score in the selected units. Both history arrays include the initial
+score and the score after each update.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("cadi", random_seed=42)], original)
+embedding, history = runner.optimize(
+    init=projection, label=labels, steps=1000, lr=0.1, return_history=True
+)
+print(history["class_angular_distortion_index"][-1])
+```
+
+For a float32 or float64 PyTorch coordinate tensor `y`, use
+`runner.loss(y, label=labels)` to compute a differentiable scalar.
+
+- Sampling happens once per `optimize()` call. Every update uses the
+  same triples and original cosines. A separate `loss()` call draws
+  its own sample. An integer `random_seed` repeats the same draws.
+  A Generator advances and `None` starts a fresh stream. The optimizer's
+  `random_state` controls random coordinates only.
+- Check the result on other triples too. A fixed sample can improve
+  substantially more than the full mean. For small inputs, evaluate
+  `sampling="exact"` with the same scale. The full differentiable
+  objective computes blocks of cosine matrices and can take cubic time.
+- If an evaluated projected anchor coincides with an endpoint, the
+  direction has no well-defined derivative. Both `loss()` and `optimize()`
+  raise `ValueError`. The scoring convention for `measure()` and the
+  original-space cosine convention remain unchanged.
+- Prefer at least two embedding dimensions. On a line every nonzero
+  ray points left or right, so the loss is locally constant.
+
 ## Maximum for a full class
 
 Fix one anchor and a target class with m ≥ 2 observations. Suppose no

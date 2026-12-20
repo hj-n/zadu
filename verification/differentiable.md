@@ -1304,3 +1304,284 @@ last-iterate behavior are unchanged.
 python -m pytest -q verification/test_db_loss.py
 python benchmarks/benchmark_db.py --baseline benchmarks/result/stress --ch benchmarks/result/ch --output benchmarks/result/db --datasets iris coil20 fashion mnist usps
 ```
+
+## 2026-12-20 · Class Angular Distortion Index
+
+The objective directly refines coordinates with fixed class labels. It
+uses the squared cosine differences of Gunaratne, Kobourov and Miller
+(2026), [section 3](https://doi.org/10.1111/cgf.70465), with the same
+scale and triplet distribution as the selected ZADU score. The unit
+scale divides the paper expression by four. A sampled run freezes the
+draws and original cosines once, including for a Generator. Separate
+calls follow the specification's random stream. The exact objective
+computes cosine matrices in anchor blocks, excludes the diagonal and
+divides by twice the unordered triple count. Large populations use
+checkpointing to recompute blocks during backward.
+
+For a nonzero pair of projected rays of lengths r and s, unit directions
+u and v, and cosine c, put w = 2(c − cX) / (T D). Here T counts the
+triples in use and D is 4 for unit scale or 1 for paper scale. The
+endpoint derivatives are w(v − cu)/r and w(u − cv)/s. The anchor gets
+the negative sum. A projected zero ray has no unique limiting direction
+and raises an error in the differentiable path. Original zero rays use
+the configured convention. The scoring implementation is unchanged.
+
+### Checks and data
+
+The checks include all 28 CADI scoring fixtures, coordinate derivatives,
+finite differences of the public score, second derivatives, checkpoint
+recomputation, extreme scales, mutable generators, and CPU and MPS runs.
+CUDA was unavailable. The independent NumPy formula and autograd agreed
+to 8.44e-18 maximum absolute error over 28,600 derivative components at
+the five PCA starts and five final coordinates. Maximum value error was
+2.08e-17. All five final coordinates and 1,001-entry histories replayed
+exactly on the same host.
+
+Use the same rows, labels and two-dimensional PCA starts as the DB
+benchmark. Run CPU float64 Adam with four Torch threads, 1,000 updates
+at 0.1, and 40n uniform draws with replacement (seed 42). For evaluation,
+draw another 40n triples with replacement via rejection sampling (seed
+43). Exclude every training triple in either endpoint order. Both sets
+use the same observations. Independently enumerate the full population
+using the cosine law on squared edge lengths. Report the last update.
+
+| Dataset | Full triples | Full PCA | Full final | Full reduction | Training reduction | Unseen reduction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 358,200,000 | .027986 | .025337 | 9.46% | 53.73% | 11.19% |
+| MNIST | 359,186,148 | .047164 | .041767 | 11.44% | 50.00% | 11.55% |
+| USPS | 382,379,805 | .034196 | .027198 | 20.46% | 58.71% | 22.06% |
+| COIL-20 | 23,275,000 | .025781 | .022649 | 12.15% | 58.15% | 13.55% |
+| Iris | 367,500 | .001428 | .001306 | 8.53% | 58.74% | 1.42% |
+
+On the unseen sample CADI refinement yielded the lowest angular loss
+among PCA, Silhouette, CH, DB and CADI for each dataset. The training
+reductions substantially overstate the improvement in the full mean.
+These are single-seed comparisons. Unseen triples test other combinations
+of the same points and give no evidence about projecting new observations.
+
+| Dataset | Trustworthiness before → after | Continuity before → after | Within-class neighbor retention before → after |
+| --- | ---: | ---: | ---: |
+| Fashion-MNIST | .9144 → .8792 | .9684 → .9213 | 30.16% → 16.78% |
+| MNIST | .7439 → .7044 | .9089 → .8268 | 20.12% → 10.42% |
+| USPS | .8128 → .7847 | .9431 → .8699 | 25.42% → 11.72% |
+| COIL-20 | .8879 → .8469 | .9715 → .9204 | 56.33% → 35.66% |
+| Iris | .9830 → .9796 | .9908 → .9824 | 75.87% → 70.00% |
+
+All three neighborhood checks use k = 10. All three declined for every
+dataset. Angular fidelity alone does not ensure neighborhood preservation.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_cadi_loss.py
+python -m benchmarks.benchmark_cadi --baseline benchmarks/result/stress --db benchmarks/result/db --output benchmarks/result/cadi --full
+```
+
+## 2026-12-20 · Local Procrustes
+
+Use the mean normalized squared residual in Goldberg and Ritov (2009),
+[equation 4](https://doi.org/10.1007/s10994-009-5107-9). The existing
+original-neighbor resource supplies the k row IDs excluding the anchor.
+Index order resolves ties. Label values play no role. Each patch has its
+own translation, rotation and possible reflection. Its physical scale
+is fixed. The score and loss have the same units.
+
+### Value and first derivative
+
+For centered matrices A and B the numerator is the sum of their squared
+Frobenius norms minus twice the nuclear norm of AᵀB. Near cancellation
+the implementation forms the aligned residual directly. For wide X
+factor Aᵀ = QR once and store Rᵀ. This preserves AAᵀ, the energy and
+the singular values of AᵀB up to extra zeros. The original patch cache
+uses n × k × min(k, d) scalar entries plus indices, units and energies.
+On COIL-20 at k = 20 that is 3.05 MiB of float64 patch coordinates
+versus 2,500 MiB without compression. This comparison excludes the
+original dataset, transient QR workspace and autograd allocations.
+
+For AᵀB = UΣVᵀ, the contribution before recentering is
+2(B − AUVᵀ) / (n ‖A‖²). The envelope derivative holds the optimal fit
+fixed during differentiation and recomputes it at every forward pass.
+Autograd scatters these derivatives to all participating rows. Repeated
+positive singular values require no singular-vector derivatives. At
+rank deficiency the selected generalized derivative omits the arbitrary
+null-space completion. The cutoff is the largest singular value times
+machine epsilon times the larger dimension of the compressed cross-product.
+This numerical rank decision affects only the derivative. Higher derivatives
+are unsupported. The MPS path runs the small SVD on CPU.
+
+A congruent start can have a roundoff residual near 1e-31. In a separate
+identity test with 12 rows and k = 3, Adam amplified that noise to a loss
+of .037 after three updates. The optimizer now holds an initial score at
+or below (32 × float64 epsilon)² fixed for all requested steps, retaining
+the original score. Tests cover a nonzero residual around 1e-18 as well.
+
+### Fixed PCA experiment
+
+Use the same rows and two-dimensional starts as the Stress benchmark.
+Run 1,000 full-batch Adam updates at 0.1 in CPU float64 with four Torch
+threads. Report the last update. For each k, count rows which never
+occur in an original neighbor list. Verify zero initial gradient and
+unchanged final coordinates on every such row. The count exactly matched
+the number of stationary rows in each run. Scores at different k refer
+to different sets of points. Overlap, trustworthiness and continuity
+below use a common cutoff of ten. Overlap is the mean fraction of the
+ten original neighbors still present in the projected top ten.
+
+| Dataset | k | Uncovered | Procrustes before → after | Drop | Overlap before → after | Trustworthiness before → after | Continuity before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 5 | 307 | 0.6722 → 0.3774 | 43.86% | 13.94% → 4.76% | 0.9144 → 0.8273 | 0.9684 → 0.8931 |
+| Fashion-MNIST | 10 | 181 | 0.7350 → 0.5887 | 19.91% | 13.94% → 11.19% | 0.9144 → 0.8570 | 0.9684 → 0.9491 |
+| Fashion-MNIST | 20 | 96 | 0.7677 → 0.6712 | 12.56% | 13.94% → 15.05% | 0.9144 → 0.8677 | 0.9684 → 0.9665 |
+| Fashion-MNIST | 50 | 29 | 0.7732 → 0.7010 | 9.34% | 13.94% → 17.60% | 0.9144 → 0.8742 | 0.9684 → 0.9729 |
+| MNIST | 5 | 96 | 0.7381 → 0.3823 | 48.21% | 8.04% → 2.31% | 0.7439 → 0.6194 | 0.9089 → 0.7480 |
+| MNIST | 10 | 28 | 0.7915 → 0.6114 | 22.76% | 8.04% → 5.85% | 0.7439 → 0.6568 | 0.9089 → 0.8696 |
+| MNIST | 20 | 4 | 0.8210 → 0.7074 | 13.84% | 8.04% → 8.04% | 0.7439 → 0.6581 | 0.9089 → 0.8942 |
+| MNIST | 50 | 1 | 0.8345 → 0.7544 | 9.60% | 8.04% → 10.84% | 0.7439 → 0.6986 | 0.9089 → 0.9100 |
+| USPS | 5 | 110 | 0.6259 → 0.3196 | 48.94% | 11.77% → 5.21% | 0.8128 → 0.7342 | 0.9431 → 0.8613 |
+| USPS | 10 | 32 | 0.6872 → 0.5212 | 24.16% | 11.77% → 10.66% | 0.8128 → 0.7429 | 0.9431 → 0.9169 |
+| USPS | 20 | 8 | 0.7173 → 0.5953 | 17.01% | 11.77% → 15.38% | 0.8128 → 0.7726 | 0.9431 → 0.9424 |
+| USPS | 50 | 1 | 0.7238 → 0.6213 | 14.16% | 11.77% → 14.14% | 0.8128 → 0.7811 | 0.9431 → 0.9446 |
+| COIL-20 | 5 | 4 | 0.7544 → 0.2208 | 70.73% | 37.57% → 7.65% | 0.8879 → 0.7717 | 0.9715 → 0.8479 |
+| COIL-20 | 10 | 1 | 0.7651 → 0.3986 | 47.91% | 37.57% → 16.17% | 0.8879 → 0.7768 | 0.9715 → 0.8985 |
+| COIL-20 | 20 | 0 | 0.7715 → 0.5145 | 33.31% | 37.57% → 28.43% | 0.8879 → 0.8009 | 0.9715 → 0.9474 |
+| COIL-20 | 50 | 0 | 0.7632 → 0.5813 | 23.83% | 37.57% → 42.65% | 0.8879 → 0.8515 | 0.9715 → 0.9756 |
+| Iris | 5 | 5 | 0.2301 → 0.1449 | 37.00% | 73.53% → 72.73% | 0.9830 → 0.9804 | 0.9908 → 0.9867 |
+| Iris | 10 | 3 | 0.2918 → 0.2317 | 20.61% | 73.53% → 77.20% | 0.9830 → 0.9822 | 0.9908 → 0.9911 |
+| Iris | 20 | 0 | 0.2745 → 0.2378 | 13.35% | 73.53% → 79.07% | 0.9830 → 0.9872 | 0.9908 → 0.9929 |
+| Iris | 50 | 0 | 0.1666 → 0.1479 | 11.23% | 73.53% → 76.07% | 0.9830 → 0.9849 | 0.9908 → 0.9923 |
+
+All 20 objective scores decreased. At k = 5, overlap at ten decreased on
+all five datasets. At k = 50 it increased on all five, while trustworthiness
+still decreased on four. On COIL-20 at k = 5 the local residual fell 70.7%
+while overlap at ten fell from 37.57% to 7.65%. Only four rows were
+uncovered in this case. This is consistent with the earlier grid witness
+showing that local fits alone cannot guarantee preservation of neighbors.
+These results cover a single initialization and learning rate.
+
+### Numerical verification
+
+All 20 coordinate arrays and 1,001-entry histories replayed exactly on
+the same host. Across 40 endpoints the maximum absolute difference from
+the public evaluator was 2.22e-16. An independent, uncompressed NumPy fit
+agreed to 1.67e-15 in score and 2.26e-17 over 114,400 derivative components.
+The benchmark also ran the original score on each start and endpoint.
+CPU float64 and MPS float32 checks passed. CUDA was unavailable.
+The first benchmark including evaluation took 129.96 s with a peak
+resident size of 1.09 GiB. Optimization time in the benchmark excludes
+neighbor construction and the first pass that prepares the QR cache.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_proc_loss.py
+python -m benchmarks.benchmark_proc --baseline benchmarks/result/stress --output benchmarks/result/proc --datasets iris fashion mnist usps coil20
+```
+
+## 2026-12-20 · Non-Metric Stress
+
+For each unordered pair use its original distance u and projected length
+v. Let h be the least-squares fit to v subject to the constraints given
+by u. A strictly smaller u implies a weakly smaller h. Secondary ties
+also impose equality within an original tie. Primary ties leave those
+pairs unordered. The default remains secondary.
+
+### Objective and gradient
+
+The loss L = ‖v − h‖² / ‖v‖² is squared Kruskal Stress-1. The public
+score and the `non_metric_stress` history use √L. For fixed u each
+feasible set is closed and convex. The derivative of squared distance
+to this set is 2(v − h), including at pooling boundaries. Division by
+the projected energy gives the first derivative
+
+```text
+dL/dv = 2 (v − h − Lv) / ‖v‖².
+```
+
+Holding h fixed during backpropagation gives this derivative. Holding
+the denominator fixed would introduce a spurious derivative of 2L
+along a uniform change of scale. For X = (0, 1, 2), Y = (0, 1, 3) the
+secondary loss is 1/28 and the coordinate gradient is (18, −27, 9)/196.
+Primary loss and gradient are zero. The squared form avoids taking the
+derivative of a square root at zero residual.
+
+Use the planned original pair order, preserving exact computed ties.
+Each forward pass runs the compensated PAVA block merge used by the
+evaluator. Primary ties are sorted again by current projected length
+inside each original tie group, carrying pair indices. The fitted levels
+are scattered back into condensed pair order. The CPU fit costs O(m)
+after ordering for m = n(n−1)/2. Primary sorting can add O(m log m)
+in the worst case. Training uses an in-memory order and quadratic pair
+storage. Device transfers are required outside CPU. PyTorch propagates
+the distance derivative, selecting zero through a coincident pair.
+A fully collapsed space is undefined. Higher derivatives are unsupported.
+
+### Experiment
+
+Use the saved two-dimensional PCA starts and rows from the Stress
+benchmark. Run 1,000 full-batch Adam updates at 0.1 in CPU float64 with
+two Torch threads. Both policies start at the same coordinates.
+Reevaluate the last update under both policies and check the remaining
+metrics at the same coordinates. Trustworthiness and continuity use
+k = 10. The tie fraction counts pairs belonging to groups of size ≥ 2.
+
+| Data | Tied pairs | Training policy | Score before → after | Drop | Stress before → after | SN-Stress before → after | Spearman before → after | Trustworthiness before → after | Continuity before → after |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fashion-MNIST | 1.6754% | secondary | 0.204797 → 0.143635 | 29.86% | 0.3864 → 0.4084 | 0.2710 → 0.2608 | 0.8775 → 0.9436 | 0.9144 → 0.9203 | 0.9684 → 0.9671 |
+| Fashion-MNIST | 1.6754% | primary | 0.204797 → 0.143635 | 29.86% | 0.3864 → 0.4084 | 0.2710 → 0.2608 | 0.8775 → 0.9436 | 0.9144 → 0.9202 | 0.9684 → 0.9671 |
+| MNIST | 5.3125% | secondary | 0.383269 → 0.286203 | 25.33% | 0.6393 → 0.5983 | 0.4021 → 0.3930 | 0.5013 → 0.7972 | 0.7439 → 0.7942 | 0.9089 → 0.9116 |
+| MNIST | 5.3125% | primary | 0.383269 → 0.286203 | 25.33% | 0.6393 → 0.5983 | 0.4021 → 0.3930 | 0.5013 → 0.7972 | 0.7439 → 0.7942 | 0.9089 → 0.9116 |
+| USPS | 0.0000% | secondary | 0.315013 → 0.223864 | 28.93% | 0.4875 → 0.4558 | 0.3552 → 0.3293 | 0.6822 → 0.8737 | 0.8128 → 0.8539 | 0.9431 → 0.9373 |
+| USPS | 0.0000% | primary | 0.315013 → 0.223864 | 28.93% | 0.4875 → 0.4558 | 0.3552 → 0.3293 | 0.6822 → 0.8737 | 0.8128 → 0.8539 | 0.9431 → 0.9373 |
+| COIL-20 | 0.0012% | secondary | 0.279324 → 0.194816 | 30.25% | 0.4643 → 0.4927 | 0.3487 → 0.3122 | 0.7988 → 0.8964 | 0.8879 → 0.9066 | 0.9715 → 0.9640 |
+| COIL-20 | 0.0012% | primary | 0.279324 → 0.194816 | 30.25% | 0.4643 → 0.4927 | 0.3487 → 0.3122 | 0.7988 → 0.8964 | 0.8879 → 0.9066 | 0.9715 → 0.9640 |
+| Iris | 73.4944% | secondary | 0.030278 → 0.025717 | 15.06% | 0.0418 → 0.0434 | 0.0405 → 0.0383 | 0.9958 → 0.9971 | 0.9830 → 0.9851 | 0.9908 → 0.9916 |
+| Iris | 73.4944% | primary | 0.030170 → 0.025592 | 15.17% | 0.0418 → 0.0435 | 0.0405 → 0.0384 | 0.9958 → 0.9971 | 0.9830 → 0.9849 | 0.9908 → 0.9916 |
+
+All ten real runs improved their own score, SN-Stress, Spearman and
+trustworthiness. Ordinary Stress increased on Fashion-MNIST, COIL-20
+and Iris for both policies. Continuity decreased on Fashion-MNIST, USPS
+and COIL-20 for both. Scale changes affect ordinary Stress even though
+uniform scaling preserves the non-metric score. The two policies produced
+identical histories and coordinates on USPS and COIL-20. The latter had
+six pairs in ties. The comparisons use one fixed start per dataset.
+
+### Tie-heavy controls
+
+- Stretch a 12 × 12 planar integer grid horizontally by 0.2%. Every pair
+  belongs to a tie in the original space. All strict original orderings
+  still hold. Primary starts at zero and the coordinates stay fixed.
+  Secondary falls from .000678 to .000381. A separate public evaluation
+  at step 624 returned 2.89e-16. At step 1,000 with rates .03 and .01
+  the final scores were 5.47e-5 and 2.11e-5. Both runs also passed through
+  much smaller errors first. This post-hoc check supports evaluating
+  best-iterate selection and learning-rate schedules. The public API
+  continues to return the last update.
+- Project a 6 × 6 × 6 integer cube onto the first two axes of a random
+  orthogonal basis (seed 42). Every pair again belongs to a tie.
+
+| Cube layout | Secondary | Primary |
+| --- | ---: | ---: |
+| Initial | .254252 | .234558 |
+| Secondary optimization | .235653 | .217379 |
+| Primary optimization | .235935 | .217085 |
+
+### Verification
+
+All 14 final coordinate arrays and all 1,001-entry loss and score
+histories replayed exactly on the same host. Across 28 endpoints the
+maximum absolute score difference from the public evaluator was
+2.22e-16. Independent scikit-learn isotonic fits and a NumPy pairwise
+chain rule gave maximum absolute differences of 1.39e-17 in squared
+loss and 4.66e-18 across 60,080 derivative components. Additional tests
+cover exhaustive partitions on small inputs, finite differences, pooling
+boundaries, both sorts, short distances, repeated rows, exact and one-ulp
+ties, large offsets, and CPU and MPS gradients. CUDA was unavailable.
+With 2,000 observations each optimization took approximately 36–42
+seconds on the test host while three benchmark processes ran concurrently.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_nm_stress_loss.py
+python -m benchmarks.benchmark_nm_stress --baseline benchmarks/result/stress --output benchmarks/result/nm_stress
+```

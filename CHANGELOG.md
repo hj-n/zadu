@@ -51,6 +51,20 @@
   The loss equals the score. Training reports singular gradients when
   `q < 1` and a member lies at the center of a class with positive scatter.
 
+- Fixed-label CADI (`cadi`) supports direct coordinate refinement with
+  `loss()` and `optimize()` for all existing sampling and scale combinations.
+  Sampled optimization fixes the triples for the whole run. Differentiation
+  requires nonzero projected rays for the triples in use.
+
+- Local Procrustes (`proc`) supports first-order coordinate optimization
+  with fixed original neighborhoods. QR compression preserves the local
+  fits. Rows outside every neighborhood keep their initial coordinates.
+
+- Non-Metric Stress (`nm_stress`) supports first-order coordinate
+  optimization under both tie policies. The objective squares the score
+  and refits the projected lengths at every step. History includes
+  `loss` and the unsquared `non_metric_stress`.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults
