@@ -168,6 +168,10 @@ def pair_loss(runner: ZADU, emb: torch.Tensor) -> torch.Tensor:
 
     metric = runner._definitions[0].alias
     if metric == "dtm":
+        if runner._metrics[0].params["method"] == "chazal":
+            from ._chazal_loss import chazal_loss
+
+            return chazal_loss(runner, emb, _projection_unit(emb, "Chazal DTM"))
         from ._density_loss import density_l1
 
         return density_l1(runner, emb, _projection_unit(emb, "TopoAE DTM"))

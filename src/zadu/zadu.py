@@ -156,6 +156,7 @@ class ZADU:
         state.pop("_pair_target", None)
         state.pop("_kl_target", None)
         state.pop("_density_target", None)
+        state.pop("_chazal_target", None)
         return state
 
     def loss(self, emb):
@@ -164,7 +165,8 @@ class ZADU:
         Use squared scores for "stress" and "sn_stress", 1 - r for "pr",
         or KL in nats for "kl_div" with method="density" (default),
         method="sne" (sum over rows) or method="tsne" and scale="none".
-        "dtm" with method="topoae" uses the L1 distance of density shares.
+        "dtm" uses density L1 ("topoae") or mean absolute differences
+        of normalized distance profiles ("chazal").
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -185,11 +187,6 @@ class ZADU:
             raise NotImplementedError(
                 f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div' or 'dtm' specification"
             )
-        if (
-            self._definitions[0].alias == "dtm"
-            and self._metrics[0].params["method"] != "topoae"
-        ):
-            raise NotImplementedError(f"{method}() requires method='topoae' for DTM")
         if self._definitions[0].alias == "kl_div":
             params = self._metrics[0].params
             if params.get("scale") == "optimal":

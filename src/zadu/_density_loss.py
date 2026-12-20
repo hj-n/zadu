@@ -73,28 +73,37 @@ def density_kl(runner, emb, unit):
 
 def density_l1(runner, emb, unit):
     """TopoAE density_global, with zero subgradient at equal shares."""
+    p, q = density_pair(runner, emb, unit)
+    return profile_l1(runner, emb, p, q, DENSITIES)
+
+
+def profile_l1(runner, emb, p, q, requirement):
+    """Resolve L1 kinks consistently with the corresponding measure."""
     import torch
 
-    p, q = density_pair(runner, emb, unit)
     residual = q - p
     # A one-ulp reduction difference can change an L1 derivative by one.
     # Near a kink, resolve the residual with the evaluation provider. The
     # threshold selects a calculation, never a dead zone for small errors.
     with torch.no_grad():
-        near = residual.abs() <= 8 * torch.finfo(emb.dtype).eps * (p + q)
+        near = (p + q > 0) & (
+            residual.abs() <= 8 * torch.finfo(emb.dtype).eps * (p + q)
+        )
         refine = near.any()
         if refine:
             cache = runner._resource_cache
             check = cache.fork_original(cache.provider.fork())
             check.prepare_embedded(emb.detach().cpu().numpy())
             plan = runner._execution_plan.metric_plans[0]
-            a, b = check.arguments_for(plan)["densities"]
+            a, b = check.arguments_for(plan)[requirement.argument]
+            if requirement != DENSITIES:
+                a, b = a.normalized(), b.normalized()
             precise = emb.new_tensor(b - a)
             anchor = residual.clone()
     if refine:
         # Keep the projected density Jacobian and its higher derivatives.
         residual = torch.where(near, precise + (residual - anchor), residual)
-    loss = residual.abs().sum()
+    loss = residual.abs().sum() if requirement == DENSITIES else residual.abs().mean()
     if not torch.isfinite(loss):
-        raise ValueError("TopoAE DTM exceeds the finite range")
+        raise ValueError("DTM exceeds the finite range")
     return loss

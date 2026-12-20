@@ -34,6 +34,10 @@
   The objective is the L1 distance between density shares. Equal shares
   use a zero subgradient and the history key is `distance_to_measure`.
 
+- `dtm` with `method="chazal"` and explicit `mass` now supports `loss()`
+  and `optimize()`. The objective matches the mean absolute difference of
+  normalized profiles. Tied neighbors share the remaining cutoff weight.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

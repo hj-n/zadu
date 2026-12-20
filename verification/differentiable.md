@@ -663,7 +663,7 @@ The experimental `dtm(method="topoae")` loss follows
 It uses the same density shares as the previous KL experiment. The
 objective is the full L1 sum ∑ᵢ |qᵢ − pᵢ|. The score and loss are identical
 and the optimizer's score key is `distance_to_measure`. The Chazal option
-remains evaluation-only.
+is covered in the following section.
 
 Using the notation from the density KL section, set sᵢ = sign(qᵢ − pᵢ)
 with sign(0) = 0. For the independent derivative replace A by
@@ -781,3 +781,133 @@ deviation in every pair. This motivates testing learning-rate decay.
 The last 50 values also reflect trends. The experiment gives no optimal
 initial rate and does not compare a continuous schedule to a restart.
 The public optimizer defaults and return policy are unchanged.
+
+## 2026-12-20 · Chazal DTM
+
+### Objective and independent derivative
+
+The pointwise distances follow Chazal, Cohen-Steiner and Mérigot,
+Definition 3.2. ZADU compares the two [normalized profiles](../docs/measures/distance-to-measure.md#chazal-comparison)
+using mean absolute error. The loss, optimization history and
+`distance_to_measure` score use this same quantity. The original profile
+comes from the planned resource for the chosen mass. Projected membership
+is recomputed at each step, including self and duplicates.
+
+Let t = n × mass, Sᵢⱼ = ‖yᵢ − yⱼ‖², M = max S and p be the fixed original
+profile. In each row give weight 1 to entries strictly below the cutoff,
+split the remaining weight equally among all entries at the cutoff and
+give weight 0 to larger entries. These weights aᵢⱼ sum to t. At an integral
+cutoff the last included distance sets the boundary. The independent
+reference uses the first excluded distance, which gives the same weights
+whether or not a tie straddles the boundary.
+
+```text
+qᵢ = √(∑ⱼ aᵢⱼ Sᵢⱼ / (t M))
+L = meanᵢ |qᵢ − pᵢ|
+Aᵢⱼ = sign(qᵢ − pᵢ) aᵢⱼ / (2 n t M qᵢ)   if qᵢ > 0, else 0
+F = {(i,j) with Sᵢⱼ = M}
+Bᵢⱼ = Aᵢⱼ − 1[(i,j) in F] ∑ᵤᵥ Aᵤᵥ Sᵤᵥ / (M |F|)
+∂L/∂yᵢ = 2 ∑ⱼ (Bᵢⱼ + Bⱼᵢ)(yᵢ − yⱼ)
+```
+
+This derivative holds on smooth branches. The conventions at kinks
+include sign(0) = 0, a zero derivative for zero radii and equal shares
+for tied farthest pairs. An exact tie in the working precision defines
+a tie for training. At mass 0.5 the tetrahedron projected onto two pairs
+of coincident points reaches 1/√2 with a zero selected gradient. A
+noncollapsed start alone cannot guarantee progress.
+
+The [reference](chazal_reference.py) uses SciPy squared distances,
+decimal mass arithmetic, a full NumPy sort and the explicit derivative.
+The PyTorch path selects a cutoff and differentiates the weighted
+distances and maximum. It uses no smooth approximation of the ordering.
+Values close to the absolute-value kink are checked against the evaluation
+provider. The zero-radius path also handles a short pair of length 1e-250
+alongside a diameter of 1. Repeating the three Iris runs after this
+underflow safeguard reproduced all coordinates and histories exactly.
+
+### Numerical checks
+
+| Maximum absolute error in CPU float64 | Value |
+| --- | ---: |
+| Five archived Chazal examples | 1.11e-16 |
+| Explicit gradient on 8 rows at masses .18, .25, .45, .99 | 1.39e-17 |
+| Central differences of measure() at step 1e-5 on the same inputs | 1.05e-11 |
+| Loss vs independent score at 30 real-data endpoints | 5.55e-17 |
+| Loss vs measure() at the same endpoints | 5.55e-17 |
+| Autograd vs explicit gradient, 85,800 components | 2.08e-17 |
+
+Each real-data endpoint check used the initial or final coordinates
+at the training mass. Tests also cover second derivatives on smooth
+branches, tied neighborhoods under permutation, fractional and decimal
+cutoffs, equality, extreme units and backpropagation to an encoder
+on CPU and Apple MPS. CUDA was unavailable.
+
+On the 256-row Swiss roll (seed 42, noise 0.1) after 200 steps from PCA,
+the scores went from .019219 to .003433 at .01, .065485 to .017330 at
+.1 and .078167 to .004275 at .5.
+
+### Five real datasets at three masses
+
+Training used the same saved two-dimensional PCA per dataset for all
+three runs. Row IDs and labels matched the previous TopoAE experiment.
+There were 2,000 rows per digit or clothing dataset, 1,000 for COIL-20
+and 150 for Iris. Each run used 1,000 Adam steps at lr 0.1, CPU float64,
+four threads and PyTorch 2.14.1. Each final layout was independently
+rescored at all three masses and at k = 10 for T and C.
+
+PCA and reduction refer to the training mass. Each of the next three
+score columns uses its own evaluation mass. Compare rows within a
+column. The last iterate is returned even if an earlier step scored
+better. Seconds cover optimization after input fitting. The full
+benchmark took 331 s including rescoring, with peak RSS of 1.30 GiB.
+
+| Dataset | Train mass | PCA | Score .01 | Score .1 | Score .5 | Reduction | T / C | Best step | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Fashion-MNIST | 0.01 | 0.225447 | 0.206785 | 0.214222 | 0.157797 | 8.28% | 0.9042 / 0.9515 | 923 | 30.90 |
+| Fashion-MNIST | 0.1 | 0.247487 | 0.243583 | 0.191142 | 0.152979 | 22.77% | 0.8791 / 0.8889 | 1000 | 30.38 |
+| Fashion-MNIST | 0.5 | 0.202752 | 0.241881 | 0.282244 | 0.065553 | 67.67% | 0.8395 / 0.8492 | 139 | 31.77 |
+| MNIST | 0.01 | 0.376596 | 0.357315 | 0.389713 | 0.304038 | 5.12% | 0.7377 / 0.8900 | 642 | 33.18 |
+| MNIST | 0.1 | 0.426742 | 0.394103 | 0.364834 | 0.289430 | 14.51% | 0.7222 / 0.8349 | 999 | 29.44 |
+| MNIST | 0.5 | 0.390812 | 0.395298 | 0.453887 | 0.275736 | 29.45% | 0.7050 / 0.7687 | 108 | 30.59 |
+| USPS | 0.01 | 0.213586 | 0.194676 | 0.220613 | 0.162212 | 8.85% | 0.7987 / 0.9076 | 965 | 32.58 |
+| USPS | 0.1 | 0.256766 | 0.231330 | 0.196435 | 0.151110 | 23.50% | 0.7857 / 0.8483 | 1000 | 31.12 |
+| USPS | 0.5 | 0.236263 | 0.229171 | 0.280716 | 0.120562 | 48.97% | 0.7786 / 0.8092 | 204 | 31.36 |
+| COIL-20 | 0.01 | 0.216990 | 0.191467 | 0.282994 | 0.252484 | 11.76% | 0.8584 / 0.9467 | 983 | 5.82 |
+| COIL-20 | 0.1 | 0.325233 | 0.234404 | 0.249122 | 0.212754 | 23.40% | 0.8545 / 0.9173 | 980 | 5.85 |
+| COIL-20 | 0.5 | 0.282531 | 0.230610 | 0.370154 | 0.140324 | 50.33% | 0.8413 / 0.9022 | 1000 | 6.24 |
+| Iris | 0.01 | 0.010570 | 0.001439 | 0.019674 | 0.049097 | 86.38% | 0.8861 / 0.8771 | 997 | 0.72 |
+| Iris | 0.1 | 0.020268 | 0.009822 | 0.000652 | 0.043448 | 96.78% | 0.9370 / 0.9369 | 925 | 0.34 |
+| Iris | 0.5 | 0.011558 | 0.013151 | 0.025157 | 0.000901 | 92.20% | 0.9565 / 0.9578 | 881 | 0.34 |
+
+The matching training mass produced the lowest error among the three
+trained layouts in all 15 comparisons. Both T and C fell relative to PCA
+in every run. On the four image datasets, training at .01 improved all
+three scores. Training at .5 worsened both smaller-mass scores on all
+five datasets. Iris at .01 used only 1.5 units of mass, including self.
+Its .5 score rose from .011558 to .049097.
+
+Small-mass image layouts showed dense groups on a regular grid.
+For a descriptive check, count rows whose closest other point lies
+strictly within 0.001 times that layout's diameter. The fractions for PCA
+and mass .01 were 2.35% and 92.25% on Fashion-MNIST, 2.45% and 92.25%
+on MNIST, 4.00% and 90.15% on USPS and 4.00% and 92.20% on COIL-20.
+There were no exact duplicates in these image layouts. The threshold
+was chosen after inspecting the plots. This pattern concerns one
+sample and initialization per dataset.
+
+At mass .5 the best MNIST score was .121503 at step 108 and the final
+score was .275736. Fashion-MNIST and USPS also ended above their
+step-200 scores. These runs motivate testing optional best-iterate
+tracking and learning-rate decay separately. The optimizer still
+returns the last iterate at the requested learning rate.
+
+### Reproduce
+
+```bash
+python -m pytest -q verification/test_chazal_loss.py
+python benchmarks/benchmark_chazal.py --raw benchmarks/result/stress/raw --baseline benchmarks/result/dtm-topoae --output benchmarks/result/chazal --datasets iris coil20 fashion mnist usps
+```
+
+The benchmark writes per-dataset scores to JSON and saves coordinates,
+labels, row IDs and all 1,001 history entries per run in NPZ files.

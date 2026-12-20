@@ -182,13 +182,7 @@ def test_cache_first_inference_geodesic_and_history():
     assert h[KEY][-1] == pytest.approx(runner.measure(final)[0][KEY])
 
 
-def test_chazal_and_collapse():
+def test_collapse():
     x = np.arange(5.0)[:, None]
-    runner = ZADU([make_spec("dtm", method="chazal", mass=0.5)], x)
-    assert runner.measure(x)[0][KEY] == 0
-    with pytest.raises(NotImplementedError, match="topoae"):
-        runner.loss(torch.tensor(x))
-    with pytest.raises(NotImplementedError, match="topoae"):
-        runner.optimize()
     with pytest.raises(ValueError, match="collapsed"):
         runner_for(x).loss(torch.zeros((5, 1)))
