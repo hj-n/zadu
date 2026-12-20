@@ -72,14 +72,18 @@ def optimize(
         ) from exc
 
     score_key = runner._definitions[0].id
+    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc"}
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
-    elif score_key not in {
-        "kl_divergence",
-        "trustworthiness_continuity",
-        "mean_relative_rank_error",
-        "class_angular_distortion_index",
-    } and np.all(runner.orig == runner.orig[0]):
+    elif (
+        not rank_objective
+        and score_key
+        not in {
+            "kl_divergence",
+            "class_angular_distortion_index",
+        }
+        and np.all(runner.orig == runner.orig[0])
+    ):
         raise ValueError(
             "The objective is undefined when all original distances are zero"
         )
@@ -90,7 +94,11 @@ def optimize(
     initial = _initial_coordinates(runner.orig, init, n_components, random_state)
     # Own the storage even when the caller supplied a NumPy view or a tensor.
     initial = np.array(initial, dtype=np.float64, order="C", copy=True)
-    if np.all(initial == initial[0]):
+    full_lcmc = (
+        runner._definitions[0].alias == "lcmc"
+        and runner._metrics[0].params["k"] == len(initial) - 1
+    )
+    if not full_lcmc and np.all(initial == initial[0]):
         raise ValueError("All initial points coincide. Choose a noncollapsed init.")
 
     with torch.inference_mode(False), torch.enable_grad():
@@ -110,7 +118,7 @@ def optimize(
             angular = prepare_cadi(runner, y, label)
 
         def objective():
-            if score_key in {"trustworthiness_continuity", "mean_relative_rank_error"}:
+            if rank_objective:
                 from ._rank_loss import rank_loss
 
                 if label is not None:
@@ -162,7 +170,7 @@ def optimize(
     if not return_history:
         return result
     losses.append(final)
-    if score_key in {"trustworthiness_continuity", "mean_relative_rank_error"}:
+    if rank_objective:
         return result, {"loss": losses, **soft_history}
     if score_key == "calinski_harabasz":
         return result, {"loss": losses, score_key: ch_scores}

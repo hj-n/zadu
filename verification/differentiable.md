@@ -1775,3 +1775,52 @@ python -m pytest -q verification/test_mrre_loss.py verification/test_tnc_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/mrre --metric mrre
 ```
+
+## 2026-12-20 · Local Continuity Meta-Criteria
+
+Each row has k units of soft projected membership. Assigning unit cost to
+non-neighbors and zero to original neighbors gives the total missing
+weight by mass conservation. Divide by k and average across anchors.
+This uses the weighted soft top-k derivative from T&C. Only a sparse
+original neighbor list is needed. The fixed chance correction appears in
+the reported score. For the full neighborhood the computation returns a
+differentiable zero, including at a collapsed projection.
+
+An independent missing-weight oracle uses a scalar Brent solve. Tests
+cover both small and large neighborhoods, central differences, index ties
+in X, soft ties in Y, negative scores, geodesic input, duplicate rows,
+CPU and MPS. CUDA was unavailable. Existing T&C and MRRE tests also ran.
+
+### Matched PCA runs
+
+Start at the same two-dimensional PCA coordinates used in the T&C and
+MRRE sweeps. Use k = 10, CPU float64, 100 Adam updates and a fixed rate of
+0.03 times the initial coordinate standard deviation. Evaluate the final
+coordinates with the original LCMC implementation using index ties.
+
+| Dataset | Rows | PCA | τ = .02 | τ = .05 | τ = .10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Iris | 150 | .66822 | .80355 | .75889 | .66622 |
+| MNIST | 2,000 | .07540 | .34665 | .37325 | .40415 |
+| Fashion-MNIST | 2,000 | .13435 | .46225 | .44840 | .43730 |
+| Digits | 1,797 | .11230 | .48152 | .48213 | .50228 |
+| COIL-20 | 1,000 | .36569 | .72739 | .69109 | .67769 |
+| Mean | | .27119 | .56427 | .55075 | .53753 |
+
+All 15 training losses fell. Exact LCMC rose in 14 cases. Iris at .10
+fell by .00200 despite a loss decrease from .59633 to .40604. The mean
+absolute gaps between the final soft and exact scores were .05885, .15584
+and .28424 at .02, .05 and .10 respectively. These temperatures were
+compared on one fixed start per dataset. The default remains .05.
+
+A replay reproduced all 15 final coordinate arrays and 1,515 history
+entries for both loss and soft score. Warm optimize calls took 26.54 s in
+total, with a median of 2.84 s for 2,000 rows on the local Apple Silicon
+host. Timing excludes initial ranking, warm-up and exact evaluation.
+Peak process RSS was 938 MiB including data and runtime.
+
+```bash
+python -m pytest -q verification/test_lcmc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/lcmc --metric lcmc
+```

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Experimental `lcmc` training via `loss()` and `optimize()` minimizes
+  one minus soft neighborhood overlap. The `soft_lcmc` history includes
+  the chance correction. Exact `measure()` scores retain index ties.
+
 - Experimental `mrre` training via `loss()` and `optimize()` supports
   `"false"`, `"missing"` and `"mean"` objectives with fixed rank
   denominators and both existing normalization choices. T&C and MRRE

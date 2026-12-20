@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts with T&C or MRRE and evaluate exact scores."""
+"""Refine fixed PCA starts with T&C, MRRE or LCMC and evaluate exact scores."""
 
 import argparse
 import json
@@ -58,10 +58,13 @@ def run(name, baseline, output, metric="tnc"):
     mrre = metric == "mrre"
     directions = ("false", "missing", "mean") if mrre else DIRECTIONS
     specs = [spec]
-    if mrre:
+    if metric in {"mrre", "lcmc"}:
         specs.append(
             make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
         )
+    if metric == "lcmc":
+        directions = (None,)
+        specs.append(make_spec("lcmc", k=K, tie_method="index"))
     runner = ZADU([specs[-1]], x)
     evaluator = ZADU(specs, x)
 
@@ -80,7 +83,7 @@ def run(name, baseline, output, metric="tnc"):
     print(name, len(x), start, flush=True)
     for temperature in TEMPERATURES:
         for objective in directions:
-            tag = f"{name}-{objective}-{temperature:.2f}"
+            tag = f"{name}-{objective or metric}-{temperature:.2f}"
             kwargs = dict(objective=objective, temperature=temperature)
             y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
             runner.loss(y, **kwargs).backward()
@@ -116,6 +119,21 @@ def run(name, baseline, output, metric="tnc"):
             np.testing.assert_allclose(
                 [loss.item(), selected], [h["loss"][0], h["loss"][-1]], atol=1e-12
             )
+            if metric == "lcmc":
+                soft_final = {"lcmc": 1.0 - K / (len(x) - 1) - selected}
+                np.testing.assert_allclose(
+                    h["soft_lcmc"],
+                    1.0 - K / (len(x) - 1) - np.array(h["loss"]),
+                    atol=1e-13,
+                )
+            else:
+                soft_final = dict(
+                    zip(
+                        [("mrre_" if mrre else "") + key for key in directions[:2]],
+                        (1 - np.array(scores)).tolist(),
+                        strict=True,
+                    )
+                )
             record = dict(
                 metric=metric,
                 dataset=name,
@@ -126,13 +144,7 @@ def run(name, baseline, output, metric="tnc"):
                 **kwargs,
                 initial=start,
                 final=end,
-                soft_final=dict(
-                    zip(
-                        [("mrre_" if mrre else "") + key for key in directions[:2]],
-                        (1 - np.array(scores)).tolist(),
-                        strict=True,
-                    )
-                ),
+                soft_final=soft_final,
                 loss_initial=h["loss"][0],
                 loss_final=h["loss"][-1],
                 grad_norm=grad.norm().item(),
@@ -153,7 +165,7 @@ if __name__ == "__main__":
     parser.add_argument("baseline", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
-    parser.add_argument("--metric", choices=("tnc", "mrre"), default="tnc")
+    parser.add_argument("--metric", choices=("tnc", "mrre", "lcmc"), default="tnc")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)

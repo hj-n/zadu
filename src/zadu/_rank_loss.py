@@ -1,4 +1,4 @@
-"""First-order T&C and MRRE relaxations. Only the original order is cached."""
+"""First-order T&C, MRRE and LCMC relaxations. Only the original order is cached."""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -26,7 +26,7 @@ class _Target:
     weights: np.ndarray
 
 
-def _target(runner, k, full, mrre):
+def _target(runner, k, full, metric):
     cached = getattr(runner, "_rank_target", None)
     if cached is not None and (not full or cached.penalty.size):
         return cached
@@ -34,7 +34,10 @@ def _target(runner, k, full, mrre):
     n = len(x)
     params = runner._metrics[0].params
     expected = params["tie_method"] == "expected"
-    if mrre:
+    mrre = metric == "mrre"
+    if metric == "lcmc":
+        divisor = k
+    elif mrre:
         num, den = _divisor(n, k, params["normalization"])
         divisor = num / den
     else:
@@ -146,7 +149,7 @@ def _soft_top_k(z, odds, k, i, tau, fast, out, offset=0.0):
 
 
 @njit(cache=True)
-def _trust(z, odds, i, k, tau, fast, penalty, grad):
+def _weighted_top_k(z, odds, i, k, tau, fast, penalty, grad):
     a = np.zeros(len(z))
     _soft_top_k(z, odds, k, i, tau, fast, a)
     value = a @ penalty
@@ -238,6 +241,7 @@ def _rows(
     projected,
     original,
     mrre,
+    lcmc,
     penalty,
     ids,
     offsets,
@@ -272,7 +276,19 @@ def _rows(
             if mrre:
                 values[i, 0] = _false(z, odds, i, k, tau, fast, penalty[i], grad)
             else:
-                values[i, 0] = _trust(centered, odds, i, k, tau, fast, penalty[i], grad)
+                if lcmc:
+                    # Total membership is k. Mass outside the fixed X
+                    # neighborhood equals missing mass inside it. Stream
+                    # this binary cost instead of caching an n by n mask.
+                    cost = np.ones(n)
+                    cost[i] = 0.0
+                    for pos in range(offsets[i], offsets[i + 1]):
+                        cost[ids[pos]] = 0.0
+                else:
+                    cost = penalty[i]
+                values[i, 0] = _weighted_top_k(
+                    centered, odds, i, k, tau, fast, cost, grad
+                )
         if original:
             a, b = offsets[i], offsets[i + 1]
             values[i, 1] = _original_neighbors(
@@ -296,13 +312,19 @@ def rank_loss(runner, emb, objective, temperature, history=None):
 
     from ._pair_loss import _projection_unit
 
-    mrre = runner._definitions[0].alias == "mrre"
-    name = "MRRE" if mrre else "T&C"
-    directions = MRRE_DIRECTIONS if mrre else TNC_DIRECTIONS
-    if objective is None:
-        objective = "mean"
-    if not isinstance(objective, str) or objective not in directions:
-        raise ValueError(f"{name} objective must be one of {directions}")
+    metric = runner._definitions[0].alias
+    mrre = metric == "mrre"
+    lcmc = metric == "lcmc"
+    name = {"tnc": "T&C", "mrre": "MRRE", "lcmc": "LCMC"}[metric]
+    if lcmc:
+        projected, original = True, False
+    else:
+        directions = MRRE_DIRECTIONS if mrre else TNC_DIRECTIONS
+        if objective is None:
+            objective = "mean"
+        if not isinstance(objective, str) or objective not in directions:
+            raise ValueError(f"{name} objective must be one of {directions}")
+        projected, original = objective != directions[1], objective != directions[0]
     tau = validate_positive_real(
         0.05 if temperature is None else temperature, "temperature"
     )
@@ -310,6 +332,10 @@ def rank_loss(runner, emb, objective, temperature, history=None):
         raise ValueError("temperature is too small for float64")
     k = runner._metrics[0].params["k"]
     n = len(emb)
+    if lcmc and k == n - 1:
+        if history is not None:
+            history.setdefault("soft_lcmc", []).append(0.0)
+        return emb[0, 0] * 0.0
     if mrre and n == 2:
         if history is not None:
             for key in directions[:2]:
@@ -324,9 +350,7 @@ def rank_loss(runner, emb, objective, temperature, history=None):
         y = np.where(y.max(axis=0) == y.min(axis=0), 0.0, y)
     y = np.ascontiguousarray(y / unit)
     values = np.zeros((n, 2))
-    projected, original = objective != directions[1], objective != directions[0]
-
-    target = _target(runner, k, projected, mrre)
+    target = _target(runner, k, projected and not lcmc, metric)
 
     def block(bounds):
         return _rows(
@@ -336,6 +360,7 @@ def rank_loss(runner, emb, objective, temperature, history=None):
             projected,
             original,
             mrre,
+            lcmc,
             target.penalty,
             target.neighbors,
             target.offsets,
@@ -353,7 +378,9 @@ def rank_loss(runner, emb, objective, temperature, history=None):
             gradient = sum(pool.map(block, bounds))
     denom = n * target.divisor
     losses = values.sum(axis=0) / denom
-    if history is not None:
+    if history is not None and lcmc:
+        history.setdefault("soft_lcmc", []).append(float(1.0 - k / (n - 1) - losses[0]))
+    elif history is not None:
         for i, key in enumerate(directions[:2]):
             if objective in (key, "mean"):
                 history.setdefault(
