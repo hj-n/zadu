@@ -1,4 +1,4 @@
-"""First-order T&C relaxation. Only the original order is cached."""
+"""First-order T&C and MRRE relaxations. Only the original order is cached."""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -9,28 +9,37 @@ from numba import njit
 from .backends import NumpyResourceProvider
 from .kernels.ranking import RankStats, rank_queries, rank_rows
 from .kernels.tnc import _distance_rows
+from .measures.mean_relative_rank_error import _divisor
 from .measures.trustworthiness_continuity import _maximum
 from .measures.utils.validation import validate_positive_real
 
-DIRECTIONS = ("trustworthiness", "continuity", "mean")
+MRRE_DIRECTIONS = ("false", "missing", "mean")
+TNC_DIRECTIONS = ("trustworthiness", "continuity", "mean")
 
 
 @dataclass(frozen=True)
 class _Target:
+    divisor: float
     penalty: np.ndarray
     neighbors: np.ndarray
     offsets: np.ndarray
     weights: np.ndarray
 
 
-def _target(runner, k, trust):
-    cached = getattr(runner, "_tnc_target", None)
-    if cached is not None and (not trust or cached.penalty.size):
+def _target(runner, k, full, mrre):
+    cached = getattr(runner, "_rank_target", None)
+    if cached is not None and (not full or cached.penalty.size):
         return cached
     x = runner.orig
     n = len(x)
-    expected = runner._metrics[0].params["tie_method"] == "expected"
-    # Paired T&C resources depend on Y. Reuse the evaluator's exact X
+    params = runner._metrics[0].params
+    expected = params["tie_method"] == "expected"
+    if mrre:
+        num, den = _divisor(n, k, params["normalization"])
+        divisor = num / den
+    else:
+        divisor = _maximum(n, k)
+    # Paired rank resources depend on Y. Reuse the evaluator's exact X
     # order instead, including complete ties across the kth boundary.
     if runner.geodesic:
         rows = (
@@ -39,13 +48,13 @@ def _target(runner, k, trust):
                 x, NumpyResourceProvider.geodesic_distance_block, 64
             )
         )
-    elif trust:
+    elif full:
         # Use the same tiled Euclidean stream as exact T&C. Requesting the
         # complete row allows each projected candidate to incur a penalty.
         rows = (q.row for q in rank_queries(x, n - 1, 128, RankStats()))
     else:
         rows = rank_rows(x, k, 64)
-    penalty = np.zeros((n, n)) if trust else np.empty((0, 0))
+    penalty = np.zeros((n, n)) if full else np.empty((0, 0))
     neighbors, weights = [], []
     offsets = [0]
     ranks = np.arange(1, n)
@@ -53,7 +62,7 @@ def _target(runner, k, trust):
         if expected and row.tied.any():
             lo, hi = row.intervals()
             width = hi - lo + 1
-            if trust:
+            if full:
                 a = np.maximum(0, hi - k)
                 b = np.maximum(0, lo - 1 - k)
                 # Average positive excess over each full interval.
@@ -61,16 +70,20 @@ def _target(runner, k, trust):
             count = hi[k - 1]
             weights.append(np.minimum(1.0, (k + 1 - lo[:count]) / width[:count]))
         else:
-            if trust:
-                penalty[i, row.indices] = np.maximum(0, ranks - k)
+            if full:
+                penalty[i, row.indices] = ranks if mrre else np.maximum(0, ranks - k)
             count = k
             weights.append(np.ones(k))
         neighbors.append(row.indices[:count].copy())
         offsets.append(offsets[-1] + count)
     cached = _Target(
-        penalty, np.concatenate(neighbors), np.array(offsets), np.concatenate(weights)
+        divisor,
+        penalty,
+        np.concatenate(neighbors),
+        np.array(offsets),
+        np.concatenate(weights),
     )
-    runner._tnc_target = cached
+    runner._rank_target = cached
     return cached
 
 
@@ -81,7 +94,7 @@ def _sigmoid(t):
 
 
 @njit(cache=True)
-def _soft_top_k(z, odds, k, i, tau, fast, out):
+def _solve_threshold(z, odds, k, i, tau, fast, out, offset, compensated):
     # The midpoint of ranks k and k+1 is the origin of the log odds. Safeguarded Newton
     # solves sum(out)=k. In a saturated gap the cutoff is nonunique in
     # machine precision and the active set is effectively fixed.
@@ -90,7 +103,7 @@ def _soft_top_k(z, odds, k, i, tau, fast, out):
     t = 0.0
     for _ in range(90):
         mass, slope = 0.0, 0.0
-        factor = np.exp(t)
+        factor = np.exp(t + offset)
         for j in range(n):
             if j == i:
                 continue
@@ -102,16 +115,34 @@ def _soft_top_k(z, odds, k, i, tau, fast, out):
             out[j] = p
             mass += p
             slope += p * (1.0 - p)
+        if compensated:
+            # Very long tie groups can accumulate enough summation error
+            # to straddle the stopping tolerance at adjacent thresholds.
+            mass = correction = 0.0
+            for j in range(n):
+                if j != i:
+                    adjusted = out[j] - correction
+                    updated = mass + adjusted
+                    correction = (updated - mass) - adjusted
+                    mass = updated
         error = mass - k
         if abs(error) <= 2e-14 * max(1, k):
-            return
+            return True
         if error > 0:
             hi = t
         else:
             lo = t
         candidate = t - error / slope if slope > 0 else hi
         t = candidate if lo < candidate < hi else (hi + lo) / 2.0
-    raise ArithmeticError("T&C soft top-k threshold did not converge")
+    return False
+
+
+@njit(cache=True)
+def _soft_top_k(z, odds, k, i, tau, fast, out, offset=0.0):
+    if _solve_threshold(z, odds, k, i, tau, fast, out, offset, False):
+        return
+    if not _solve_threshold(z, odds, k, i, tau, fast, out, offset, True):
+        raise ArithmeticError("Soft top-k threshold did not converge")
 
 
 @njit(cache=True)
@@ -127,8 +158,42 @@ def _trust(z, odds, i, k, tau, fast, penalty, grad):
     return value
 
 
+@njit(cache=True)
+def _false(z, odds, i, k, tau, fast, ranks, grad):
+    # A_r is soft membership in the first r slots. Process the slots
+    # sequentially, with O(n) scratch even for a complete ranking.
+    n = len(z)
+    part = np.partition(z, min(k + 1, n - 1))
+    first = np.sort(part[: min(k + 2, n)])
+    previous = np.zeros(n)
+    current = np.zeros(n)
+    value = 0.0
+    for r in range(1, k + 1):
+        if r == n - 1:
+            current[:] = 1.0
+            current[i] = 0.0
+        else:
+            mid = (first[r] + first[r + 1]) / 2.0
+            if fast:
+                _soft_top_k(z, odds, r, i, tau, True, current, mid / tau)
+            else:
+                _soft_top_k(z - mid, odds, r, i, tau, False, current)
+        # Sum the value with nonnegative position weights. For the
+        # derivative, collect A_r's coefficients in slots r and r+1.
+        cost = np.abs(ranks - r) / r
+        value += (current - previous) @ cost
+        if r < k:
+            cost -= np.abs(ranks - (r + 1)) / (r + 1)
+        w = current * (1.0 - current)
+        slope = w.sum()
+        if slope > 0:
+            grad += w * ((w @ cost) / slope - cost) / tau
+        previous, current = current, previous
+    return value
+
+
 @njit(cache=True, fastmath={"reassoc", "contract"}, error_model="numpy")
-def _continuity(z, odds, i, k, tau, fast, ids, weights, grad):
+def _original_neighbors(z, odds, i, k, tau, fast, ids, weights, grad, mrre):
     value = 0.0
     w = np.empty(len(z))
     for pos, j in enumerate(ids):
@@ -145,11 +210,20 @@ def _continuity(z, odds, i, k, tau, fast, ids, weights, grad):
                 p = _sigmoid((z[j] - z[other]) / tau) if other != i else 0.0
                 rank += p
                 w[other] = p * (1.0 - p)
-        excess = rank + 0.5 - k
-        if excess > 0:
+        if mrre:
+            # Original neighbors are stored in index-resolved rank order.
+            r = pos + 1
+            delta = rank + 0.5 - r
+            value += abs(delta) / r
+            coeff = np.sign(delta) / r / tau
+        else:
+            excess = rank + 0.5 - k
+            if excess <= 0:
+                continue
             value += weights[pos] * excess
-            w[j] = 0.0
             coeff = weights[pos] / tau
+        if coeff != 0:
+            w[j] = 0.0
             grad[j] += coeff * w.sum()
             for other in range(len(z)):
                 grad[other] -= coeff * w[other]
@@ -157,7 +231,21 @@ def _continuity(z, odds, i, k, tau, fast, ids, weights, grad):
 
 
 @njit(cache=True, nogil=True)
-def _rows(y, k, tau, trust, cont, penalty, ids, offsets, weights, values, start, end):
+def _rows(
+    y,
+    k,
+    tau,
+    projected,
+    original,
+    mrre,
+    penalty,
+    ids,
+    offsets,
+    weights,
+    values,
+    start,
+    end,
+):
     n, d = y.shape
     gradient = np.zeros_like(y)
     for i in range(start, end):
@@ -172,7 +260,7 @@ def _rows(y, k, tau, trust, cont, penalty, ids, offsets, weights, values, start,
         z = distances / rms
         # Including the zero anchor places neighbor k at zero-based k.
         shift = 0.0
-        if trust:
+        if projected and not mrre:
             part = np.partition(z, k)
             shift = (part[k] + part[k + 1 :].min()) / 2.0
         centered = z - shift
@@ -180,12 +268,15 @@ def _rows(y, k, tau, trust, cont, penalty, ids, offsets, weights, values, start,
         odds = np.exp(-centered / tau) if fast else np.zeros(n)
         odds[i] = 0.0
         grad = np.zeros(n)
-        if trust:
-            values[i, 0] = _trust(centered, odds, i, k, tau, fast, penalty[i], grad)
-        if cont:
+        if projected:
+            if mrre:
+                values[i, 0] = _false(z, odds, i, k, tau, fast, penalty[i], grad)
+            else:
+                values[i, 0] = _trust(centered, odds, i, k, tau, fast, penalty[i], grad)
+        if original:
             a, b = offsets[i], offsets[i + 1]
-            values[i, 1] = _continuity(
-                z, odds, i, k, tau, fast, ids[a:b], weights[a:b], grad
+            values[i, 1] = _original_neighbors(
+                z, odds, i, k, tau, fast, ids[a:b], weights[a:b], grad, mrre
             )
         # Backpropagate through row RMS and Euclidean lengths. Select
         # zero for the norm derivative at a coincident pair.
@@ -200,15 +291,18 @@ def _rows(y, k, tau, trust, cont, penalty, ids, offsets, weights, values, start,
     return gradient
 
 
-def tnc_loss(runner, emb, objective, temperature, history=None):
+def rank_loss(runner, emb, objective, temperature, history=None):
     import torch
 
     from ._pair_loss import _projection_unit
 
+    mrre = runner._definitions[0].alias == "mrre"
+    name = "MRRE" if mrre else "T&C"
+    directions = MRRE_DIRECTIONS if mrre else TNC_DIRECTIONS
     if objective is None:
         objective = "mean"
-    if not isinstance(objective, str) or objective not in DIRECTIONS:
-        raise ValueError(f"T&C objective must be one of {DIRECTIONS}")
+    if not isinstance(objective, str) or objective not in directions:
+        raise ValueError(f"{name} objective must be one of {directions}")
     tau = validate_positive_real(
         0.05 if temperature is None else temperature, "temperature"
     )
@@ -216,7 +310,13 @@ def tnc_loss(runner, emb, objective, temperature, history=None):
         raise ValueError("temperature is too small for float64")
     k = runner._metrics[0].params["k"]
     n = len(emb)
-    unit = _projection_unit(emb, "T&C")
+    if mrre and n == 2:
+        if history is not None:
+            for key in directions[:2]:
+                if objective in (key, "mean"):
+                    history.setdefault("soft_mrre_" + key, []).append(1.0)
+        return emb[0, 0] * 0.0
+    unit = _projection_unit(emb, name)
     # Separate the device transfer from the cast. MPS does not support
     # a direct float64 conversion during the copy on some PyTorch builds.
     y = emb.detach().cpu().double().numpy()
@@ -224,17 +324,18 @@ def tnc_loss(runner, emb, objective, temperature, history=None):
         y = np.where(y.max(axis=0) == y.min(axis=0), 0.0, y)
     y = np.ascontiguousarray(y / unit)
     values = np.zeros((n, 2))
-    trust, cont = objective != "continuity", objective != "trustworthiness"
+    projected, original = objective != directions[1], objective != directions[0]
 
-    target = _target(runner, k, trust)
+    target = _target(runner, k, projected, mrre)
 
     def block(bounds):
         return _rows(
             y,
             k,
             tau,
-            trust,
-            cont,
+            projected,
+            original,
+            mrre,
             target.penalty,
             target.neighbors,
             target.offsets,
@@ -250,16 +351,18 @@ def tnc_loss(runner, emb, objective, temperature, history=None):
         bounds = [(i * n // workers, (i + 1) * n // workers) for i in range(workers)]
         with ThreadPoolExecutor(workers) as pool:
             gradient = sum(pool.map(block, bounds))
-    denom = n * _maximum(n, k)
+    denom = n * target.divisor
     losses = values.sum(axis=0) / denom
     if history is not None:
-        for i, key in enumerate(DIRECTIONS[:2]):
+        for i, key in enumerate(directions[:2]):
             if objective in (key, "mean"):
-                history.setdefault("soft_" + key, []).append(float(1.0 - losses[i]))
-    count = int(trust) + int(cont)
+                history.setdefault(
+                    ("soft_mrre_" if mrre else "soft_") + key, []
+                ).append(float(1.0 - losses[i]))
+    count = int(projected) + int(original)
     value = emb.new_tensor(losses.sum() / count)
     if not torch.isfinite(value):
-        raise FloatingPointError("Nonfinite T&C loss")
+        raise FloatingPointError(f"Nonfinite {name} loss")
     if not (torch.is_grad_enabled() and emb.requires_grad):
         return value
     grad = (
@@ -268,7 +371,7 @@ def tnc_loss(runner, emb, objective, temperature, history=None):
         .to(emb.device)
     )
     if not torch.isfinite(grad).all():
-        raise FloatingPointError("Nonfinite T&C gradient")
+        raise FloatingPointError(f"Nonfinite {name} gradient")
 
     class FirstOrder(torch.autograd.Function):
         @staticmethod

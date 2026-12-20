@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts, then score both directions with exact T&C."""
+"""Refine fixed PCA starts with T&C or MRRE and evaluate exact scores."""
 
 import argparse
 import json
@@ -52,19 +52,34 @@ def peak_mib():
     return rss / (1024**2 if sys.platform == "darwin" else 1024)
 
 
-def run(name, baseline, output):
+def run(name, baseline, output, metric="tnc"):
     x, labels, rows, initial = inputs(name, baseline)
     spec = make_spec("tnc", k=K, tie_method="expected")
-    runner = ZADU([spec], x)
-    evaluator = ZADU([spec], x)
+    mrre = metric == "mrre"
+    directions = ("false", "missing", "mean") if mrre else DIRECTIONS
+    specs = [spec]
+    if mrre:
+        specs.append(
+            make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
+        )
+    runner = ZADU([specs[-1]], x)
+    evaluator = ZADU(specs, x)
+
+    def evaluate(y):
+        return {
+            key: value
+            for result in evaluator.measure(y)
+            for key, value in result.items()
+        }
+
     lr = 0.03 * float(initial.std())
-    start = evaluator.measure(initial)[0]
+    start = evaluate(initial)
     np.savez_compressed(
         output / f"{name}.npz", x=x, labels=labels, rows=rows, initial=initial
     )
     print(name, len(x), start, flush=True)
     for temperature in TEMPERATURES:
-        for objective in DIRECTIONS:
+        for objective in directions:
             tag = f"{name}-{objective}-{temperature:.2f}"
             kwargs = dict(objective=objective, temperature=temperature)
             y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
@@ -85,23 +100,24 @@ def run(name, baseline, output):
             for values in h.values():
                 assert len(values) == STEPS + 1 and np.isfinite(values).all()
             assert np.isfinite(final).all()
-            end = evaluator.measure(final)[0]
+            end = evaluate(final)
             with torch.no_grad():
                 scores = [
                     runner.loss(
                         torch.from_numpy(final), objective=key, temperature=temperature
                     ).item()
-                    for key in DIRECTIONS[:2]
+                    for key in directions[:2]
                 ]
             selected = (
                 np.mean(scores)
                 if objective == "mean"
-                else scores[DIRECTIONS.index(objective)]
+                else scores[directions.index(objective)]
             )
             np.testing.assert_allclose(
                 [loss.item(), selected], [h["loss"][0], h["loss"][-1]], atol=1e-12
             )
             record = dict(
+                metric=metric,
                 dataset=name,
                 n=len(x),
                 k=K,
@@ -111,7 +127,11 @@ def run(name, baseline, output):
                 initial=start,
                 final=end,
                 soft_final=dict(
-                    zip(DIRECTIONS[:2], (1 - np.array(scores)).tolist(), strict=True)
+                    zip(
+                        [("mrre_" if mrre else "") + key for key in directions[:2]],
+                        (1 - np.array(scores)).tolist(),
+                        strict=True,
+                    )
                 ),
                 loss_initial=h["loss"][0],
                 loss_final=h["loss"][-1],
@@ -133,9 +153,10 @@ if __name__ == "__main__":
     parser.add_argument("baseline", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
+    parser.add_argument("--metric", choices=("tnc", "mrre"), default="tnc")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
     with threadpool_limits(limits=1, user_api="blas"):
         for name in (DATASETS if args.dataset is None else [args.dataset]):
-            run(name, args.baseline, args.output)
+            run(name, args.baseline, args.output, args.metric)

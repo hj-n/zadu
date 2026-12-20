@@ -194,10 +194,10 @@ def pair_loss(
         )
     if label is not None:
         raise ValueError(f"{metric} does not use label")
-    if metric == "tnc":
-        from ._tnc_loss import tnc_loss
+    if metric in {"tnc", "mrre"}:
+        from ._rank_loss import rank_loss
 
-        return tnc_loss(runner, emb, objective, temperature)
+        return rank_loss(runner, emb, objective, temperature)
     if metric == "nm_stress":
         from ._nm_stress_loss import nm_stress_loss
 

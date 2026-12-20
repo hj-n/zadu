@@ -158,7 +158,7 @@ class ZADU:
         state.pop("_density_target", None)
         state.pop("_chazal_target", None)
         state.pop("_proc_target", None)
-        state.pop("_tnc_target", None)
+        state.pop("_rank_target", None)
         return state
 
     def loss(self, emb, *, label=None, objective=None, temperature=None):
@@ -177,8 +177,9 @@ class ZADU:
         Use an integer random_seed for repeatable samples across loss calls.
         "proc" uses the local Procrustes score with a first-order derivative.
         For "tnc" use objective="trustworthiness", "continuity", or
-        "mean" (default). The first-order surrogate uses temperature=0.05
-        by default in row RMS units. Projected ties are smoothed.
+        "mean" (default). For "mrre" use "false", "missing", or "mean"
+        (default). Both first-order surrogates use temperature=0.05 by
+        default in row RMS units. Projected ties are smoothed.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -202,14 +203,19 @@ class ZADU:
             "proc",
             "nm_stress",
             "tnc",
+            "mrre",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress' or 'tnc' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc' or 'mrre' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
-        if metric != "tnc" and (objective is not None or temperature is not None):
-            raise ValueError("objective and temperature are only available for tnc")
+        if metric not in {"tnc", "mrre"} and (
+            objective is not None or temperature is not None
+        ):
+            raise ValueError(
+                "objective and temperature are only available for tnc and mrre"
+            )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
                 f"{method}() requires scale='none' for KL with method='tsne'"
@@ -247,9 +253,10 @@ class ZADU:
         "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
         "silhouette", "calinski_harabasz", "davies_bouldin", "class_angular_distortion_index"
         "procrustes" or "non_metric_stress").
-        For "tnc", objective and temperature follow loss(). Its history
-        contains loss and the selected soft_trustworthiness and/or
-        soft_continuity. Use measure() for independent evaluation.
+        For "tnc" and "mrre", objective and temperature follow loss().
+        History contains loss and the selected soft_trustworthiness and/or
+        soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
+        Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)
         from ._optimization import optimize

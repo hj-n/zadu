@@ -77,6 +77,7 @@ def optimize(
     elif score_key not in {
         "kl_divergence",
         "trustworthiness_continuity",
+        "mean_relative_rank_error",
         "class_angular_distortion_index",
     } and np.all(runner.orig == runner.orig[0]):
         raise ValueError(
@@ -109,14 +110,16 @@ def optimize(
             angular = prepare_cadi(runner, y, label)
 
         def objective():
-            if score_key == "trustworthiness_continuity":
-                from ._tnc_loss import tnc_loss
+            if score_key in {"trustworthiness_continuity", "mean_relative_rank_error"}:
+                from ._rank_loss import rank_loss
 
                 if label is not None:
-                    raise ValueError("tnc does not use label")
+                    raise ValueError(
+                        f"{runner._definitions[0].alias} does not use label"
+                    )
                 if not torch.isfinite(y).all():
-                    raise FloatingPointError("Nonfinite T&C coordinates")
-                return tnc_loss(runner, y, direction, temperature, soft_history)
+                    raise FloatingPointError("Nonfinite rank loss coordinates")
+                return rank_loss(runner, y, direction, temperature, soft_history)
             if score_key == "class_angular_distortion_index":
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite CADI coordinates")
@@ -159,7 +162,7 @@ def optimize(
     if not return_history:
         return result
     losses.append(final)
-    if score_key == "trustworthiness_continuity":
+    if score_key in {"trustworthiness_continuity", "mean_relative_rank_error"}:
         return result, {"loss": losses, **soft_history}
     if score_key == "calinski_harabasz":
         return result, {"loss": losses, score_key: ch_scores}

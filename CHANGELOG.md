@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Experimental `mrre` training via `loss()` and `optimize()` supports
+  `"false"`, `"missing"` and `"mean"` objectives with fixed rank
+  denominators and both existing normalization choices. T&C and MRRE
+  share a soft rank kernel with a compensated summation fallback for
+  large tie groups. Exact evaluation is unchanged.
+
 - Experimental `tnc` training via `loss()` and `optimize()` supports
   `objective="trustworthiness"`, `"continuity"` or `"mean"` with a
   positive temperature. The soft histories are separate from exact

@@ -1699,3 +1699,79 @@ python -m pytest -q verification/test_tnc_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/tnc
 ```
+
+## 2026-12-20 · Mean Relative Rank Error
+
+### Loss and gradient
+
+Use the original index order in both directions. The selected rank r
+always supplies the denominator. The false loss assigns a projected
+position weight A(r,j) − A(r−1,j) to each candidate j, where A is
+the row-normalized sigmoid membership with total mass r. The boundary
+conditions are A(0,j) = 0 and A(n−1,j) = 1 for nonself candidates.
+Let c(r,j) be the absolute difference between original rank and r divided
+by r. Accumulate the error using successive differences of A. For the
+gradient, the coefficient of A(r,j) is c(r,j) − c(r+1,j) for r < k and
+c(k,j) for the last slot. This retains the threshold derivative from T&C
+and needs only two membership vectors per worker.
+
+For missing, compute the soft projected rank q only for the original
+neighbors and accumulate |q − r| / r. Its derivative with respect to q
+is sign(q − r) / r, selecting zero at equality. Both objectives use the
+same RMS normalization, temperature and first-order CPU kernel as T&C.
+Projected ties are smooth and may disagree with the exact index policy.
+
+The independent small-case oracle uses a linear assignment for the
+theoretical divisor, Brent's method for the cutoffs, and a dense comparison
+matrix. Tests include both divisors, the negative paper witness, the
+two-observation special case, complete rankings, original and projected
+ties, finite differences, invariance checks, CPU and MPS. CUDA was unavailable.
+A compensated summation retry handles large equal-distance groups when
+the ordinary threshold solve stalls.
+
+### Matched PCA experiment
+
+Use the T&C samples, PCA starts, k = 10, 100 Adam steps and 0.03 times
+the initial coordinate standard deviation as a fixed learning rate.
+Train with theoretical normalization. Evaluate MRRE with index ties
+and T&C with expected ties on the final coordinates. Each row gives the
+unweighted mean over the five datasets.
+
+| Objective | Temperature | MRRE false | MRRE missing | MRRE average | T | C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PCA | — | .868317 | .961048 | .914682 | .871848 | .958024 |
+| False | .02 | .984204 | .948710 | .966457 | .979168 | .943273 |
+| False | .05 | .981052 | .945252 | .963152 | .980547 | .940778 |
+| False | .10 | .971592 | .944234 | .957913 | .973811 | .941762 |
+| Missing | .02 | .954262 | .988595 | .971428 | .952269 | .985698 |
+| Missing | .05 | .957225 | .987664 | .972444 | .954630 | .984915 |
+| Missing | .10 | .963254 | .986357 | .974806 | .959677 | .983265 |
+| Mean | .02 | .984314 | .969878 | .977096 | .979029 | .965378 |
+| Mean | .05 | .983541 | .970650 | .977095 | .982229 | .966376 |
+| Mean | .10 | .978068 | .972324 | .975196 | .978732 | .968572 |
+
+All 45 training losses decreased and the matching exact objective
+improved. Improving a mean can reduce a component. In the mean runs
+at .10, MRRE missing decreased on Iris and COIL-20. The near tie between
+.02 and .05 across five fixed starts does not identify a universal optimum.
+
+| Temperature | Mean absolute gap for false | Mean absolute gap for missing |
+| --- | ---: | ---: |
+| .02 | .01105 | .00098 |
+| .05 | .03031 | .00431 |
+| .10 | .06623 | .01398 |
+
+Gaps compare final soft scores with exact evaluation over 15 embeddings
+per temperature. Rechecking all 90 initial and final loss values with
+the threshold fallback returned the same values. The checks include all
+4,545 history entries. On this Apple Silicon host with CPU float64,
+four Torch threads and one BLAS thread, the median warm optimize times
+for 2,000 rows were 11.93 s (false), 1.61 s (missing) and 12.56 s (mean).
+Timings exclude preparation and rescoring, and include concurrent local
+work. Process peak RSS was about 850 MiB including the data and runtime.
+
+```bash
+python -m pytest -q verification/test_mrre_loss.py verification/test_tnc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/mrre --metric mrre
+```

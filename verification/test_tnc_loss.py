@@ -37,7 +37,7 @@ def test_dense_reference(k, tau, ties):
         value = r.loss(y, objective=key, temperature=tau)
         assert value.item() == pytest.approx(expected, abs=2e-12, rel=0)
         if key == "continuity":
-            assert not r._tnc_target.penalty.size
+            assert not r._rank_target.penalty.size
         value.backward()
         assert torch.isfinite(y.grad).all()
         y.grad = None
@@ -119,7 +119,7 @@ def test_history_default_and_rescore(key):
         np.testing.assert_allclose(final, r.optimize(y, steps=15, lr=0.02))
     assert set(r.measure(final)[0]) == set(KEYS[:2])
     fresh = pickle.loads(pickle.dumps(r))
-    assert not hasattr(fresh, "_tnc_target")
+    assert not hasattr(fresh, "_rank_target")
     with torch.inference_mode():
         fresh.loss(torch.tensor(final))
     fresh.loss(torch.tensor(final, requires_grad=True)).backward()
@@ -182,7 +182,7 @@ def test_device(device):
 @pytest.mark.parametrize("k", [1, 6, 11])
 @pytest.mark.parametrize("tau", [1e-6, 0.05, 1e3])
 def test_constant_mass(k, tau):
-    from zadu._tnc_loss import _soft_top_k
+    from zadu._rank_loss import _soft_top_k
 
     # A boundary tie spans ranks 5..7. The anchor stays out even if some
     # candidates coincide with it.
