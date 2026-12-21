@@ -66,8 +66,15 @@ optional for evaluation.
   including a replay of 28 training configurations with PyTorch Adam.
   The benchmark extra now includes Pillow and psutil.
 
-### Evaluation fix
+### Numerical and device checks
 
+- Recheck density shares against the evaluation provider when the full
+  distributions agree to roundoff. This preserves a zero KL loss and
+  gradient at equality while retaining small nonzero differences.
+- Use PyTorch reductions for both sums of squares in non-metric Stress
+  training to limit sensitivity to the platform BLAS implementation.
+- Reject unsupported MPS dtypes consistently even on machines without
+  an Apple GPU.
 - Corrected the NumPy Topographic Product workspace estimate for wide
   neighborhoods using distance tiles on high-dimensional float64 data.
   The previous estimate could reject a sufficient memory budget.

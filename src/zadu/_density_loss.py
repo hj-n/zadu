@@ -66,7 +66,10 @@ def density_kl(runner, emb, unit):
     p, q = density_pair(runner, emb, unit)
     # Sum p log(p/q) - p + q. A local series keeps the loss and both
     # derivatives well conditioned near equality, including at p == q.
-    t = (p - q) / q
+    # Only revisit the full profile if the distributions agree to roundoff.
+    # An ulp in the row sums can otherwise move an exact KL minimum.
+    residual = _profile_residual(runner, emb, p, q, DENSITIES, whole=True)
+    t = -residual / q
     # In float32 a wider series region avoids subtracting two rounded
     # logarithms of similar, small masses. The omitted term is O(t^7).
     cutoff = 0.02 if p.dtype == torch.float32 else 0.001
@@ -85,8 +88,8 @@ def density_l1(runner, emb, unit):
     return profile_l1(runner, emb, p, q, DENSITIES)
 
 
-def profile_l1(runner, emb, p, q, requirement):
-    """Resolve L1 kinks consistently with the corresponding measure."""
+def _profile_residual(runner, emb, p, q, requirement, *, whole=False):
+    """Refine q - p using the evaluation provider, retaining its derivatives."""
     import torch
 
     residual = q - p
@@ -97,7 +100,7 @@ def profile_l1(runner, emb, p, q, requirement):
         near = (p + q > 0) & (
             residual.abs() <= 8 * torch.finfo(emb.dtype).eps * (p + q)
         )
-        refine = near.any()
+        refine = near.all() if whole else near.any()
         if refine:
             cache = runner._resource_cache
             check = cache.fork_original(cache.provider.fork())
@@ -111,6 +114,14 @@ def profile_l1(runner, emb, p, q, requirement):
     if refine:
         # Keep the projected density Jacobian and its higher derivatives.
         residual = torch.where(near, precise + (residual - anchor), residual)
+    return residual
+
+
+def profile_l1(runner, emb, p, q, requirement):
+    """Resolve L1 kinks consistently with the corresponding measure."""
+    import torch
+
+    residual = _profile_residual(runner, emb, p, q, requirement)
     loss = residual.abs().sum() if requirement == DENSITIES else residual.abs().mean()
     if not torch.isfinite(loss):
         raise ValueError("DTM exceeds the finite range")

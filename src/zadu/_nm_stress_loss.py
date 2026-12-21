@@ -198,7 +198,9 @@ def nm_stress_loss(runner, emb, unit):
     # The squared distance to the constraint set has derivative 2(v-fit).
     # Detach the projection only. The denominator varies with the coordinates.
     residual = v - fit
-    loss = torch.dot(residual, residual) / torch.dot(v, v)
+    # Use PyTorch reductions for both sums. Some BLAS dot implementations
+    # accumulate a long sequence of identical small residuals serially.
+    loss = residual.square().sum() / v.square().sum()
     if not torch.isfinite(loss):
         raise FloatingPointError("Non-metric stress exceeds the tensor range")
     return loss

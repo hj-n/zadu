@@ -82,6 +82,20 @@ def test_perfect_density_can_reverse_every_nearest_neighbor():
     assert loss.item() == 0 and not points.grad.any()
 
 
+def test_density_roundoff_refinement_preserves_small_nonzero_changes():
+    x = np.array([[0, 0], [1, 0], [1, 2], [0, 2.0]])
+    y = x[[0, 2, 1, 3]]
+    y[0, 0] += 1e-14
+    runner = runner_for(x)
+    expected = runner.measure(y)[0][KEY]
+    assert 0 < expected < 1e-28
+    points = torch.tensor(y, requires_grad=True)
+    loss = runner.loss(points)
+    loss.backward()
+    assert loss.item() == pytest.approx(expected, rel=1e-12, abs=0)
+    assert torch.isfinite(points.grad).all() and points.grad.any()
+
+
 def test_equal_diameter_pairs_share_gradient():
     # Two equal diagonals and an off-center interior point. The diameter
     # derivative is nonzero, so selecting only the first maximum would fail.
