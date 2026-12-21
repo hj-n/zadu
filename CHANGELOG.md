@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Accelerated two-dimensional CPU training for local Procrustes and
+  DSC-based Label T&C. Repeated losses can reuse a validated label
+  partition. Editing labels in place invalidates the partition.
+
 - Parallelized distance ordering for Spearman and isotonic regression
   for non-metric stress during training. Reduced repeated scans for
   MRRE cutoffs and improved CPU memory access in ND derivatives.

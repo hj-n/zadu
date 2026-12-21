@@ -8,6 +8,34 @@ and External Validation (`c_evm`) remain available for evaluation through
 `measure()`. The sections below describe the supported training options for
 each metric.
 
+## 2026-12-21 · Repeated CPU losses and planar fits
+
+[Label partitions](../src/zadu/_training_labels.py) for DSC, Label T&C,
+IVM, CA-T&C and NH are keyed by dtype, a snapshot of label values and
+the required minimum class count. A runner retains at most one partition.
+Object labels, wide values and unsupported dtypes go through validation
+on each call. The partition is excluded from serialization. No embedding
+values, scores or gradients are reused between training steps.
+
+For ordinary 2D CPU coordinates, one scan computes the largest magnitude
+among varying columns. Power-of-two scaling and the collapsed-input
+rules are unchanged. The two fast fits below require float64 and at
+least 128 observations.
+
+- [Procrustes](../src/zadu/_proc_loss.py) orthogonalizes the two columns
+  of each patch cross-product with a Jacobi rotation. Their lengths give
+  the singular values. Normalizing the columns and undoing the rotation
+  yields the polar factor used by the first derivative. The SVD path
+  handles ill-conditioned patches, nearly exact fits and extreme scales.
+- [Label T&C](../src/zadu/_label_cpu.py) differentiates each soft DSC
+  margin, its two moving centers and the pair scatter. Pairs with an
+  uncertain penalty sign fall back to the PyTorch graph. Higher
+  derivatives also rebuild that graph. CH-A keeps its existing formula.
+
+[Regression tests](test_training_o11.py) compare the two paths, including
+higher derivatives for Label T&C, rank-deficient Procrustes patches,
+changed labels, inference mode, serialization and non-contiguous inputs.
+
 ## 2026-12-21 · CPU ordering, projection and neighborhood losses
 
 For large inputs, Spearman uses a coarse histogram per worker and fills
@@ -171,7 +199,7 @@ scalar results back on the host. CPU and CUDA `loss()` calls use their existing 
   derivative products. The original targets are reusable across steps.
 - The previous calculation handles unresolved cutoffs, ambiguous
   derivative signs, large original tie groups and unsupported inputs.
-  No label array or live gradient graph is cached. The six neighborhood
+  No caller-owned label buffer or live gradient graph is cached. The six neighborhood
   losses continue to support first derivatives only.
 
 [Device checks](test_training_mps.py) exercise native dispatch, CPU parity,

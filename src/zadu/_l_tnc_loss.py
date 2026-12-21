@@ -6,8 +6,9 @@ import numpy as np
 
 from ._ivm_loss import centered_groups
 from ._pair_loss import _projection_unit
+from ._training_labels import partition as label_partition
 from .measures.utils import label_cvms
-from .measures.utils.validation import validate_labels, validate_positive_real
+from .measures.utils.validation import validate_positive_real
 
 _DIRECTIONS = ("trustworthiness", "continuity", "mean")
 
@@ -117,10 +118,7 @@ def prepare_l_tnc(runner, label, objective, temperature):
     if np.iscomplexobj(runner.orig):
         raise TypeError("Label T&C requires real coordinates")
     with torch.inference_mode(False), torch.no_grad():
-        labels = validate_labels(label, len(runner.orig), min_classes=2)
-        names, first, ids, counts = np.unique(
-            labels, return_index=True, return_inverse=True, return_counts=True
-        )
+        names, first, ids, counts = label_partition(label, len(runner.orig), 2, runner)
         partition = (
             torch.from_numpy(ids.reshape(-1)),
             torch.from_numpy(counts.astype(np.float64)),
@@ -153,6 +151,25 @@ def prepare_l_tnc(runner, label, objective, temperature):
 def _loss(
     emb, history=None, *, partition, names, pairs, tau, target, direction, author
 ):
+    if tau is not None:
+        from ._label_cpu import planar_loss
+
+        def reference(y):
+            return _reference(
+                y, None, partition, names, pairs, tau, target, direction, author
+            )
+
+        value = planar_loss(
+            emb, partition, tau, target, direction, author, history, reference
+        )
+        if value is not None:
+            return value
+    return _reference(
+        emb, history, partition, names, pairs, tau, target, direction, author
+    )
+
+
+def _reference(emb, history, partition, names, pairs, tau, target, direction, author):
     import torch
 
     points = emb.cpu().double()

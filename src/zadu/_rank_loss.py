@@ -7,13 +7,14 @@ import numpy as np
 from numba import njit
 
 from ._pair_cpu import cpu_pool, row_blocks
+from ._training_labels import partition as label_partition
 from .backends import NumpyResourceProvider
 from .engine.resources import Space
 from .kernels.ranking import RankStats, rank_queries, rank_rows
 from .kernels.tnc import _distance_rows
 from .measures.mean_relative_rank_error import _divisor
 from .measures.trustworthiness_continuity import _maximum
-from .measures.utils.validation import validate_labels, validate_positive_real
+from .measures.utils.validation import validate_positive_real
 
 MRRE_DIRECTIONS = ("false", "missing", "mean")
 TNC_DIRECTIONS = ("trustworthiness", "continuity", "mean")
@@ -31,7 +32,7 @@ class _Target:
     constant_hit: float | None = None
 
 
-def rank_labels(emb, label, *, class_aware):
+def rank_labels(emb, label, *, class_aware, runner=None):
     """Validate labels per call, independent of the cached original ranks."""
     import torch
 
@@ -43,15 +44,16 @@ def rank_labels(emb, label, *, class_aware):
         )
     if isinstance(label, torch.Tensor):
         label = label.detach().cpu().numpy()
-    labels = validate_labels(label, len(emb), min_classes=2 if class_aware else 1)
-    _, classes, counts = np.unique(labels, return_inverse=True, return_counts=True)
+    _, _, classes, counts = label_partition(
+        label, len(emb), 2 if class_aware else 1, runner
+    )
     return classes.reshape(-1), counts
 
 
-def prepare_nh(emb, label, k):
+def prepare_nh(emb, label, k, runner=None):
     """Encode fixed labels once per optimization, without building an X graph."""
     n = len(emb)
-    classes, counts = rank_labels(emb, label, class_aware=False)
+    classes, counts = rank_labels(emb, label, class_aware=False, runner=runner)
     constant = None
     if len(counts) in (1, n) or k == n - 1:
         constant = float(counts @ (counts - 1)) / (n * (n - 1))
@@ -792,12 +794,13 @@ def _first_order(emb, name, loss, gradient):
     import torch
 
     value = emb.new_tensor(loss)
-    if not torch.isfinite(value):
+    cpu_double = emb.device.type == "cpu" and emb.dtype == torch.float64
+    if not (np.isfinite(loss) if cpu_double else torch.isfinite(value)):
         raise FloatingPointError(f"Nonfinite {name} loss")
     if not (torch.is_grad_enabled() and emb.requires_grad):
         return value
     grad = torch.from_numpy(gradient).to(dtype=emb.dtype).to(emb.device)
-    if not torch.isfinite(grad).all():
+    if not (np.isfinite(gradient).all() if cpu_double else torch.isfinite(grad).all()):
         raise FloatingPointError(f"Nonfinite {name} gradient")
 
     return _attach_first_order(emb, value, grad)

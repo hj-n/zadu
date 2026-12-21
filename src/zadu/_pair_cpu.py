@@ -106,6 +106,22 @@ def attach(emb, value, pullback, reference):
     return _streaming_op().apply(emb, value, pullback, reference)
 
 
+@njit(cache=True, nogil=True)
+def planar_peak(y):
+    """Largest absolute coordinate among varying columns only."""
+    x0 = x1 = y[0, 0]
+    z0 = z1 = y[0, 1]
+    for i in range(1, len(y)):
+        x0 = min(x0, y[i, 0])
+        x1 = max(x1, y[i, 0])
+        z0 = min(z0, y[i, 1])
+        z1 = max(z1, y[i, 1])
+    return max(
+        max(abs(x0), abs(x1)) if x0 != x1 else 0.0,
+        max(abs(z0), abs(z1)) if z0 != z1 else 0.0,
+    )
+
+
 def scaled(emb, unit):
     """Use binary units only where squared lengths and their ratios are safe."""
     if not eligible(emb) or not 1e-70 <= unit <= 1e70:

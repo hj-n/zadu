@@ -5,7 +5,7 @@ from ._pair_loss import _projection_unit
 from .measures.utils.validation import validate_positive_real
 
 
-def prepare_dsc(emb, label, temperature):
+def prepare_dsc(emb, label, temperature, runner=None):
     """Freeze the partition for one call, keeping the centroids trainable."""
     import torch
 
@@ -17,7 +17,7 @@ def prepare_dsc(emb, label, temperature):
         raise ValueError(
             "temperature is outside the normal range of the embedding dtype"
         )
-    return label_groups(emb, label, metric="DSC"), tau
+    return label_groups(emb, label, metric="DSC", runner=runner), tau
 
 
 def dsc_loss(emb, partition, tau):

@@ -166,14 +166,23 @@ def _projection_unit(emb: torch.Tensor, metric: str, *, allow_collapsed=False) -
 
     # A numerical change of units, not the least-squares fit. Constant
     # features do not contribute to any length and may have huge offsets.
-    with torch.no_grad():
-        lo, hi = emb.amin(dim=0), emb.amax(dim=0)
-        peak = torch.where(lo != hi, torch.maximum(lo.abs(), hi.abs()), 0.0).max()
-        if not peak:
-            if allow_collapsed:
-                return 1.0
-            raise ValueError(f"{metric} is undefined for a collapsed embedding")
-        return math.ldexp(1.0, math.frexp(peak.item())[1] - 1)
+    from ._pair_cpu import eligible, planar_peak
+
+    if eligible(emb) and emb.dtype in (torch.float32, torch.float64):
+        peak = planar_peak(emb.detach().numpy())
+    else:
+        with torch.no_grad():
+            lo, hi = emb.amin(dim=0), emb.amax(dim=0)
+            peak = (
+                torch.where(lo != hi, torch.maximum(lo.abs(), hi.abs()), 0.0)
+                .max()
+                .item()
+            )
+    if not peak:
+        if allow_collapsed:
+            return 1.0
+        raise ValueError(f"{metric} is undefined for a collapsed embedding")
+    return math.ldexp(1.0, math.frexp(peak)[1] - 1)
 
 
 HOST_OBJECTIVES = frozenset({"srho", "topo", "l_tnc", "gi"})
@@ -236,7 +245,7 @@ def pair_loss(
     if metric == "dsc":
         from ._dsc_loss import dsc_loss, prepare_dsc
 
-        return dsc_loss(emb, *prepare_dsc(emb, label, temperature))
+        return dsc_loss(emb, *prepare_dsc(emb, label, temperature, runner))
     if metric == "cadi":
         from ._cadi_loss import prepare_cadi
 
@@ -245,23 +254,26 @@ def pair_loss(
         if runner._metrics[0].params["measure"] == "calinski_harabasz":
             from ._ivm_loss import ch_loss, groups
 
-            return ch_loss(emb, groups(emb, label))[0]
+            return ch_loss(emb, groups(emb, label, runner))[0]
 
         if runner._metrics[0].params["measure"] == "davies_bouldin":
             from ._db_loss import db_loss
             from ._ivm_loss import groups
 
-            return db_loss(emb, groups(emb, label), runner._metrics[0].params)
+            return db_loss(emb, groups(emb, label, runner), runner._metrics[0].params)
 
         from ._silhouette_loss import silhouette_loss
 
         return silhouette_loss(
-            emb, label, _projection_unit(emb, "Silhouette", allow_collapsed=True)
+            emb,
+            label,
+            _projection_unit(emb, "Silhouette", allow_collapsed=True),
+            runner,
         )
     if metric == "ca_tnc":
         from ._rank_loss import rank_labels, rank_loss
 
-        classes, _ = rank_labels(emb, label, class_aware=True)
+        classes, _ = rank_labels(emb, label, class_aware=True, runner=runner)
         return rank_loss(
             runner,
             emb,
@@ -273,7 +285,7 @@ def pair_loss(
     if metric == "nh":
         from ._rank_loss import prepare_nh, rank_loss
 
-        target = prepare_nh(emb, label, runner._metrics[0].params["k"])
+        target = prepare_nh(emb, label, runner._metrics[0].params["k"], runner)
         return rank_loss(
             runner, emb, objective, temperature, nh_target=target, inspection=inspection
         )

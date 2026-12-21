@@ -1,7 +1,11 @@
 """Local Procrustes (Goldberg and Ritov, eq. 4), first-order envelope derivative."""
 
-import numpy as np
+import math
 
+import numpy as np
+from numba import njit
+
+from ._pair_cpu import blocks, eligible
 from .measures.procrustes import _shift
 
 
@@ -111,6 +115,80 @@ def _check_gradient(grad):
     return grad
 
 
+@njit(cache=True, nogil=True)
+def _planar_fit(points, patches, units, ids, energy, start, step):
+    """Thin polar factors for full-rank two-column cross-products."""
+    n, k, d = patches.shape
+    b = np.empty((k, 2))
+    cross = np.empty((d, 2))
+    grad = np.zeros_like(points)
+    loss = 0.0
+    for i in range(start, n, step):
+        unit = units[i, 0, 0]
+        if not 1e-70 <= unit <= 1e70:
+            return np.nan, grad
+        for t in range(2):
+            mean = 0.0
+            for j in range(k):
+                b[j, t] = (points[ids[i, j], t] - points[ids[i, 0], t]) / unit
+                mean += b[j, t]
+            for j in range(k):
+                b[j, t] -= mean / k
+        xx = xy = yy = squared = 0.0
+        cross.fill(0.0)
+        for j in range(k):
+            x, y = b[j, 0], b[j, 1]
+            squared += x * x + y * y
+            for t in range(d):
+                a = patches[i, j, t]
+                cross[t, 0] += a * x
+                cross[t, 1] += a * y
+        for t in range(d):
+            x, y = cross[t, 0], cross[t, 1]
+            xx += x * x
+            xy += x * y
+            yy += y * y
+        if not 1e-80 < xx + yy < 1e80:
+            return np.nan, grad
+        # A single Jacobi rotation makes the columns orthogonal. Measure
+        # each length directly to avoid subtracting nearly equal eigenvalues.
+        angle = 0.5 * math.atan2(2 * xy, xx - yy)
+        c, s = math.cos(angle), math.sin(angle)
+        left = right = 0.0
+        for t in range(d):
+            x, y = cross[t, 0], cross[t, 1]
+            u, v = c * x + s * y, c * y - s * x
+            cross[t, 0], cross[t, 1] = u, v
+            left += u * u
+            right += v * v
+        left, right = math.sqrt(left), math.sqrt(right)
+        total = energy[i] + squared
+        error = total - 2 * (left + right)
+        # Preserve the SVD's partial polar convention and its direct
+        # residual calculation for rank loss and nearly perfect fits.
+        if right <= 1e-4 * left or error <= 1e-7 * total:
+            return np.nan, grad
+        loss += error / energy[i]
+        for t in range(d):
+            u, v = cross[t, 0] / left, cross[t, 1] / right
+            cross[t, 0], cross[t, 1] = c * u - s * v, s * u + c * v
+        gx = gy = 0.0
+        for j in range(k):
+            x = y = 0.0
+            for t in range(d):
+                x += patches[i, j, t] * cross[t, 0]
+                y += patches[i, j, t] * cross[t, 1]
+            b[j, 0] -= x
+            b[j, 1] -= y
+            gx += b[j, 0]
+            gy += b[j, 1]
+        scale = 2.0 / n / energy[i] / unit
+        for j in range(k):
+            grad[ids[i, j], 0] += (b[j, 0] - gx / k) * scale
+            grad[ids[i, j], 1] += (b[j, 1] - gy / k) * scale
+    return loss / n, grad
+
+
 def proc_loss(runner, emb):
     import torch
 
@@ -121,6 +199,20 @@ def proc_loss(runner, emb):
     if runner.orig.dtype.kind not in "biuf":
         raise TypeError("Procrustes requires real coordinates")
     a, unit, ids, energy = _target(runner, emb)
+    if emb.dtype == torch.float64 and eligible(emb) and a.shape[2] >= 2:
+        from ._rank_loss import _first_order
+
+        parts = blocks(
+            _planar_fit,
+            emb.detach().contiguous().numpy(),
+            a.numpy(),
+            unit.numpy(),
+            ids.numpy(),
+            energy.numpy(),
+        )
+        value = sum(v for v, _ in parts)
+        if math.isfinite(value):
+            return _first_order(emb, "Procrustes", value, sum(g for _, g in parts))
     p = emb[ids]
     if p.requires_grad and (unit < torch.finfo(emb.dtype).tiny).any():
         p.register_hook(_check_gradient)

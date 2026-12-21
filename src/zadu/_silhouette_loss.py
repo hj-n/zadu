@@ -59,11 +59,11 @@ def _distances(emb, unit, ids, counts):
     return torch.where(positive, torch.where(positive, squared, 1.0).sqrt(), 0.0)
 
 
-def silhouette_loss(emb, label, unit):
+def silhouette_loss(emb, label, unit, runner=None):
     """One minus the mean score, including zero scores for singleton rows."""
     from ._class_cpu import class_loss
 
-    partition = groups(emb, label)
+    partition = groups(emb, label, runner)
     return class_loss(emb, unit, partition, lambda y: _reference(y, partition, unit))
 
 

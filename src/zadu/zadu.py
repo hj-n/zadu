@@ -153,6 +153,7 @@ class ZADU:
 
     def __getstate__(self):
         state = self.__dict__.copy()
+        state.pop("_training_labels", None)
         state.pop("_pair_target", None)
         state.pop("_cadi_target", None)
         state.pop("_kl_target", None)
@@ -209,7 +210,7 @@ class ZADU:
         For "gi" use objective="fixed" (default) for the current Delaunay
         faces or "soft" for weighted candidates (temperature defaults to 0.05).
         The full-batch float32 or float64 tensor sets the device and dtype.
-        The loss caches only fixed original-space and pair information.
+        The loss may cache fixed original-space data and label partitions.
         Use measure() for the original score.
         """
         self._validate_objective("loss", objective, temperature)

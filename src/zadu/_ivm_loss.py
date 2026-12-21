@@ -2,20 +2,17 @@
 
 import numpy as np
 
-from .measures.utils.validation import validate_labels
+from ._training_labels import partition as label_partition
 
 
-def label_groups(emb, label, *, metric):
+def label_groups(emb, label, *, metric, runner=None):
     import torch
 
     if label is None:
         raise ValueError(f"label is required for {metric}")
     if isinstance(label, torch.Tensor):
         label = label.detach().cpu().numpy()
-    labels = validate_labels(label, len(emb), min_classes=2)
-    _, first, ids, counts = np.unique(
-        labels, return_index=True, return_inverse=True, return_counts=True
-    )
+    _, first, ids, counts = label_partition(label, len(emb), 2, runner)
     return (
         torch.as_tensor(ids.reshape(-1), dtype=torch.long, device=emb.device),
         torch.as_tensor(counts, dtype=emb.dtype, device=emb.device),
@@ -23,8 +20,8 @@ def label_groups(emb, label, *, metric):
     )
 
 
-def groups(emb, label):
-    partition = label_groups(emb, label, metric="IVM")
+def groups(emb, label, runner=None):
+    partition = label_groups(emb, label, metric="IVM", runner=runner)
     if len(partition[1]) == len(emb):
         raise ValueError("IVM requires fewer classes than observations")
     return partition
