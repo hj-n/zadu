@@ -49,6 +49,7 @@ nav:
   - Guides:
       - Choose measures: guides/choosing-measures.md
       - Evaluate projections: guides/evaluating-projections.md
+      - Train with PyTorch: guides/training.md
       - Evaluate many projections: guides/many-projections.md
       - Pointwise scores: guides/local-scores.md
       - Visualization: guides/visualization.md

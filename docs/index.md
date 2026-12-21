@@ -38,6 +38,7 @@ position along the roll.
 | Task | Where to start |
 | --- | --- |
 | Evaluate your first embedding | [Install](getting-started/installation.md) · [Quickstart](getting-started/quickstart.md) · [Runner API](reference/zadu.md) |
+| Train with PyTorch | [Refine an embedding](guides/training.md) · [Train an encoder](guides/training.md#train-an-encoder) · [Supported objectives](measures/index.md#experimental-training-api) |
 | Look up a measure | [All 22 measures](measures/index.md) · [Pointwise keys](measures/index.md#pointwise-return-keys) · [Direct calls](reference/direct-measures.md) |
 | Compare many embeddings | [Batch and streaming](guides/many-projections.md) · [Memory budgets](guides/execution.md) · [Devices](backends.md) |
 | Report a result | [Reproducibility](guides/reproducibility.md) · [Numerical checks and Lean proofs](correctness/index.md) · [Benchmarks](performance/0.6.0-benchmarks.md) |

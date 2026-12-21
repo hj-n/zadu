@@ -49,6 +49,24 @@ An `EmbeddingResult` has `index`, `result`, and `run_info` attributes.
 evaluation begins. For a stream it is finalized on exhaustion or explicit
 closure; [stream diagnostics](../guides/many-projections.md) are aggregate-only.
 
+## Training methods
+
+[Install PyTorch support for training](../getting-started/installation.md#training-with-pytorch)
+and construct a runner with one supported specification. Both methods
+take the full set of rows. Set measure parameters such as `k` in
+`make_spec()`. Pass training options directly to the method.
+
+| Call | Result |
+| --- | --- |
+| `loss(emb, ...)` | Scalar PyTorch tensor on the input tensor's device, with its dtype |
+| `optimize(init=..., ...)` | NumPy array of coordinates |
+| `optimize(..., return_history=True)` | Pair of coordinates and a dictionary of lists, including step zero |
+
+See [training examples](../guides/training.md) and the
+[objective, label and history key table](../measures/index.md#experimental-training-api).
+A runner with multiple specifications, an evaluation-only measure or
+a configured memory budget raises `NotImplementedError` on training calls.
+
 ## Checking a planned calculation
 
 For a single projection, inspect `runner.last_run_info["metrics"]`. Each item
@@ -82,4 +100,6 @@ Keep rows aligned across inputs. Do not overlap calls on a single runner.
         - measure
         - measure_many
         - iter_measure_many
+        - loss
+        - optimize
       show_root_full_path: false

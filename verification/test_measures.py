@@ -78,9 +78,11 @@ def test_public_comparisons_and_recorded_evidence(metric):
                 assert max(regions["share_error"], regions["formula_error"]) <= tol
 
 
-def python_blocks(path):
+def python_blocks(path, language="python"):
     return re.findall(
-        r"\x60{3}python\n(.*?)\n\x60{3}", path.read_text(encoding="utf-8"), re.S
+        r"\x60{3}" + language + r"\n(.*?)\n\x60{3}",
+        path.read_text(encoding="utf-8"),
+        re.S,
     )
 
 
@@ -94,7 +96,14 @@ def test_readme_tables_and_links():
         if target.startswith("#"):
             assert f"## {target[1:].replace('-', ' ')}\n" in text.lower()
         elif not target.startswith("https://"):
-            assert (README.parent / target).is_file(), target
+            filename, _, anchor = target.partition("#")
+            path = README.parent / filename
+            assert path.is_file(), target
+            if anchor:
+                heading = anchor.replace("-", " ")
+                assert (
+                    f"## {heading}\n" in path.read_text(encoding="utf-8").lower()
+                ), target
 
 
 def check_comparison_table(path, scores):
@@ -115,6 +124,34 @@ def test_readme_examples():
     check_comparison_table(README, scope["scores"])
     assert scope["local_scores"][0]["local_trustworthiness"].shape == (800,)
     assert scope["item"].index == 1
+
+
+def test_training_examples():
+    torch = pytest.importorskip("torch")
+    guide = DOCS / "guides/training.md"
+    # The README reserves py fences for examples requiring the torch extra.
+    (training,) = python_blocks(README, "py")
+    start, compare, history, encoder, labeled = python_blocks(guide)
+    with threadpool_limits(limits=1), torch.random.fork_rng(devices=[]):
+        scope = {}
+        exec(compile(python_blocks(README)[0], str(README), "exec"), scope)
+        exec(compile(training, str(README), "exec"), scope)
+        example = {}
+        for block in (start, compare, history):
+            exec(compile(block, str(guide), "exec"), example)
+        torch.testing.assert_close(scope["refined"], example["both"])
+        assert len(example["history"]["loss"]) == 201
+        assert example["keep"].shape == (800, 2)
+
+        model = {}
+        exec(compile(encoder, str(guide), "exec"), model)
+        assert model["projected"].shape == (100, 2)
+        for parameter in model["encoder"].parameters():
+            assert parameter.grad is not None and torch.isfinite(parameter.grad).all()
+
+        iris = {}
+        exec(compile(labeled, str(guide), "exec"), iris)
+        assert iris["end"].shape == (150, 2)
 
 
 @pytest.fixture(scope="module")

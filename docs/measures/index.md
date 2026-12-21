@@ -72,8 +72,9 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
 
 ## Experimental training API
 
-Install `zadu[torch]` and use one specification per runner. For an
-example, see [Optimize coordinates](stress.md#optimize-coordinates).
+[Install the training version with PyTorch](../getting-started/installation.md#training-with-pytorch)
+and use one specification per runner. See the [training guide](../guides/training.md)
+for coordinate optimization and a PyTorch encoder.
 The 20 measures below support training. Steadiness and Cohesiveness
 (`snc`) and Clustering and External Validation (`c_evm`) support evaluation
 only. Full-batch training cannot enforce a memory budget.

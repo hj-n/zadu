@@ -90,7 +90,7 @@ Short aliases such as `"tnc"` and full IDs such as
 - Labels have shape `(n,)` in the same row order. Use numeric labels or strings
   of a consistent, comparable type.
 - Choose `1 <= k < n`. T&C and class-aware T&C require `k <= n - 2`.
-- ZADU does not standardize features or fit projections. Apply any intended
+- `measure()` evaluates the supplied coordinates without fitting a projection. Apply any intended
   preprocessing before constructing the runner, and record it with the scores.
 
 Input restrictions differ by measure. For example, Pearson needs nonconstant
@@ -101,5 +101,6 @@ pairwise distances, while Neighborhood Hit accepts a single class and returns
 ## Next steps
 
 [Compare PCA and Isomap](../guides/comparing-embeddings.md), find the
-[points with the largest distortions](../guides/local-scores.md), or
+[points with the largest distortions](../guides/local-scores.md),
+[refine a projection with PyTorch](../guides/training.md), or
 [select measures for your question](../guides/choosing-measures.md).

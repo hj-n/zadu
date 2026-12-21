@@ -5,7 +5,7 @@ installation, see [Migrating from 0.5.4](../guides/migration.md).
 
 ## Base package
 
-Install the version used in these examples and check which module Python loads.
+For the evaluation examples, install the base package and check which module Python loads.
 
 ```bash
 python -m pip install "zadu==0.6.0"
@@ -17,6 +17,24 @@ scikit-learn, Numba, HDBSCAN, and threadpoolctl. Matplotlib, MLX, and PyTorch
 are optional.
 
 Continue to the [quickstart](quickstart.md) for a first evaluation.
+
+## Training with PyTorch
+
+The experimental `loss()` and `optimize()` methods are available in the
+0.6.1 development branch. The published 0.6.0 package supports evaluation.
+For the [training guide](../guides/training.md), install the source with
+the PyTorch extra in a fresh environment.
+
+```bash
+git clone --branch codex/differentiable-zadu-0.6.1 https://github.com/hj-n/zadu.git
+cd zadu
+python -m pip install -e ".[torch]"
+python -c "import torch, zadu; print(torch.__version__, zadu.ZADU.optimize)"
+```
+
+If you already have this branch checked out, run just the two Python
+commands from the repository root. CPU training works without a GPU.
+See [training devices](../measures/index.md#training-devices) for MPS and CUDA.
 
 ## Optional visualization
 
