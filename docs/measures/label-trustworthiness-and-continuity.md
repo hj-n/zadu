@@ -167,8 +167,8 @@ scores = runner.measure(projection, label=labels)[0]
 
 For trainable coordinates `y`, call
 `runner.loss(y, label=labels, objective="mean").backward()`.
-The implementation uses PyTorch on CPU in float64 and transfers
-the scalar and gradients to the input tensor's device and dtype.
+The fit uses CPU float64 and returns the scalar and gradients in the
+input tensor's dtype on its device.
 It reuses the original pair scores for a fixed label partition and
 temperature. Both directions and `loss` are recorded before training
 and after each update, even for a single-direction objective.

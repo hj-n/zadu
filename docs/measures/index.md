@@ -70,6 +70,75 @@ projection. See the [dedicated guide](gap-index.md) for regional output.
     adaptation retains the upstream MIT license and pinned provenance; see the
     [third-party notice](https://github.com/hj-n/zadu/blob/master/THIRD_PARTY_NOTICES.md).
 
+## Experimental training API
+
+Install `zadu[torch]` and use one specification per runner. For an
+example, see [Optimize coordinates](stress.md#optimize-coordinates).
+The 20 measures below support training. Steadiness and Cohesiveness
+(`snc`) and Clustering and External Validation (`c_evm`) support evaluation
+only. Full-batch training cannot enforce a memory budget.
+
+- `runner.loss(y, ...)` returns a scalar on the input tensor's device
+  in its dtype (float32 or float64). Pass the entire embedding.
+- `runner.optimize(init=..., ...)` returns a NumPy array. With
+  `return_history=True`, it returns `(embedding, history)`. Each list
+  starts at step 0 and contains `steps + 1` entries. The default is
+  200 Adam updates at `lr=0.1` in coordinate units.
+- Use the same `label`, `objective` and `temperature` arguments with
+  both calls. A required label supplies one class per observation.
+  Omit unused arguments. Configure measure parameters such as `k` or
+  `method` in the specification.
+- `history["loss"]` tracks the minimized objective. Keys beginning
+  with `soft_` describe the training approximation. Call `measure()`
+  to evaluate the returned embedding.
+
+| Alias | Label required | Objective choices, default first | Temperature | History keys besides `loss` |
+| --- | --- | --- | --- | --- |
+| `stress` | No | — | — | `stress` |
+| `sn_stress` | No | — | — | `scale_normalized_stress` |
+| `nm_stress` | No | — | — | `non_metric_stress` |
+| `pr` | No | — | — | `pearson_r` |
+| `srho` | No | — | 0.05 | `soft_spearman_rho` |
+| `kl_div` | No | — | — | `kl_divergence` |
+| `dtm` | No | — | — | `distance_to_measure` |
+| `proc` | No | — | — | `procrustes` |
+| `topo` | No | — | — | `topographic_product` |
+| `tnc` | No | `mean`, `trustworthiness`, `continuity` | 0.05 | `soft_trustworthiness`, `soft_continuity` |
+| `ca_tnc` | Yes | `mean`, `trustworthiness`, `continuity` | 0.05 | `soft_ca_trustworthiness`, `soft_ca_continuity` |
+| `mrre` | No | `mean`, `false`, `missing` | 0.05 | `soft_mrre_false`, `soft_mrre_missing` |
+| `lcmc` | No | — | 0.05 | `soft_lcmc` |
+| `nh` | Yes | — | 0.05 | `soft_neighborhood_hit` |
+| `nd` | No | — | 0.05 | `soft_neighbor_dissimilarity` |
+| `ivm` | Yes | — | — | Selected `measure` key, one of `silhouette`, `calinski_harabasz`, `davies_bouldin` |
+| `dsc` | Yes | — | 0.05 | `soft_distance_consistency` |
+| `cadi` | Yes | — | — | `class_angular_distortion_index` |
+| `l_tnc` | Yes | `mean`, `trustworthiness`, `continuity` | 0.05 for DSC only | `soft_label_trustworthiness`, `soft_label_continuity` for DSC. CH-A drops `soft_` |
+| `gi` | No | `fixed`, `soft` | 0.05 for `soft` only | `gap_index` |
+
+For `tnc`, `ca_tnc` and `mrre`, a single direction records only its
+own score. Label T&C always records both. Temperatures must be positive
+and finite. Their units depend on the measure.
+
+The returned coordinates are the last iterate except for `gi`, which
+returns the earliest minimum of the exact `gap_index` history. CADI
+samples once per optimization. Use an integer `random_seed` in its
+specification for repeatable comparisons with separate loss calls.
+For t-SNE KL, `scale="optimal"` is evaluation only.
+
+### Training devices
+
+`optimize()` defaults to CPU float64. On supported Macs, `device="mps"`
+uses two-dimensional float32 coordinates. Use CPU optimization for
+density KL, SNE KL, Chazal DTM, CH and Davies–Bouldin. Their `loss()`
+methods still accept MPS tensors. For CUDA training use `loss()` with
+a PyTorch optimizer.
+
+An MPS tensor can involve CPU work. For `srho`, `topo`, `l_tnc` and
+`gi`, the CPU computes the objective and gradient while MPS runs Adam.
+Non-metric Stress fits its monotone regression on CPU. Other objectives
+can use CPU fallback calculations depending on input size, numerical
+checks and Metal availability.
+
 ## Parameters and input restrictions
 
 ### Neighborhood size

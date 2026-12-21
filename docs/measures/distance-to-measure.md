@@ -59,7 +59,8 @@ For a trainable float32 or float64 PyTorch tensor `y`, use
 `runner.loss(y).backward()`. The loss equals the selected DTM score.
 `history["loss"]` and `history["distance_to_measure"]` both include the
 initial point and every update. The [coordinate optimizer](stress.md#optimize-coordinates)
-runs full-batch Adam in CPU float64 and returns the last update.
+defaults to CPU float64 and returns the last update. Only the TopoAE
+variant supports [MPS optimization](index.md#training-devices).
 
 TopoAE uses the same density shares as
 [density KL](kl-divergence.md#density). The gradient includes changes in

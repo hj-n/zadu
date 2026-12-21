@@ -143,8 +143,8 @@ four equally spaced vertices of a regular simplex in both spaces and
 The first derivative includes the moving threshold and the RMS divisor.
 The implementation takes the zero subgradient at a zero distance or a
 zero rank excess. A completely collapsed projection has no RMS scale.
-The first-order kernel runs in CPU float64, including for tensors copied
-from accelerators. T stores a quadratic original penalty table. C alone
+First derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+On CPU, T stores a quadratic original penalty table. C alone
 stores the original neighbors including boundary ties and compares them
 against all candidates. For fixed embedding dimension this costs O(n²k)
 per step without boundary ties, up to O(n³) with extensive ties.

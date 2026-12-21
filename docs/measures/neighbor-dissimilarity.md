@@ -165,8 +165,8 @@ tends to zero. A cutoff tie receives equal soft weights, while `measure()`
 selects by index. The exact score can worsen even as the loss falls.
 Check it on the final projection and at intermediate steps when possible.
 
-The CPU float64 implementation computes first derivatives and transfers
-accelerator inputs to CPU. It caches the original shared matrix for the
+First derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+The CPU implementation caches the original shared matrix for the
 latest temperature. Dense products require O(n³) work per optimization step
 at fixed projection width and O(n²) memory. This cost applies to training.
 Exact evaluation continues to use binary graphs and sparse products.

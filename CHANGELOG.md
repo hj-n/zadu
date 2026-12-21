@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Documented training arguments, history keys and device support across
+  all 20 trainable measures. Both Gap Index entry points now require a
+  single objective name when supplied and reject arrays consistently.
+
 - Accelerated two-dimensional CPU training for local Procrustes and
   DSC-based Label T&C. Repeated losses can reuse a validated label
   partition. Editing labels in place invalidates the partition.

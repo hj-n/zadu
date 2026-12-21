@@ -127,8 +127,9 @@ moves points within each class.
 With one class, unique labels for all points, or k = n − 1, the score
 is constant with zero gradient, even if all points coincide. Otherwise
 a collapsed projection has no RMS scale. The CPU float64 kernel computes
-first derivatives through both the threshold and RMS scale. Accelerator
-inputs require a CPU transfer. The kernel stores O(n) label IDs, streams
+first derivatives through both the threshold and RMS scale. Supported
+[MPS kernels](index.md#training-devices) also compute these derivatives.
+The CPU kernel stores O(n) label IDs, streams
 one row per worker and takes O(n²) work per step at fixed embedding
 width and a bounded number of threshold iterations.
 

@@ -135,8 +135,8 @@ need not agree when the spaces are swapped.
 For fixed embedding width and a bounded number of threshold iterations,
 one step takes O(n²k) work. False and mean cache a quadratic original rank
 table. Missing alone caches only the original neighbor lists. The kernel
-streams projected positions with linear scratch per worker. It computes
-first derivatives on CPU in float64, including for accelerator tensors.
+streams projected positions with linear scratch per CPU worker. First
+derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
 
 ## Verification
 

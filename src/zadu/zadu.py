@@ -174,6 +174,10 @@ class ZADU:
     def loss(self, emb, *, label=None, objective=None, temperature=None):
         """Return a scalar PyTorch objective for one measure (experimental).
 
+        Supply one full embedding as a float32 or float64 PyTorch tensor.
+        The scalar has the same dtype and device. Pass one label per row
+        for "ca_tnc", "l_tnc", "nh", "dsc", "ivm" and "cadi" only.
+
         Use squared scores for "stress", "sn_stress" and "nm_stress",
         1 - r for "pr",
         or KL in nats for "kl_div" with method="density" (default),
@@ -209,7 +213,6 @@ class ZADU:
         log distances with those indices fixed. Omit temperature.
         For "gi" use objective="fixed" (default) for the current Delaunay
         faces or "soft" for weighted candidates (temperature defaults to 0.05).
-        The full-batch float32 or float64 tensor sets the device and dtype.
         The loss may cache fixed original-space data and label partitions.
         Use measure() for the original score.
         """
@@ -249,7 +252,9 @@ class ZADU:
         metric = self._definitions[0].alias
         params = self._metrics[0].params
         if metric == "gi":
-            if objective is not None and objective not in ("fixed", "soft"):
+            if objective is not None and (
+                not isinstance(objective, str) or objective not in ("fixed", "soft")
+            ):
                 raise ValueError("GI objective must be 'fixed' or 'soft'")
             if temperature is not None and objective != "soft":
                 raise ValueError("GI temperature requires objective='soft'")
@@ -311,17 +316,20 @@ class ZADU:
         Unsupported kernel sizes and sensitive steps use the existing
         checked loss calculation, which may involve CPU work.
 
-        Pass label= for fixed-label IVM, CADI, DSC and NH objectives.
+        Pass label= for "ca_tnc", "l_tnc", "nh", "dsc", "ivm" and "cadi" only.
+        The objective and temperature options follow loss().
         Sampled CADI draws once per optimization, controlled by random_seed
         in the specification independently of random_state.
-        Return the final NumPy array, or (array, history) with return_history.
-        The "loss" and score lists include the initial state at index zero and
-        the result of every step. The score key matches measure() ("stress",
-        "scale_normalized_stress", "pearson_r", "kl_divergence", "distance_to_measure",
-        "silhouette", "calinski_harabasz", "davies_bouldin", "class_angular_distortion_index"
-        "procrustes" or "non_metric_stress").
-        For "tnc" and "mrre", objective and temperature follow loss().
-        History contains loss and the selected soft_trustworthiness and/or
+        Return a NumPy array, or (array, history) with return_history=True.
+        Each history list has steps + 1 entries including the starting
+        coordinates. The array is the final iterate except for "gi" below.
+        "loss" is the minimized objective. Score keys for exact objectives
+        include "stress", "scale_normalized_stress", "non_metric_stress",
+        "pearson_r", "kl_divergence", "distance_to_measure", "procrustes",
+        "silhouette", "calinski_harabasz", "davies_bouldin" and
+        "class_angular_distortion_index".
+        For "tnc" and "mrre", history includes the selected
+        soft_trustworthiness and/or
         soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
         For "ca_tnc" pass label= and select the same objective as "tnc".
         History includes soft_ca_trustworthiness and/or soft_ca_continuity.
@@ -331,7 +339,8 @@ class ZADU:
         For "srho" history contains loss and soft_spearman_rho.
         For "dsc" history contains loss and soft_distance_consistency.
         For "l_tnc" pass label=. History includes both label_trustworthiness
-        and label_continuity, prefixed with soft_ when using DSC.
+        and label_continuity even for single-direction training. DSC
+        prefixes both keys with soft_.
         For "topo" history records loss and the signed topographic_product.
         For "gi" return the earliest iterate with minimum exact gap_index.
         History contains every loss and gap_index, including the final trial.

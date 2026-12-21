@@ -112,8 +112,8 @@ as temperature tends to zero. With distinct projected distances the limit
 recovers exact LCMC. A low temperature can saturate the gradients.
 
 When k = n − 1 the loss, score and gradient are zero. Otherwise a collapsed
-projection has no RMS scale. The CPU float64 kernel computes first
-derivatives and transfers data for accelerator inputs. It caches the
+projection has no RMS scale. First derivatives use CPU float64 or a
+supported [MPS kernel](index.md#training-devices). The CPU path caches the
 original neighbor IDs and streams projected rows, using O(nk) target
 storage and O(n²) work per step at fixed embedding width and a bounded
 number of threshold iterations.

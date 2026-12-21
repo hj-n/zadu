@@ -124,8 +124,8 @@ differ from exact shared priorities. Use `measure()` for evaluation.
 Check class agreement and within-class neighborhood preservation separately.
 
 As in ordinary T&C, a fully collapsed projection has no RMS scale.
-First derivatives are computed on CPU in float64, including for tensors
-copied from accelerators. CA-T stores a quadratic penalty table. CA-C
+First derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+On CPU, CA-T stores a quadratic penalty table. CA-C
 alone stores the original neighborhood prefix including boundary ties.
 
 ## Verification

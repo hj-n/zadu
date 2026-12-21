@@ -65,8 +65,9 @@ reduces each fixed patch to k columns while preserving the fit.
 The **first-order** derivative uses the optimal alignment at the
 current coordinates. Holding that alignment fixed when taking the
 derivative avoids differentiating singular vectors at repeated singular
-values. Higher-order derivatives are unsupported. For MPS tensors the
-small SVD runs on CPU.
+values. Higher-order derivatives are unsupported. Supported 2D fits
+can run on CPU or [MPS](index.md#training-devices). The general MPS
+fallback computes the small SVD on CPU.
 
 - A rank-deficient cross-product can have several optimal alignments.
   Only numerically nonzero singular directions contribute to the
@@ -77,7 +78,8 @@ small SVD runs on CPU.
   more observations and changes the objective. Check neighbor retention
   at a common cutoff when comparing different k values.
 - To avoid amplifying roundoff at a perfect fit, `optimize()` leaves the
-  start unchanged if its score is at most (32 × float64 machine epsilon)².
+  start unchanged if its score is at most (32 × machine epsilon)²
+  in the training dtype.
   In this case every history entry repeats the initial score.
 
 ## Can a perfect fit hide lost neighbors?

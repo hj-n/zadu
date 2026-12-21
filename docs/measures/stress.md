@@ -73,7 +73,9 @@ score = runner.measure(embedding)[0]["stress"]
 - An array or tensor initializes the coordinates directly. Its width
   determines the output dimension and must match `n_components` if supplied.
   The optimizer uses a private copy and rejects fully collapsed starts.
-- The optimizer runs full-batch Adam on the CPU in float64. The defaults
+- The optimizer defaults to full-batch Adam on the CPU in float64.
+  For 2D float32 on Apple GPUs, see [Training devices](index.md#training-devices).
+  The defaults
   are 200 updates and a learning rate of 0.1. The learning rate is in
   coordinate units and may need adjustment when you rescale your data.
   For other optimizers or devices, use `loss()` with your own PyTorch loop.

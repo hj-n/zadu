@@ -171,8 +171,10 @@ Scaling the coordinates changes both SNE and t-SNE. Collapsing all points
 gives a uniform Q and zero gradient for these two objectives. All three
 methods require a noncollapsed start for `optimize()`.
 
-The [coordinate optimizer](stress.md#optimize-coordinates) runs full-batch
-Adam in CPU float64 without random jitter or early exaggeration. Other solvers can
+The [coordinate optimizer](stress.md#optimize-coordinates) defaults to
+CPU float64 Adam without random jitter or early exaggeration. Only t-SNE
+with `scale="none"` supports [MPS optimization](index.md#training-devices).
+Other solvers can
 reach different layouts with the same objective. Pair storage grows
 quadratically with the sample count. Use float64 for numerical checks.
 For t-SNE, `scale="optimal"` remains available through `measure()` only.

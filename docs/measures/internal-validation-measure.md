@@ -67,8 +67,10 @@ For trainable PyTorch coordinates `y`, call
 `runner.loss(y, label=labels).backward()`. The objective is
 **1 − mean Silhouette**. The two history keys are `loss` and
 `silhouette`. Each includes the start and every update.
-The [coordinate optimizer](stress.md#optimize-coordinates) runs full-batch
-Adam in CPU float64. Pair storage grows quadratically with sample count.
+The [coordinate optimizer](stress.md#optimize-coordinates) defaults to
+CPU float64. Only Silhouette supports [MPS optimization](index.md#training-devices).
+The 2D CPU float64 fast path streams distances one row at a time.
+The general PyTorch implementation can require quadratic pair storage.
 See also [CH refinement](#experimental-ch-refinement) and
 [DB refinement](#experimental-db-refinement).
 
