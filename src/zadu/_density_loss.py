@@ -22,10 +22,19 @@ def _original_density(runner, emb):
 
 def density_pair(runner, emb, unit):
     """Reuse fixed input shares and differentiate the full projected kernel."""
-    import torch
+    from ._profile_cpu import profile
 
     p = _original_density(runner, emb)
     sigma = runner._metrics[0].params["sigma"]
+    rows = profile(
+        emb, unit, lambda points: _torch_rows(points, unit, sigma), sigma=sigma
+    )
+    return p, rows / rows.sum()
+
+
+def _torch_rows(emb, unit, sigma):
+    import torch
+
     # The binary unit cancels out. Scale down before subtraction to avoid
     # overflow, and scale up afterwards to tolerate large constant columns.
     points = emb / unit if unit >= 1 else emb
@@ -48,8 +57,7 @@ def density_pair(runner, emb, unit):
         energy = sum(((delta / diameter) / width).square() for delta in differences())
     else:
         energy = (squared / diameter2) / sigma
-    rows = torch.exp(-energy).sum(dim=1)
-    return p, rows / rows.sum()
+    return torch.exp(-energy).sum(dim=1)
 
 
 def density_kl(runner, emb, unit):

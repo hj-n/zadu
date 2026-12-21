@@ -95,7 +95,7 @@ def _exact_loss(y, *, x, blocks, divisor):
     return total / (2 * int(mass[-1]) * divisor)
 
 
-def prepare_cadi(runner, emb, label):
+def prepare_cadi(runner, emb, label, *, gather=False):
     """Freeze just this call's labels and draws, including for a mutable RNG."""
     import torch
 
@@ -110,11 +110,55 @@ def prepare_cadi(runner, emb, label):
     divisor = 1 if params["scale"] == "paper" else 4
     if mode == "exact":
         return partial(_exact_loss, x=x, blocks=blocks, divisor=divisor)
-    rng = np.random.default_rng(params["random_seed"])
+    seed = params["random_seed"]
+    # A mutable generator and an unseeded draw must advance on every call.
+    # The ordered indices and sizes determine the complete sampling layout.
+    key = None
+    if isinstance(seed, (int, np.integer)):
+        key = (
+            int(seed),
+            gather,
+            mode,
+            params["n_triplets"],
+            divisor,
+            emb.device,
+            emb.dtype,
+            blocks[0].tobytes(),
+            blocks[1].tobytes(),
+        )
+        cached = getattr(runner, "_cadi_target", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+    rng = np.random.default_rng(seed)
     indices, targets = _sample(x, blocks, rng, params["n_triplets"], mode == "legacy")
-    return partial(
-        _sample_loss,
-        indices=torch.as_tensor(indices, device=emb.device),
-        targets=emb.new_tensor(targets),
-        divisor=divisor,
-    )
+    with torch.inference_mode(False), torch.no_grad():
+        objective = partial(
+            _sample_loss,
+            indices=torch.as_tensor(indices, device=emb.device),
+            targets=emb.new_tensor(targets),
+            divisor=divisor,
+        )
+        if gather:
+            # Invert the fixed triplets once for deterministic per-point sums.
+            order, offsets = _incidence(indices.ravel(), len(emb))
+            objective.gather = tuple(
+                torch.as_tensor(a, device=emb.device) for a in (order, offsets)
+            )
+    if key is not None:
+        runner._cadi_target = key, objective
+    return objective
+
+
+@njit(cache=True)
+def _incidence(ids, n):
+    offsets = np.zeros(n + 1, dtype=np.int32)
+    for i in ids:
+        offsets[i + 1] += 1
+    for i in range(n):
+        offsets[i + 1] += offsets[i]
+    pos = offsets.copy()
+    order = np.empty(len(ids), dtype=np.int32)
+    for j, i in enumerate(ids):
+        order[pos[i]] = j
+        pos[i] += 1
+    return order, offsets

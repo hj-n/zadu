@@ -154,15 +154,20 @@ class ZADU:
     def __getstate__(self):
         state = self.__dict__.copy()
         state.pop("_pair_target", None)
+        state.pop("_cadi_target", None)
         state.pop("_kl_target", None)
         state.pop("_density_target", None)
         state.pop("_chazal_target", None)
         state.pop("_proc_target", None)
+        state.pop("_metal_proc_target", None)
         state.pop("_rank_target", None)
+        state.pop("_metal_rank_target", None)
         state.pop("_nd_target", None)
+        state.pop("_metal_nd_target", None)
         state.pop("_srho_target", None)
         state.pop("_l_tnc_target", None)
         state.pop("_topo_target", None)
+        state.pop("_gi_target", None)
         return state
 
     def loss(self, emb, *, label=None, objective=None, temperature=None):
@@ -289,12 +294,21 @@ class ZADU:
         return_history=False,
         objective=None,
         temperature=None,
+        device="cpu",
     ):
         """Optimize a full embedding with Adam (experimental).
 
         Start from "pca", "random", or a copy of caller-supplied coordinates.
         Generated embeddings default to two components. Only "random" uses
-        random_state. Training runs on CPU in float64 using optional PyTorch.
+        random_state. The default device="cpu" uses PyTorch float64.
+        Use device="mps" for 2D float32 Adam on Apple GPUs with stress,
+        sn_stress, pr, kl_div (tsne, scale="none"), tnc, ca_tnc, mrre,
+        lcmc, nh, nd, dtm (topoae), ivm (silhouette), dsc, cadi and proc.
+        For nm_stress the isotonic fit runs on CPU. For srho, topo, l_tnc
+        and gi the CPU computes the objective and gradient, with Adam on MPS.
+        The result is a NumPy array in the training dtype.
+        Unsupported kernel sizes and sensitive steps use the existing
+        checked loss calculation, which may involve CPU work.
 
         Pass label= for fixed-label IVM, CADI, DSC and NH objectives.
         Sampled CADI draws once per optimization, controlled by random_seed
@@ -335,6 +349,7 @@ class ZADU:
             random_state=random_state,
             return_history=return_history,
             direction=objective,
+            device=device,
             temperature=temperature,
         )
 

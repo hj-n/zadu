@@ -172,7 +172,27 @@ def _legalize(points, seed):
     return faces
 
 
-def triangulate(embedded):
+def _reuse(coords, points, hull, ids, previous):
+    """Certify a previous row-index mesh against the current coordinates."""
+    inverse = np.empty(len(ids), dtype=np.intp)
+    inverse[ids] = np.arange(len(ids))
+    faces = inverse[previous]
+    areas = [_turn(points[a], points[b], points[c]) for a, b, c in faces.tolist()]
+    if 0 in areas:
+        return None
+    # The stored triples are in row order. Restore CCW orientation and
+    # check every oriented edge against the current exact convex hull.
+    reverse = np.array([a < 0 for a in areas])
+    faces[reverse] = faces[reverse, ::-1]
+    quads = _mesh_edges(faces, len(ids), hull)
+    if quads is None or not _legal_edges(coords, points, quads):
+        return None
+    areas = list(map(abs, areas))
+    total = sum(areas)
+    return previous, np.array([a / total for a in areas])
+
+
+def triangulate(embedded, *, previous=None):
     """Return original row triples and their exact projected area shares."""
     coords, _ = integer_rows(embedded.tolist())
     ids = sorted(range(len(coords)), key=coords.__getitem__)
@@ -184,7 +204,12 @@ def triangulate(embedded):
         raise ValueError(
             "Gap Index requires at least three non-collinear embedded points"
         )
-    faces, areas = _faces(embedded[ids], points, fallback, hull)
+    ordered = embedded[ids]
+    if previous is not None and len(previous) == len(fallback):
+        reused = _reuse(ordered, points, hull, ids, previous)
+        if reused is not None:
+            return reused
+    faces, areas = _faces(ordered, points, fallback, hull)
     if len(faces) != 2 * len(ids) - 2 - len(hull) or not np.all(
         np.bincount(faces.ravel(), minlength=len(ids))
     ):

@@ -4,6 +4,7 @@ import numpy as np
 from numba import njit
 from scipy.spatial.distance import pdist, squareform
 
+from ._pair_cpu import cpu_pool, row_blocks
 from .backends import NumpyResourceProvider
 from .kernels import ranking, topographic
 from .measures.utils.knn import knn
@@ -72,6 +73,85 @@ def _gradient(y, original, projected, weights):
     return gradient
 
 
+@njit(cache=True, nogil=True)
+def _sweep(points, order, axis, guard, ids, uncertain, start, stop):
+    """Prune only beyond a certified coordinate lower bound."""
+    n, k = ids.shape
+    best = np.empty(k + 1)
+    for position in range(start, stop):
+        i = order[position]
+        best.fill(np.inf)
+        for step in (-1, 1):
+            t = position + step
+            while 0 <= t < n:
+                j = order[t]
+                dx = points[i, axis] - points[j, axis]
+                if dx * dx > best[k - 1] * guard:
+                    break
+                dy = points[i, 1 - axis] - points[j, 1 - axis]
+                value = dx * dx + dy * dy
+                if value < best[k]:
+                    slot = k
+                    while slot > 0 and value < best[slot - 1]:
+                        best[slot] = best[slot - 1]
+                        if slot < k:
+                            ids[i, slot] = ids[i, slot - 1]
+                        slot -= 1
+                    best[slot] = value
+                    if slot < k:
+                        ids[i, slot] = j
+                t += step
+        for r in range(k):
+            if best[r] * guard >= best[r + 1]:
+                uncertain[i] = True
+                break
+
+
+def _neighbors(y, k, threads):
+    n = len(y)
+    if y.shape[1] != 2 or not 1 <= k <= 32 or n < 64 or k * 4 >= n:
+        return knn(y, k)
+    guard = ranking._guard(y)
+    if guard is None:
+        return knn(y, k)
+    axis = int(np.argmax(np.ptp(y, axis=0)))
+    order = np.argsort(y[:, axis], kind="stable")
+    ids = np.zeros((n, k), dtype=np.int32)
+    uncertain = np.zeros(n, dtype=np.bool_)
+    workers = min(4, threads, max(1, n // 384))
+    row_blocks(
+        cpu_pool(workers), workers, n, _sweep, y, order, axis, guard, ids, uncertain
+    )
+    # Ties or overlapping error intervals use the evaluator's exact order.
+    if uncertain.any():
+        if uncertain.sum() > n // 16:
+            return knn(y, k)
+        stats = ranking.RankStats()
+        for i in np.flatnonzero(uncertain):
+            row = ranking.squared_block(y, i, i + 1)[0]
+            ids[i] = ranking._order(y, i, row, k, guard, stats).indices[:k]
+    return ids
+
+
+@njit(cache=True, nogil=True)
+def _log_differences(y, a, b, start):
+    result = np.empty(a.shape, dtype=np.float64)
+    for i in range(len(a)):
+        for r in range(a.shape[1]):
+            left, right = a[i, r], b[i, r]
+            ax = y[start + i, 0] - y[left, 0]
+            ay = y[start + i, 1] - y[left, 1]
+            bx = y[start + i, 0] - y[right, 0]
+            by = y[start + i, 1] - y[right, 1]
+            u, v = ax * ax + ay * ay, bx * bx + by * by
+            if u == 0 or v == 0:
+                raise ValueError(
+                    "Topographic Product is undefined for zero-distance embedded-space neighbors (coincident points)"
+                )
+            result[i, r] = 0.5 * (np.log(v) - np.log(u))
+    return result
+
+
 def topo_loss(runner, emb, history=None):
     import torch
 
@@ -81,7 +161,7 @@ def topo_loss(runner, emb, history=None):
     weights, logs = _target(runner, k)
     original = runner.orig_knn_indices[:, :k]
     y = np.ascontiguousarray(emb.detach().cpu().double().numpy())
-    projected = knn(y, k)
+    projected = _neighbors(y, k, torch.get_num_threads())
     if logs is None:
         xdiff = topographic._differences(
             runner.orig,
@@ -98,7 +178,13 @@ def topo_loss(runner, emb, history=None):
             return logs[rows, b] - logs[rows, a]
 
         width = y.shape[1]
-    ydiff = topographic._differences(y, "embedded", None, None, k)
+    if y.shape[1] == 2 and k <= 32 and ranking._guard(y) is not None:
+
+        def ydiff(a, b, start):
+            return _log_differences(y, a, b, start)
+
+    else:
+        ydiff = topographic._differences(y, "embedded", None, None, k)
     block_rows = max(1, ranking.DEFAULT_WORK_BYTES // (16 * k * (width + 5)))
     score = float(
         topographic.prefix_scores(original, projected, block_rows, xdiff, ydiff)[-1]

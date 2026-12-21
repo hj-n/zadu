@@ -5,6 +5,8 @@ Differentiable Surface Triangulation (2021), doi:10.1145/3478513.3480554.
 Here the sigmoid uses normalized empty-circle clearance on a one-flip set.
 """
 
+from typing import NamedTuple
+
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -76,15 +78,23 @@ def _weighted_score(p, q, floor):
     return (diff * (weights / weights.clamp_min(floor))).sum() / weights.sum()
 
 
+class _AreaCache(NamedTuple):
+    triangles: np.ndarray
+    n_faces: int
+    areas: list
+    hard: np.ndarray
+    soft: np.ndarray
+
+
 class GapObjective:
-    """Cache exact, unnormalized original areas only for the previous call."""
+    """Retain one mesh and its fixed input areas. Never retain a torch graph."""
 
     def __init__(self, runner, objective, temperature):
         self.x = runner.orig
         params = runner._metrics[0].params
         self.metric = params["metric"]
         self.floor = params["denominator_floor"]
-        self.cache = {}
+        self.runner = runner
         self.soft = objective == "soft"
         self.tau = validate_positive_real(
             0.05 if temperature is None else temperature, "temperature"
@@ -92,19 +102,30 @@ class GapObjective:
         if self.tau < np.finfo(float).tiny:
             raise ValueError("temperature is too small for float64")
 
-    def _original(self, faces):
-        if callable(self.metric):
-            return _area_squares(self.x, faces, self.metric)
-        keys = [tuple(row) for row in faces.tolist()]
-        missing = [i for i, key in enumerate(keys) if key not in self.cache]
-        if missing:
-            values = _area_squares(self.x, faces[missing], self.metric)
-            self.cache.update(
-                (keys[i], v) for i, v in zip(missing, values, strict=True)
+    def _original(self, faces, n_faces, cached):
+        if (
+            cached is not None
+            and n_faces == cached.n_faces
+            and np.array_equal(faces, cached.triangles)
+        ):
+            return cached.hard, cached.soft
+        if cached is None:
+            areas = _area_squares(self.x, faces, self.metric)
+        else:
+            saved = dict(
+                zip(map(tuple, cached.triangles.tolist()), cached.areas, strict=True)
             )
-        areas = [self.cache[key] for key in keys]
-        self.cache = dict(zip(keys, areas, strict=True))
-        return areas
+            keys = list(map(tuple, faces.tolist()))
+            missing = [i for i, key in enumerate(keys) if key not in saved]
+            if missing:
+                values = _area_squares(self.x, faces[missing], self.metric)
+                saved.update((keys[i], v) for i, v in zip(missing, values, strict=True))
+            areas = [saved[key] for key in keys]
+        hard = _area_shares(areas[:n_faces])
+        soft = _area_shares(areas) if len(faces) > n_faces else hard
+        if not callable(self.metric):
+            self.runner._gi_target = _AreaCache(faces, n_faces, areas, hard, soft)
+        return hard, soft
 
     def __call__(self, emb):
         import torch
@@ -112,7 +133,9 @@ class GapObjective:
         # Triangulate the original stored coordinates, including exact ties.
         raw = emb.cpu().double()
         _, points = _validate_inputs(self.x, raw.detach().numpy(), self.metric)
-        faces, q_exact = triangulate(points)
+        cached = getattr(self.runner, "_gi_target", None)
+        previous = None if cached is None else cached.triangles[: cached.n_faces]
+        faces, q_exact = triangulate(points, previous=previous)
         # A binary rescaling preserves coordinate differences even at large offsets.
         exponent = int(np.frexp(np.max(np.abs(points)))[1])
         y = raw / (2.0 ** (exponent - 1))
@@ -121,8 +144,7 @@ class GapObjective:
             triangles = np.concatenate((faces, extra))
         else:
             triangles = faces
-        areas = self._original(triangles)
-        p_exact = _area_shares(areas[: len(faces)])
+        p_exact, original = self._original(triangles, len(faces), cached)
         hard, _ = _score(p_exact, q_exact, self.floor)
         a, b, c = y[triangles].unbind(1)
         u, v = b - a, c - a
@@ -133,7 +155,6 @@ class GapObjective:
             )
         if self.soft and len(points) > 3:
             inclusion = _inclusion(y, triangles, u, v, det, self.tau)
-            original = _area_shares(areas)
             p = torch.from_numpy(original) * inclusion
             projected = det.abs()
             if hard == 0:

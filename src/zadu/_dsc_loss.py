@@ -22,12 +22,19 @@ def prepare_dsc(emb, label, temperature):
 
 def dsc_loss(emb, partition, tau):
     """Mean soft failure. Differentiate through both centers and total scatter."""
+    from ._class_cpu import class_loss
+
+    unit = _projection_unit(emb, "DSC")
+    return class_loss(
+        emb, unit, partition, lambda y: _reference(y, partition, tau, unit), tau
+    )
+
+
+def _reference(emb, partition, tau, unit):
     import torch
 
     ids, counts, _ = partition
-    residuals, base, means = centered_groups(
-        emb, partition, _projection_unit(emb, "DSC")
-    )
+    residuals, base, means = centered_groups(emb, partition, unit)
     centers = base + means
     centers = centers - centers[0]
     grand = (centers * counts[:, None]).sum(dim=0) / len(ids)

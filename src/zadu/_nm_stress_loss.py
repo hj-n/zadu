@@ -3,6 +3,7 @@
 import numpy as np
 from numba import njit
 
+from ._pair_cpu import _parallel, cpu_pool
 from .kernels import isotonic, pair_ranks
 
 
@@ -34,19 +35,12 @@ def _project(keys, values, ids, primary, stack):
     """Fit in original-distance order and scatter back to condensed order."""
     weights, sums, errors = stack["weight"], stack["sum"], stack["error"]
     top, _ = isotonic._pool(keys, values, primary, 0, 1.0, weights, sums, errors)
-    fitted = np.empty_like(values)
     if not top:
+        fitted = np.empty_like(values)
         for i in range(len(ids)):
             fitted[ids[i]] = values[i]
         return fitted
-    start = 0
-    for block in range(top):
-        stop = start + weights[block]
-        level = isotonic._level(values, start, stop, sums[block], errors[block], 1.0, 0)
-        for i in range(start, stop):
-            fitted[ids[i]] = level
-        start = stop
-    return fitted
+    return _scatter_levels(values, ids, stack, top)
 
 
 def _check_gradient(gradient):
@@ -82,9 +76,7 @@ def _lengths(emb, unit):
     return torch.linalg.vector_norm(delta / scale[:, None], dim=1) * scale
 
 
-def nm_stress_loss(runner, emb, unit):
-    import torch
-
+def _checked_order(runner):
     order = runner._resource_cache.original_pair_order()
     if order is None:
         raise NotImplementedError(
@@ -94,17 +86,115 @@ def nm_stress_loss(runner, emb, unit):
         raise ValueError(
             "Non-metric stress is undefined when all original distances are zero"
         )
-    v = _lengths(emb, unit)
+    return order
+
+
+@njit(cache=True, nogil=True)
+def _local_pool(keys, values, ids, primary, stack, start, stop):
+    """Fit a sorted interval containing complete original tie groups."""
+    section = stack[start:stop]
+    v = values[start:stop]
+    if primary:
+        _sort_with_ids(keys[start:stop], v, ids[start:stop])
+    top, _ = isotonic._pool(
+        keys[start:stop],
+        v,
+        primary,
+        0,
+        1.0,
+        section["weight"],
+        section["sum"],
+        section["error"],
+    )
+    return top
+
+
+@njit(cache=True, nogil=True)
+def _join_pools(stack, starts, sizes):
+    # A PAVA block cannot split when its interval is extended. Feed the
+    # local blocks in order through the same compensated merge as _pool.
+    weights, sums, errors = stack["weight"], stack["sum"], stack["error"]
+    top = 0
+    for part in range(len(sizes)):
+        for i in range(starts[part], starts[part] + sizes[part]):
+            w, s, e = weights[i], sums[i], errors[i]
+            while top:
+                left = top - 1
+                if (sums[left] + errors[left]) / weights[left] <= (s + e) / w:
+                    break
+                s, e = isotonic._add(s, sums[left], e + errors[left])
+                w += weights[left]
+                top -= 1
+            weights[top], sums[top], errors[top] = w, s, e
+            top += 1
+    return top
+
+
+@njit(cache=True, nogil=True)
+def _scatter_levels(values, ids, stack, top):
+    fitted = np.empty_like(values)
+    start = 0
+    for block in range(top):
+        item = stack[block]
+        stop = start + item["weight"]
+        level = isotonic._level(values, start, stop, item["sum"], item["error"], 1.0, 0)
+        for i in range(start, stop):
+            fitted[ids[i]] = level
+        start = stop
+    return fitted
+
+
+def _fit_ordered(keys, values, ids, primary, workers):
+    stack = np.empty(len(ids), dtype=isotonic.STACK)
+    if workers > 1:
+        # Never split an equal-key run, even under primary ties, because
+        # the projected lengths within that run must be sorted together.
+        cuts = [0]
+        for j in range(1, workers):
+            mid = j * len(ids) // workers
+            end = int(np.searchsorted(keys, keys[mid]))
+            if end > cuts[-1]:
+                cuts.append(end)
+        if len(cuts) > 1:
+            ranges = list(zip(cuts, [*cuts[1:], len(ids)], strict=True))
+            sizes = _parallel(
+                cpu_pool(workers),
+                _local_pool,
+                (keys, values, ids, primary, stack),
+                ranges,
+            )
+            if all(sizes):
+                top = _join_pools(stack, np.asarray(cuts), np.asarray(sizes))
+                return _scatter_levels(values, ids, stack, top)
+            # An already feasible interval has no stack. Recover the exact
+            # zero-residual shortcut on the whole pre-sorted vector.
+            return _project(keys, values, ids, primary, stack)
+    if primary:
+        _sort_with_ids(keys, values, ids)
+    return _project(keys, values, ids, primary, stack)
+
+
+def _fit_levels(runner, order, v):
+    import torch
+
     primary = runner._metrics[0].params["ties"] == "primary"
     with torch.no_grad():
         ids = order.indices
         values = pair_ranks.gather(v.detach().cpu().double().numpy(), ids)
         if primary:
             ids = ids.copy()
-            _sort_with_ids(order.sorted_ranks, values, ids)
-        stack = np.empty(len(ids), dtype=isotonic.STACK)
-        levels = _project(order.sorted_ranks, values, ids, primary, stack)
+        workers = min(4, torch.get_num_threads(), max(1, len(ids) // 32768))
+        levels = _fit_ordered(order.sorted_ranks, values, ids, primary, workers)
         fit = torch.as_tensor(levels, device=v.device, dtype=v.dtype)
+    return fit
+
+
+def nm_stress_loss(runner, emb, unit):
+    import torch
+
+    order = _checked_order(runner)
+    v = _lengths(emb, unit)
+    fit = _fit_levels(runner, order, v)
     # The squared distance to the constraint set has derivative 2(v-fit).
     # Detach the projection only. The denominator varies with the coordinates.
     residual = v - fit

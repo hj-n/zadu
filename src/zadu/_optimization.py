@@ -57,7 +57,10 @@ def optimize(
     return_history,
     direction,
     temperature,
+    device="cpu",
 ):
+    if not isinstance(device, str) or device not in ("cpu", "mps"):
+        raise ValueError("device must be 'cpu' or 'mps'")
     steps = positive_count(steps, "steps")
     lr = validate_positive_real(lr, "lr")
     if not isinstance(return_history, bool):
@@ -123,6 +126,23 @@ def optimize(
     )
     if not (full_graph or constant_nh) and np.all(initial == initial[0]):
         raise ValueError("All initial points coincide. Choose a noncollapsed init.")
+
+    if device == "mps":
+        from ._optimization_mps import optimize_mps
+
+        return optimize_mps(
+            runner,
+            initial,
+            label,
+            steps,
+            lr,
+            return_history,
+            direction,
+            temperature,
+            nh_target,
+            ca_classes,
+            full_graph or constant_nh,
+        )
 
     with torch.inference_mode(False), torch.enable_grad():
         y = torch.from_numpy(initial).requires_grad_()

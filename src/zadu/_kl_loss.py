@@ -41,15 +41,28 @@ def _target(runner, emb):
     joint = runner._metrics[0].params["method"] == "tsne"
     if joint:
         # Pool both directions of P and Q. Their factors of two cancel in P/Q.
-        i, j = np.triu_indices(n, 1)
-        masses = (conditional[i, j] + conditional[j, i]) / n
+        masses = np.empty(n * (n - 1) // 2, dtype=conditional.dtype)
+        pos = 0
+        for i in range(n - 1):
+            end = pos + n - i - 1
+            masses[pos:end] = (conditional[i, i + 1 :] + conditional[i + 1 :, i]) / n
+            pos = end
     else:
         # Keep the full directed distribution for each anchor in SNE.
         masses = conditional
     with torch.inference_mode(False), torch.no_grad():
-        p = torch.tensor(masses, dtype=emb.dtype, device=emb.device)
-        log_p = torch.where(p > 0, p.log(), 0.0)
-        pairs = torch.triu_indices(n, n, 1, device=emb.device) if joint else None
+        # Joint masses are privately owned. Directed masses may alias the
+        # evaluation cache, so keep its immutability boundary explicit.
+        make = torch.as_tensor if joint else torch.tensor
+        p = make(masses, dtype=emb.dtype, device=emb.device)
+        del masses
+        log_p = p.log()
+        log_p.masked_fill_(p == 0, 0.0)
+        pairs = (
+            torch.triu_indices(n, n, 1, device=emb.device)
+            if joint and emb.device.type not in ("cpu", "mps")
+            else None
+        )
         target = _Target(p, log_p, pairs)
     runner._kl_target = target
     return target
@@ -121,10 +134,31 @@ def _sne_log_probabilities(emb, p):
     return torch.log_softmax(logits, dim=1)
 
 
-def kl_loss(runner, emb):
+def kl_loss(runner, emb, *, inspection=None):
+    from ._pair_cpu import divergence
+
+    target = _target(runner, emb)
+    if inspection is not None and target.p.ndim == 1:
+        from ._training_mps import pairs
+
+        return pairs(
+            emb,
+            target,
+            "kl_div",
+            inspection,
+            lambda points: _torch_loss(points, target),
+        )
+    return divergence(
+        emb, target.p, target.log_p, lambda points: _torch_loss(points, target)
+    )
+
+
+def _torch_loss(emb, target):
     import torch
 
-    p, log_p, pairs = _target(runner, emb)
+    p, log_p, pairs = target
+    if pairs is None and p.ndim == 1:
+        pairs = torch.triu_indices(len(emb), len(emb), 1, device=emb.device)
     if pairs is None:
         log_q = _sne_log_probabilities(emb, p)
     else:

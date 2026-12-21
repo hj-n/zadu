@@ -8,13 +8,277 @@ and External Validation (`c_evm`) remain available for evaluation through
 `measure()`. The sections below describe the supported training options for
 each metric.
 
+## 2026-12-21 · CPU ordering, projection and neighborhood losses
+
+For large inputs, Spearman uses a coarse histogram per worker and fills
+each bucket in source order. The second pass sorts the original distances
+inside those buckets. The combined order is checked before use. A failed
+distribution or order check returns to the existing sorting path.
+The extra temporary storage is one distance and one 32-bit index per
+pair during partitioning. The window comparisons still use float64.
+
+Non-metric stress splits the original pair order only between distinct
+keys. Workers apply the existing pool-adjacent-violators algorithm to
+whole tie groups. Their fitted blocks can be merged in order because
+extending an interval can pool adjacent blocks without splitting a
+local block. The merge retains weights and compensated sums. A feasible
+local interval has no stack, so in that case we repeat the global fit
+and preserve the exact zero-residual shortcut.
+
+MRRE estimates each starting cutoff from the larger odds and five
+moments of the smaller ones. Only the starting guess uses a series
+expansion. The final membership mass, slope, cost and derivative use
+all candidates. When the mass or slope check fails, the worker discards
+the slot statistics and calls the existing solver before updating the
+gradient.
+
+ND combines the residual subtraction and sign reductions. If rounding
+could change the winning sign, the serial reduction resolves the choice,
+including the averaged subgradient at equal energies. A small transpose
+buffer improves locality in the undirected derivative. Both dense
+matrix products remain in the objective.
+
+```bash
+python -m pytest -q verification/test_training_o10.py verification/test_rank_streaming.py
+```
+
+## 2026-12-21 · CPU workers, class derivatives and adaptive rank kernels
+
+Repeated CPU losses can reuse up to three helper threads per process.
+The calling thread takes the last block and partial gradients are combined
+in block order. Each call retains its own scratch arrays. The one-thread
+path stays serial. See [CPU reductions](../src/zadu/_pair_cpu.py).
+
+[Fixed-label CPU kernels](../src/zadu/_class_cpu.py) support ordinary 2D
+float64 embeddings with at least 128 observations. Silhouette uses one row
+of distances per worker. Only members of the own and nearest rival classes
+contribute to the row derivative. For within-class mean distance a and
+rival mean b, the partial derivatives of the row loss are b / max(a,b)² and
+−a / max(a,b)². Singleton rows have constant loss but still contribute to
+distances in other rows. DSC differentiates the two moving centers and the
+total scatter. Both kernels retain the PyTorch graph path for uncertain
+rival ordering, unsafe scales and higher derivatives.
+[Tests](test_cpu_training_reuse.py) compare gradients and Hessian-vector
+products after label replacement and exercise simultaneous callers.
+
+The rank solvers below now use a safeguarded Halley update. On Metal each
+thread handles up to eight observations. The launch width is rounded up
+to a whole number of 32-lane SIMD groups. A single SIMD group can reduce
+without shared memory. The final accepted mass calculation supplies the
+weighted derivative sum. The cutoff tolerance and reference paths remain
+in force.
+
+## 2026-12-21 · Single-call MPS reductions
+
+For the supported pair, neighborhood and profile kernels,
+[the final reduction](../src/zadu/_training_mps.py) combines the coordinate
+range and finiteness check with the loss sum. The host reads two floats
+together. The scalar returned to autograd stays on MPS. Scale-normalized
+Stress and Pearson still compute a power-of-two scale before the pair
+kernels, which read it directly from device memory. For ND, the final
+reduction also adds the selected score to the numerical guard.
+
+Checks are local to one call. Constant objectives, unsupported configurations
+and CADI draws with mutable generators retain early validation. A nonfinite
+projection must never advance a random draw. A numerical guard can trigger
+additional work on the reference path. These changes apply to individual
+calls. The optimizer still checks speculative updates in groups.
+
+DSC calculates total scatter in an extra SIMD group of the class-center
+kernel. DSC, Silhouette, CA-T&C and NH enqueue private snapshots of their
+integer label indices without waiting for each copy. They rebuild those
+indices for each new label argument.
+
+## 2026-12-21 · Adam on Apple GPUs
+
+Use `device="mps"` to opt into float32 optimization on an MPS-enabled Mac.
+The default `device="cpu"` keeps the original float64 behavior.
+
+```python
+import numpy as np
+from zadu import ZADU, make_spec
+
+x = np.random.default_rng(42).normal(size=(512, 16))
+runner = ZADU([make_spec("tnc", k=10)], x)
+embedding, history = runner.optimize(
+    init="pca", device="mps", steps=200, lr=0.03, return_history=True
+)
+```
+
+The MPS option supports 2D embeddings with `stress`, `sn_stress`, `pr`,
+`kl_div` (t-SNE with `scale="none"`), `tnc`, `ca_tnc`, `mrre`, `lcmc`,
+`nh` and `nd`, along with the ten cases below. An unavailable
+MPS device raises an error. Initial coordinates are copied and checked
+again after conversion to float32. The result is a NumPy float32 array.
+Each requested history includes the initial evaluation and the evaluation
+after every update. CPU and MPS trajectories can differ in finite precision.
+
+| Metric | Work performed on MPS | CPU work and limits |
+| --- | --- | --- |
+| `dtm` (TopoAE) | Density, diameter and their derivatives | Ambiguous diameters or near-equal densities use the checked graph. |
+| `ivm` (Silhouette) and `dsc` | Class reductions and gradients, including moving DSC centroids | Labels are grouped on CPU. Ambiguous rivals and more than 128 groups use CPU class sums to keep the order reproducible. |
+| `cadi` | Sampled angles and a deterministic sum per point | Sample once per optimization. Exact sampling and draws above two million triplets use the checked graph. |
+| `proc` | Local 2D fit and gradient for 3 ≤ k ≤ 32 | Cache compressed input patches. Ill-conditioned fits use the SVD path. |
+| `nm_stress` | Pair lengths, residual and gradient | Fit the monotone sequence on CPU. Primary ties use the checked graph. |
+| `srho`, `topo`, `l_tnc`, `gi` | Adam and its moments | CPU computes the objective and gradient on each step. GI returns the best observed coordinates. |
+
+The [profile kernels](../src/zadu/_profile_mps.py) and
+[fit kernels](../src/zadu/_fit_mps.py) target 128 to 32,768 observations.
+The checked paths also handle smaller inputs and missing compilers.
+For Chazal DTM, other IVM measures and non-t-SNE KL, use CPU optimization.
+The [device tests](test_profiles_mps.py) cover first derivatives, fallback
+paths, fixed CADI draws and comparisons with explicit Adam steps.
+
+[The optimizer](../src/zadu/_optimization_mps.py) enqueues up to 16
+evaluations before reading loss and validation data on the host. Objectives
+that use original neighbors for T&C, class-aware T&C or MRRE use up to
+four because a single ambiguous derivative can invalidate a suffix.
+Every pending step retains its own coordinates and both Adam moments.
+An unsafe step is recomputed from its saved state using the checked loss
+path. Subsequent states are discarded and the step counter resumes at the
+correct bias correction. The next group starts at one evaluation and
+grows after successful checks. Unsupported kernel sizes and temperatures
+use checked steps throughout. These can require CPU work.
+
+The [optimizer tests](test_optimization_mps.py) compare against explicit
+PyTorch Adam updates and inject a bad gradient midway through a group
+to check recovery. Benchmark complete loops separately from single
+`loss()` calls because the synchronization patterns differ.
+
+## 2026-12-21 · Apple GPU training
+
+Pass a contiguous, zero-offset two-dimensional float32 embedding with
+`device="mps"` to `loss()` on a build exposing `torch.mps.compile_shader`.
+Original-space targets are still prepared on the host. The projection,
+loss reduction and first derivative can run on Metal. Validation reads
+scalar results back on the host. CPU and CUDA `loss()` calls use their existing paths.
+
+- [Pair kernels](../src/zadu/_training_mps.py) support 128 to 32,768
+  rows, subject to available memory. They read condensed targets and
+  reduce moments over unordered pairs. Each endpoint computes its own
+  derivative to avoid scatter atomics. The projected distances and
+  triangular index arrays are never materialized by these kernels.
+  Stress, scale-normalized Stress, Pearson and t-SNE KL rebuild their
+  PyTorch graphs for higher derivatives and near-perfect fits.
+- [Neighborhood kernels](../src/zadu/_rank_mps.py) support 128 to 2,048
+  rows, k up to 32 and temperatures from 0.02 to 1. One group of 32 to 256
+  threads processes all candidates for an anchor. The host supplies
+  original ranks, boundary weights and the selected tie policy. As in
+  the CPU path, class masks affect costs while every nonself candidate
+  contributes to rank and mass. A dense coefficient matrix stores row
+  derivatives until both endpoints can gather them. This costs up to
+  16 MiB per float32 matrix. ND additionally forms dense overlap and
+  derivative products. The original targets are reusable across steps.
+- The previous calculation handles unresolved cutoffs, ambiguous
+  derivative signs, large original tie groups and unsupported inputs.
+  No label array or live gradient graph is cached. The six neighborhood
+  losses continue to support first derivatives only.
+
+[Device checks](test_training_mps.py) exercise native dispatch, CPU parity,
+changes of direction and labels, second derivatives for pair objectives,
+coincident points, invalid inputs and fallback behavior. Benchmark both
+devices on the same host and dtype. Include synchronization, transfer
+and backward costs. On small inputs launch overhead can dominate.
+
+## 2026-12-21 · CPU training for ND, Spearman, GI and Topographic Product
+
+- ND computes Euclidean lengths in worker-local rows and recomputes them
+  during backward. It still forms the dense soft adjacency and computes
+  the full neighborhood overlap. The matrix products remain cubic in time
+  and storage remains quadratic in the sample count.
+- Spearman can reuse the NumPy provider's original pair order. Each worker
+  starts its segment of the globally sorted projected distances by finding
+  the first active comparison. Backward reuses the strict window boundaries.
+  All unordered pairs participate, including tied distances.
+- GI retains one mesh and the corresponding input areas for non-callable
+  metrics. Reuse requires consistent orientation, the current convex hull
+  and legal Delaunay edges under the existing tie rule. If validation fails,
+  the mesh is rebuilt. Shared faces can still reuse input areas. Projected
+  areas and soft alternatives are evaluated at the current coordinates.
+  Repeated calls on one layout can therefore benefit more than Adam updates.
+- For small k in 2D, Topographic Product scans points sorted along the
+  widest axis. A coordinate lower bound excludes distant candidates.
+  Uncertain neighbor orders use the evaluator's tie handling. Unsupported
+  shapes, scales and large neighborhoods use the standard neighbor search.
+
+[CPU regression tests](test_training_kernels.py) cover dense references,
+thread boundaries, changed triangulations and ambiguous nearest neighbors.
+
+## 2026-12-21 · Soft neighborhood training
+
+[The shared CPU implementation](../src/zadu/_rank_loss.py) handles T&C,
+class-aware T&C, MRRE, LCMC and NH. It reuses O(n) scratch per worker.
+It includes every nonself candidate in the cutoff and rank calculations.
+Class masks apply only to the loss terms. Backward still supports first
+derivatives only.
+
+For each row let u_j = exp(−z_j / τ) with zero odds for the anchor.
+At a positive factor f, the membership is a_j = f u_j / (1 + f u_j).
+Write m = Σ a_j, s = Σ a_j(1 − a_j), h = Σ a_j²(1 − a_j) and e = r − m.
+Multiplying f by 1+d changes a_j by d a_j(1 − a_j)/(1+d a_j).
+Halley's update gives d = e s / (s² − e h). If the denominator is
+nonpositive or the multiplier falls outside [0.1, 10], the log-Newton
+step adds log(r / m) m / s to log f. The initial guess is r / Σ u_j.
+MRRE uses the accepted moments to predict the next starting point.
+The CPU solver still requires mass error at most 2e−14 r. A small slope,
+an unsafe range or a failed iteration triggers a bracketed solve centered
+on the two boundary distances.
+
+For MRRE, if the original integer rank is q, the difference between
+consecutive relative costs is −q / (r(r+1)) for q ≤ r and +q / (r(r+1))
+otherwise. The last slot retains its full cost. The value uses successive
+memberships and the gradient uses these cost differences.
+
+The fixed MRRE table stores ranks. T&C and CA-T&C store twice the mean
+positive excess in each original tie interval. An interval wholly beyond k
+starts at a doubled excess of at least two. This leaves code one for the
+single interval that can cross k in each row. Its mean is kept separately
+in float64. The table uses two bytes per entry through n = 32,768 and four
+bytes above that. Index-resolved prefix objectives can reuse NumPy's
+existing original neighbors, including LCMC and MRRE missing. NH uses
+only labels and the projection.
+
+[Regression checks](test_rank_streaming.py) compare successive cutoffs to
+scalar roots, exercise the cold fallback with reused storage, verify the
+fractional tie case, and check derivatives using independent dense oracles.
+
+## 2026-12-21 · Streaming CPU training
+
+The [pair reductions](../src/zadu/_pair_cpu.py) and
+[profile reductions](../src/zadu/_profile_cpu.py) handle ordinary CPU
+embeddings with two columns and at least 128 observations. They process
+interleaved rows with up to four workers, bounded by the PyTorch thread
+setting. Below 512 rows they use one worker. Each worker uses O(n)
+temporary space. Original distances and probabilities can still occupy
+O(n²) space. The first call can include Numba compilation and preparation
+of the original data. The [training benchmark](../benchmarks/README.md)
+records these costs separately from repeated forward and backward calls.
+
+- Stress accumulates residuals and gradients together. Fitted Stress
+  and Pearson first reduce the moments needed for their global scales.
+  Single-spec NumPy runners reuse compatible original condensed distances.
+- For t-SNE, accumulate the attractive and repulsive derivatives separately
+  and divide the latter by the joint normalizer once it is known. SNE
+  retains its directed per-row normalizer and excludes the self-pair.
+- The TopoAE and Chazal reductions recompute coordinate differences during
+  backward. They split the derivative over tied diameter pairs. Chazal
+  also divides the remaining mass among all neighbors tied at the cutoff.
+- The PyTorch graphs handle higher derivatives, exceptional scales, and
+  other devices and dimensions. Some near-equality cases also use these
+  graphs, which can require quadratic workspace.
+
+[CPU regression checks](test_streaming_loss.py) compare both precisions
+against the PyTorch graphs. They also check directional derivatives,
+Hessian-vector products, duplicate points, grid ties and target reuse.
+
 ## 2026-12-20 · Normalized Stress
 
 The approved objective is squared Normalized Stress (option B). The
 experimental `ZADU.loss(y)` accepts one `stress` specification. The 0.6.0
 `measure()` score remains unsquared. Starting point is v0.6.0 (f1fce02).
 
-Only original distances, their norm, and unordered pair indices persist.
+The target stores original distances and their norm. Accelerator targets
+also cache unordered pair indices.
 Every forward pass builds fresh projected distances. At a coincidence the
 pair contributes zero gradient, even if the original pair was separated.
 A fully collapsed embedding triggers a warning. A full batch takes O(n²d)
@@ -1321,7 +1585,11 @@ uses the squared cosine differences of Gunaratne, Kobourov and Miller
 scale and triplet distribution as the selected ZADU score. The unit
 scale divides the paper expression by four. A sampled run freezes the
 draws and original cosines once, including for a Generator. Separate
-calls follow the specification's random stream. The exact objective
+calls follow the specification's random stream. With an integer seed,
+the runner reuses the most recent sampled target for the same ordered
+class blocks, sampling parameters, device and dtype. Changing the label
+partition invalidates that target. Unseeded draws and mutable generators
+bypass this cache. The exact objective
 computes cosine matrices in anchor blocks, excludes the diagonal and
 divides by twice the unordered triple count. Large populations use
 checkpointing to recompute blocks during backward.
@@ -1614,7 +1882,7 @@ L_C = mean_i sum_j W_j max(r_j − k, 0) / b
 L_mean = (L_T + L_C)/2
 ```
 
-The moving threshold is solved by safeguarded Newton iterations. With
+The moving threshold is solved by the safeguarded iterations described above. With
 w = a(1−a), its derivative with respect to z_j is w_j/sum(w). Thus the
 unnormalized T derivative is w_j times (the weighted mean of P minus P_j)
 divided by τ. For an active C term, each sigmoid contributes opposite

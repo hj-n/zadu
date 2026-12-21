@@ -73,10 +73,18 @@ def _rms(squared, weights, total):
 
 def chazal_loss(runner, emb, unit):
     """Mean absolute error of diameter-normalized RMS distance profiles."""
-    import torch
+    from ._profile_cpu import profile
 
     p = _original_profile(runner, emb)
-    k, part, total = _cut(len(emb), runner._metrics[0].params["mass"])
+    cuts = _cut(len(emb), runner._metrics[0].params["mass"])
+    q = profile(emb, unit, lambda points: _torch_profile(points, unit, cuts), cuts=cuts)
+    return profile_l1(runner, emb, p, q, CHAZAL_PROFILES)
+
+
+def _torch_profile(emb, unit, cuts):
+    import torch
+
+    k, part, total = cuts
     points = emb / unit if unit >= 1 else emb
     squared = 0
     for col in points.unbind(1):
@@ -88,5 +96,4 @@ def chazal_loss(runner, emb, unit):
     if tiny.any():
         radius = radius.clone()
         radius[tiny] = _tiny_radii(points, unit, tiny, k, part, total)
-    q = radius / squared.amax().sqrt()
-    return profile_l1(runner, emb, p, q, CHAZAL_PROFILES)
+    return radius / squared.amax().sqrt()

@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .backends import NumpyResourceProvider
-from .kernels.pearson import _shifted_lengths
+from .engine.resources import Space
+from .kernels.pearson import _shifted_lengths, scaled_points
 from .kernels.stress import point_exponent, repair_short_lengths, scale_points
 
 if TYPE_CHECKING:
@@ -25,7 +26,8 @@ class _PairTarget:
     lengths: torch.Tensor
     original_norm: torch.Tensor
     unit: float
-    pairs: torch.Tensor
+    pairs: torch.Tensor | None
+    mean: float
 
 
 def _precise_shifts(points, unit=None):
@@ -93,7 +95,20 @@ def _target(runner: ZADU, emb: torch.Tensor, *, metric: str) -> _PairTarget:
     x = runner.orig
     exponent = 0 if runner.geodesic else point_exponent(x)
     points = scale_points(x, exponent)
-    u = NumpyResourceProvider.condensed_distances(points, geodesic=runner.geodesic)
+    # Single-spec NumPy runners can already own exactly these distances.
+    # Pearson evaluation may scale by a constant column, while the training
+    # unit ignores constant columns. Keep the independent path in that case.
+    cache = runner._resource_cache
+    original = cache.condensed_pairs(Space.ORIGINAL)
+    reuse = original is not None and cache.provider.name == "numpy"
+    if reuse and metric == "pr" and not runner.geodesic:
+        reuse = exponent == 0 and scaled_points(x) is x
+    # The normalizations below are in-place. Never change the measure cache.
+    u = (
+        original.copy()
+        if reuse
+        else NumpyResourceProvider.condensed_distances(points, geodesic=runner.geodesic)
+    )
     if not runner.geodesic:
         repair_short_lengths(u, points)
     peak = float(u.max())
@@ -128,8 +143,19 @@ def _target(runner: ZADU, emb: torch.Tensor, *, metric: str) -> _PairTarget:
     # A first call under inference_mode must not poison later training calls.
     with torch.inference_mode(False), torch.no_grad():
         lengths = torch.as_tensor(u, dtype=emb.dtype, device=emb.device)
-        pairs = torch.triu_indices(len(x), len(x), 1, device=emb.device)
-        target = _PairTarget(lengths, torch.linalg.vector_norm(lengths), unit, pairs)
+        pairs = (
+            None
+            if emb.device.type in ("cpu", "mps")
+            else torch.triu_indices(len(x), len(x), 1, device=emb.device)
+        )
+        mean = (
+            lengths.mean(dtype=torch.float64).item()
+            if metric == "pr" and emb.device.type == "cpu"
+            else 0.0
+        )
+        target = _PairTarget(
+            lengths, torch.linalg.vector_norm(lengths), unit, pairs, mean
+        )
     runner._pair_target = target
     return target
 
@@ -150,6 +176,9 @@ def _projection_unit(emb: torch.Tensor, metric: str, *, allow_collapsed=False) -
         return math.ldexp(1.0, math.frexp(peak.item())[1] - 1)
 
 
+HOST_OBJECTIVES = frozenset({"srho", "topo", "l_tnc", "gi"})
+
+
 def pair_loss(
     runner: ZADU, emb: torch.Tensor, *, label=None, objective=None, temperature=None
 ) -> torch.Tensor:
@@ -167,10 +196,39 @@ def pair_loss(
         raise TypeError("emb must be a float32 or float64 PyTorch tensor")
     if emb.ndim != 2 or emb.shape[0] != len(runner.orig) or emb.shape[1] == 0:
         raise ValueError(f"emb must have shape ({len(runner.orig)}, d) with d >= 1")
-    if not torch.isfinite(emb).all():
+    metric = runner._definitions[0].alias
+    if emb.device.type == "mps" and metric in HOST_OBJECTIVES:
+        # These objectives already require host geometry or float64 order.
+        # Validate and differentiate there before returning the scalar. The
+        # two transfers remain in the graph for higher-order derivatives.
+        return pair_loss(
+            runner, emb.cpu(), label=label, objective=objective, temperature=temperature
+        ).to(emb.device)
+
+    inspection = None
+    if emb.device.type == "mps":
+        from ._training_mps import inspect
+
+        inspection = inspect(emb)
+    if inspection is None and not torch.isfinite(emb).all():
         raise ValueError("emb must contain only finite values")
 
-    metric = runner._definitions[0].alias
+    if inspection is not None:
+        from . import _profile_mps
+
+        params = runner._metrics[0].params
+        if _profile_mps.supports(metric, params):
+            if metric == "cadi" and not isinstance(
+                params["random_seed"], (int, np.integer)
+            ):
+                inspection.peak()
+            return _profile_mps.prepare(runner, emb, label, temperature).loss(
+                emb, inspection
+            )
+        if metric in ("ivm", "dtm") or (
+            metric == "kl_div" and params["method"] != "tsne"
+        ):
+            inspection.peak()
     if metric == "l_tnc":
         from ._l_tnc_loss import prepare_l_tnc
 
@@ -204,12 +262,21 @@ def pair_loss(
         from ._rank_loss import rank_labels, rank_loss
 
         classes, _ = rank_labels(emb, label, class_aware=True)
-        return rank_loss(runner, emb, objective, temperature, ca_classes=classes)
+        return rank_loss(
+            runner,
+            emb,
+            objective,
+            temperature,
+            ca_classes=classes,
+            inspection=inspection,
+        )
     if metric == "nh":
         from ._rank_loss import prepare_nh, rank_loss
 
         target = prepare_nh(emb, label, runner._metrics[0].params["k"])
-        return rank_loss(runner, emb, objective, temperature, nh_target=target)
+        return rank_loss(
+            runner, emb, objective, temperature, nh_target=target, inspection=inspection
+        )
     if label is not None:
         raise ValueError(f"{metric} does not use label")
     if metric == "gi":
@@ -227,8 +294,14 @@ def pair_loss(
     if metric in {"tnc", "mrre", "lcmc", "nd"}:
         from ._rank_loss import rank_loss
 
-        return rank_loss(runner, emb, objective, temperature)
+        return rank_loss(runner, emb, objective, temperature, inspection=inspection)
     if metric == "nm_stress":
+        peak = inspection.peak() if inspection is not None else None
+        if peak is not None and 1e-8 <= peak <= 1e8:
+            from ._fit_mps import stress
+
+            return stress(runner, emb, math.ldexp(1.0, math.frexp(peak)[1] - 1))
+
         from ._nm_stress_loss import nm_stress_loss
 
         return nm_stress_loss(runner, emb, _projection_unit(emb, "Non-metric stress"))
@@ -251,11 +324,35 @@ def pair_loss(
             return density_kl(runner, emb, _projection_unit(emb, "Density KL"))
         from ._kl_loss import kl_loss
 
-        return kl_loss(runner, emb)
+        return kl_loss(runner, emb, inspection=inspection)
 
     target = _target(runner, emb, metric=metric)
+    if inspection is not None:
+        from ._training_mps import pairs
+
+        def graph(points):
+            scale = (
+                target.unit if metric == "stress" else _projection_unit(points, metric)
+            )
+            return _torch_loss(points, target, metric, scale)
+
+        return pairs(emb, target, metric, inspection, graph)
     unit = target.unit if metric == "stress" else _projection_unit(emb, metric)
-    i, j = target.pairs
+    from ._pair_cpu import distance_loss
+
+    def reference(points):
+        return _torch_loss(points, target, metric, unit)
+
+    return distance_loss(emb, target, metric, unit, reference)
+
+
+def _torch_loss(emb, target, metric, unit):
+    import torch
+
+    pairs = target.pairs
+    if pairs is None:
+        pairs = torch.triu_indices(len(emb), len(emb), 1, device=emb.device)
+    i, j = pairs
     # Scale down before subtraction to avoid overflow. Scale up afterwards
     # so a large constant feature cannot overflow when distances are tiny.
     if unit >= 1:

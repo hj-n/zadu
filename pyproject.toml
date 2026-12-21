@@ -65,6 +65,8 @@ dev = [
 ]
 benchmark = [
   "bayesian-optimization",
+  "pillow",
+  "psutil>=5.9",
   "pandas",
   "tqdm",
   "umap-learn",

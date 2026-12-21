@@ -61,9 +61,16 @@ def _distances(emb, unit, ids, counts):
 
 def silhouette_loss(emb, label, unit):
     """One minus the mean score, including zero scores for singleton rows."""
+    from ._class_cpu import class_loss
+
+    partition = groups(emb, label)
+    return class_loss(emb, unit, partition, lambda y: _reference(y, partition, unit))
+
+
+def _reference(emb, partition, unit):
     import torch
 
-    ids, counts, _ = groups(emb, label)
+    ids, counts, _ = partition
     distances = _distances(emb, unit, ids, counts)
     sums = emb.new_zeros((len(emb), len(counts))).index_add_(1, ids, distances)
     own = ids[:, None]

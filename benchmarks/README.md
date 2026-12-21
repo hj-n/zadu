@@ -400,3 +400,136 @@ float32 conversion that could reverse nearly equal neighbors. MLX uses a stable
 full-order prefix because an `argpartition` boundary does not define
 duplicate-distance tie order; exact tie repair was slower than MLX's stable sort
 in the same benchmark. Score and index deltas are reported rather than hidden.
+
+## 0.6.1 differentiable training baseline (O1)
+
+The CPU target is a **30×** speedup over the pre-optimization source
+`e4957d31ab9d2bf9e399471c0a6e9df7fc5e71e5`. Use four CPU threads and
+float64 for both runs. The GPU target is **10×** over the optimized
+four-thread CPU at matching precision, on the same host. Also report
+one-thread CPU results and per-metric ratios. Do not mix CUDA and MPS
+or substitute CPU float64 as the denominator for MPS float32.
+
+Use the same frozen inputs, benchmark files, software environment and
+hardware for both revisions. Only change the installed ZADU source.
+These targets apply to the geometric mean of the 200 matched ratios
+across ten real datasets and 20 primary objectives. Report regressions
+even if the aggregate clears its target. Extra variants and synthetic
+sizes are separate diagnostics.
+
+Install the checkout with `python -m pip install -e ".[torch]" psutil pillow`.
+The commands below write to the ignored `benchmarks/result/` directory.
+Download the external datasets once, then keep the frozen files for all
+subsequent runs.
+
+```bash
+root=benchmarks/result/o1
+python benchmarks/benchmark_training.py freeze "$root/raw" "$root/inputs" --download
+for profile in cpu4-f64 cpu1-f64 cpu4-f32 cpu1-f32 mps-f32
+do
+  python benchmarks/benchmark_training.py run "$root/inputs" "$root/before" --profile "$profile"
+done
+```
+
+Run only the profiles supported by the host. On a CUDA host, include
+`cuda-f32` and `cuda-f64` with matched CPU runs. MPS uses float32.
+The selected device is the embedding's device. In this baseline some
+losses explicitly transfer data to CPU, including the rank objectives,
+Label T&C, Topographic Product and Gap Index. Include transfers and
+synchronization in timings. A device run does not imply native execution
+of every operation. Use fresh output directories for different code or
+protocols. Successful cells resume on matching metadata. Errors remain
+in JSON and cause a nonzero exit.
+
+### Workloads
+
+| Input | Rows | Features | Source and preparation |
+| --- | ---: | ---: | --- |
+| Iris | 149 | 4 | scikit-learn, first unique rows |
+| Wine | 178 | 13 | scikit-learn, standardized |
+| Seeds | 210 | 7 | [UCI Seeds](https://archive.ics.uci.edu/dataset/236/seeds), standardized |
+| Ionosphere | 350 | 34 | [UCI Ionosphere](https://archive.ics.uci.edu/dataset/52/ionosphere), standardized, first unique rows |
+| Breast Cancer Wisconsin | 569 | 30 | scikit-learn, standardized |
+| Digits | 1,797 | 64 | scikit-learn |
+| MNIST | 2,000 | 784 | proportional test sample |
+| Fashion-MNIST | 2,000 | 784 | proportional test sample |
+| USPS | 2,000 | 256 | proportional LIBSVM test sample |
+| COIL-20 | 1,000 | 16,384 | 50 views per object |
+
+The sampled datasets use seed 42. Fit full-SVD PCA before removing any
+duplicate rows. Save X, labels, source row IDs and 2D coordinates with
+a SHA-256 digest covering shapes, types and bytes. For GI on MNIST,
+Fashion-MNIST and COIL-20, use the exact byte units from the GI benchmark,
+after checking the conversion round trip. Other inputs retain the supplied
+units. The precision profile controls Y. The original arrays and some
+internal CPU computations retain their own precision.
+
+The primary cases are in `PRIMARY` in [benchmark_training.py](benchmark_training.py).
+Use k = 10 where applicable, the mean for directional losses, t-SNE KL
+with fixed scale and perplexity 30, TopoAE DTM, undirected ND, fixed-label
+Silhouette, Label T&C with DSC, sampled CADI with seed 42 and fixed-face
+GI. SnC and external validation are evaluation-only. For the eight extra
+variants and independent scaling study, run
+
+```bash
+python benchmarks/benchmark_training.py run "$root/inputs" "$root/before" \
+  --profile cpu4-f64 --cases kl_div.sne kl_div.density dtm.chazal ivm.ch ivm.db nd.directed l_tnc.ch_a gi.soft
+
+python benchmarks/benchmark_training.py freeze "$root/raw" "$root/inputs" --datasets synthetic-500 synthetic-1000 synthetic-2000 synthetic-5000 synthetic-10000
+python benchmarks/benchmark_training.py run "$root/inputs" "$root/before" \
+  --profile cpu4-f64 --datasets synthetic-500 synthetic-1000 synthetic-2000 synthetic-5000 --repeats 3 --steps 1
+python benchmarks/benchmark_training.py run "$root/inputs" "$root/before" \
+  --profile cpu4-f64 --datasets synthetic-10000 --repeats 3 --steps 1 \
+  --cases tnc ca_tnc mrre lcmc nh dsc cadi l_tnc gi proc topo
+```
+
+Synthetic samples are nested prefixes of a 32-dimensional Gaussian mixture
+with ten equally represented classes and seed 42. Fit PCA per size. The
+10,000-row command above starts with 11 cases. One dense float64 array at
+that size takes 800 MB and some objectives keep several arrays live. To
+complete the other nine cases when memory allows, isolate each in its own
+process. On the baseline M4, some of these processes exceeded 6 GiB RSS.
+
+```bash
+for case_id in srho nm_stress dtm ivm stress sn_stress pr kl_div nd
+do
+  python benchmarks/benchmark_training.py run "$root/inputs" "$root/before" \
+    --profile cpu4-f64 --datasets synthetic-10000 --repeats 3 --steps 1 --cases "$case_id"
+done
+```
+
+### Reading a comparison
+
+```bash
+python benchmarks/compare_training.py "$root/before/cpu4-f64" "$root/after/cpu4-f64" "$root/cpu.csv" --goal cpu
+python benchmarks/compare_training.py "$root/after/cpu4-f32" "$root/after/mps-f32" "$root/mps.csv" --goal gpu
+```
+
+With `--goal`, use clean library sources. The comparison exits with a nonzero
+status when the speed target is missed or a cell fails validation. Omit
+the flag for exploratory comparisons.
+
+Each JSON includes construction, first loss plus backward, five warmed
+forward/backward samples on identical coordinates and the wall time of
+three Adam updates. The optimizer uses the public `loss()` with a learning
+rate of 0.03 times the initial coordinate standard deviation. This measures
+a user training loop. The convenience `optimize()` uses CPU float64 and
+can reuse additional state or select another checkpoint. Construction
+excludes the input file, PCA and initial device copy. The first call can
+include compilation. BLAS is limited to one thread. Use the median of
+the paired forward and backward times because some kernels compute the
+gradient in forward. Synchronize at timing boundaries. Host RSS and live
+MPS allocations are sampled every 5 ms during construction and the first
+pass. CUDA reports the allocator high-water mark over this interval.
+Samples can miss short peaks. RSS includes process state, allocator reuse
+and imports. For isolated memory comparisons use one case and dataset
+per fresh process.
+
+The comparison uses initial loss and full gradient L2 error with
+`error <= atol + rtol * reference_norm`. Defaults are (1e-11, 1e-8) for
+float64 and (1e-6, 1e-3) for float32. These are screening thresholds.
+Inspect small gradients, ties and change in the final embedding separately.
+Missing cells, failed runs or drift suppress the validated aggregate.
+The CSV retains the observed ratios, maximum gradient error and RMS
+coordinate differences after training. The matching test suite remains
+necessary even when the performance comparison passes.

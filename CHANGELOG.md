@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+- Parallelized distance ordering for Spearman and isotonic regression
+  for non-metric stress during training. Reduced repeated scans for
+  MRRE cutoffs and improved CPU memory access in ND derivatives.
+
+- Accelerated soft neighborhood losses with a safeguarded cutoff solver
+  and adaptive Metal threadgroups. CPU training reuses helper threads
+  and computes two-dimensional float64 Silhouette and DSC derivatives
+  with linear workspace on supported inputs.
+
+- Reduced synchronization in individual MPS `loss()` calls. Supported
+  Metal kernels return input checks and the loss together. DSC computes
+  class centers and total scatter in a single launch.
+
+- Extended Metal training to TopoAE DTM, Silhouette, DSC, sampled CADI
+  and local Procrustes. Non-metric Stress keeps its isotonic fit on CPU.
+  Spearman, Topographic Product, Label T&C and Gap Index support MPS
+  Adam with CPU objectives and gradients.
+
+- Added `optimize(device="mps")` for two-dimensional float32 Adam
+  training on Apple GPUs. For Metal objectives it checks
+  groups of updates together and re-evaluates sensitive steps from the
+  last valid optimizer state. The default remains CPU float64.
+
+- Added optional Metal kernels for two-dimensional float32 PyTorch
+  `loss()` calls on MPS. They cover Stress, scale-normalized Stress,
+  Pearson correlation, t-SNE KL, T&C, class-aware T&C, MRRE, LCMC,
+  Neighborhood Hit and Neighbor Dissimilarity. Existing paths handle
+  unsupported shapes, numerical edge cases and unavailable compilers.
+
+- Reduced CPU training time for Neighbor Dissimilarity, Spearman
+  correlation, Gap Index and Topographic Product. Gap Index checks the
+  previous triangulation against the current coordinates before reusing
+  input areas. Training caches stay out of serialized runners.
+
+- Accelerated soft neighborhood training for T&C, class-aware T&C, MRRE,
+  LCMC and Neighborhood Hit. The CPU kernels reuse per-worker buffers and
+  solve successive MRRE cutoffs from the preceding solution. T&C keeps
+  fractional boundary penalties when compressing original ranks.
+
+- Two-dimensional CPU training can now stream projected pairs for Stress,
+  scale-normalized Stress, Pearson correlation, KL divergence and both DTM
+  methods. Repeated CADI calls with the same integer seed and class layout
+  reuse the sampled input angles. Mutable generators still advance.
+
 - Experimental `gi` training supports the exact current triangulation
   (`objective="fixed"`) and an inclusion-weighted surrogate
   (`objective="soft"`). Both return the earliest best exact Gap Index
