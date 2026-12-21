@@ -201,6 +201,8 @@ class ZADU:
         For "topo" minimize the squared signed Topographic Product.
         Recompute projected neighbors for every call and differentiate
         log distances with those indices fixed. Omit temperature.
+        For "gi" use objective="fixed" (default) for the current Delaunay
+        faces or "soft" for weighted candidates (temperature defaults to 0.05).
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -233,15 +235,21 @@ class ZADU:
             "dsc",
             "l_tnc",
             "topo",
+            "gi",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho', 'dsc', 'l_tnc' or 'topo' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho', 'dsc', 'l_tnc', 'topo' or 'gi' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
-        if objective is not None and metric not in {"tnc", "ca_tnc", "l_tnc", "mrre"}:
+        if metric == "gi":
+            if objective is not None and objective not in ("fixed", "soft"):
+                raise ValueError("GI objective must be 'fixed' or 'soft'")
+            if temperature is not None and objective != "soft":
+                raise ValueError("GI temperature requires objective='soft'")
+        elif objective is not None and metric not in {"tnc", "ca_tnc", "l_tnc", "mrre"}:
             raise ValueError(
-                "objective is only available for tnc, ca_tnc, l_tnc and mrre"
+                "objective is only available for tnc, ca_tnc, l_tnc, mrre and gi"
             )
         if temperature is not None and metric not in {
             "tnc",
@@ -253,9 +261,10 @@ class ZADU:
             "srho",
             "dsc",
             "l_tnc",
+            "gi",
         }:
             raise ValueError(
-                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd, srho, dsc and l_tnc with DSC"
+                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd, srho, dsc, soft gi and l_tnc with DSC"
             )
         if metric == "l_tnc" and params["cvm"] == "ch_a" and temperature is not None:
             raise ValueError("CH-A does not use temperature")
@@ -309,6 +318,8 @@ class ZADU:
         For "l_tnc" pass label=. History includes both label_trustworthiness
         and label_continuity, prefixed with soft_ when using DSC.
         For "topo" history records loss and the signed topographic_product.
+        For "gi" return the earliest iterate with minimum exact gap_index.
+        History contains every loss and gap_index, including the final trial.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

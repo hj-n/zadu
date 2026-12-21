@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Experimental `gi` training supports the exact current triangulation
+  (`objective="fixed"`) and an inclusion-weighted surrogate
+  (`objective="soft"`). Both return the earliest best exact Gap Index
+  checkpoint. History records the loss and exact score for every iterate.
+
 - Experimental `topo` training via `loss()` and `optimize()` minimizes the
   squared global Topographic Product and preserves the signed score in
   history. Projected neighbor orders are refreshed at every step.

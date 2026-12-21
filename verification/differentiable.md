@@ -2247,3 +2247,52 @@ python -m pytest -q verification/test_topo_loss.py src/zadu/tests/test_topograph
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_topo.py benchmarks/result/stress benchmarks/result/topo
 ```
+
+## 2026-12-21 · Gap Index
+
+The fixed objective differentiates through the area shares of the current
+Delaunay faces. The soft objective also differentiates through both sets
+of inclusion weights. It adapts the inclusion-score idea from
+[Rakotosaona et al. (2021)](https://doi.org/10.1145/3478513.3480554)
+using normalized empty-circle clearance on current faces and their
+single-flip alternatives. See the [GI definition](../docs/measures/gap-index.md)
+for the formula and discontinuities. Both modes select the earliest minimum
+of the exact GI history. The initial state is eligible.
+
+Use the same five samples and two starts as the Topographic Product
+benchmark, including 149 unique Iris rows. For image data the GI benchmark
+restores the original bytes and checks that dividing by 255 reproduces the
+input. T&C and LCMC retain the baseline units. Each run uses 100 Adam
+updates at 0.03 times the initial coordinate standard deviation.
+Each row averages the five datasets equally. The last column uses ten
+neighbors with index ties at the selected checkpoint.
+
+| Start | Objective | Initial GI | Best GI | Last GI | Initial LCMC | Selected LCMC |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| PCA | Fixed | 0.6122 | 0.1453 | 0.1494 | 0.2707 | 0.2142 |
+| PCA | Soft 0.02 | 0.6122 | 0.1417 | 0.1420 | 0.2707 | 0.1800 |
+| PCA | Soft 0.05 | 0.6122 | 0.1085 | 0.1109 | 0.2707 | 0.1941 |
+| PCA | Soft 0.10 | 0.6122 | 0.1048 | 0.1083 | 0.2707 | 0.2025 |
+| Random | Fixed | 0.7101 | 0.1636 | 0.1655 | 0.0035 | 0.0080 |
+| Random | Soft 0.02 | 0.7101 | 0.1850 | 0.1867 | 0.0035 | 0.0052 |
+| Random | Soft 0.05 | 0.7101 | 0.1443 | 0.1448 | 0.0035 | 0.0068 |
+| Random | Soft 0.10 | 0.7101 | 0.1212 | 0.1214 | 0.0035 | 0.0048 |
+
+All 40 runs reduced exact GI. In 19 runs the selected checkpoint preceded
+the final update. Both 0.05 and 0.10 beat fixed training on all ten
+matched starts. At 0.02 the count fell to four. These results cover one
+random seed and one learning-rate rule. All 20 PCA runs lost LCMC.
+On COIL-20 at 0.10, the random start reached lower GI than the PCA start
+(0.0949 vs 0.1109), with much lower LCMC (0.0043 vs 0.2137).
+
+All 40 saved embeddings and both histories reproduced exactly on this
+host. At selected checkpoints a separate SciPy triangulation with direct
+Gram and determinant areas agreed within 4e-15 on these data. Tests also
+compare with an independent four-face oracle, finite differences away
+from switches, the archived GI cases and a diagonal change at a square.
+
+```bash
+python -m pytest -q verification/test_gi_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_gi.py benchmarks/result/stress benchmarks/result/gi
+```

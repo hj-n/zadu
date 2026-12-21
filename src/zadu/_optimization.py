@@ -126,6 +126,14 @@ def optimize(
 
     with torch.inference_mode(False), torch.enable_grad():
         y = torch.from_numpy(initial).requires_grad_()
+        if score_key == "gap_index":
+            from ._gi_loss import optimize_gap
+
+            if label is not None:
+                raise ValueError("gi does not use label")
+            return optimize_gap(
+                runner, y, direction, temperature, steps, lr, return_history
+            )
         adam = torch.optim.Adam([y], lr=lr)
         losses = []
         ch_scores = []

@@ -160,7 +160,7 @@ def test_invalid_or_unsupported_inputs():
     with pytest.raises(ValueError, match="finite range"):
         runner.loss(y * 1e200)
     for specs in (
-        [{"id": "gi"}],
+        [{"id": "c_evm"}],
         SPEC * 2,
         [*SPEC, {"id": "pr"}],
     ):
