@@ -49,6 +49,12 @@ black --check src test scalability_eval benchmarks
 python -m mkdocs build --strict
 ```
 
+To reproduce the release coverage check, install the `torch` extra with
+`python -m pip install -e ".[dev,torch]"` and run `sh verification/coverage.sh`.
+It runs the full suite, then replays selected training tests with Numba
+compilation disabled so coverage can trace the kernel bodies. The combined
+report must reach 85%.
+
 Coding agents should also follow
 [AGENTS.md](https://github.com/hj-n/zadu/blob/master/AGENTS.md), which contains
 the repository-specific metric integration checklist. Pull requests should

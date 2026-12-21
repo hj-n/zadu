@@ -5,7 +5,7 @@ Use `optimize()` to move the points in an existing embedding. Use
 cases, call `measure()` on the resulting coordinates to see how the
 original scores changed.
 
-[Install the development version with PyTorch](../getting-started/installation.md#training-with-pytorch).
+[Install ZADU with PyTorch](../getting-started/installation.md#training-with-pytorch).
 These experimental methods support [20 of the 22 measures](../measures/index.md#experimental-training-api).
 Each training runner takes **one specification** and **all observations
 in the original row order**. An evaluation runner can check several

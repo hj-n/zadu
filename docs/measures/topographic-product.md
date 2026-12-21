@@ -116,7 +116,7 @@ This gives a first derivative wherever the ordering stays unchanged.
 At a positive tie, the index rule selects a branch. An order change can
 cause the score to jump.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("topo", k=20, ties="index")], original)

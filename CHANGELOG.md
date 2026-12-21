@@ -2,174 +2,75 @@
 
 ## Unreleased
 
-- Documented training arguments, history keys and device support across
-  all 20 trainable measures. Both Gap Index entry points now require a
-  single objective name when supplied and reject arrays consistently.
+## 0.6.1
 
-- Accelerated two-dimensional CPU training for local Procrustes and
-  DSC-based Label T&C. Repeated losses can reuse a validated label
-  partition. Editing labels in place invalidates the partition.
+ZADU adds experimental PyTorch training for 20 measures. All 22 measures
+keep their 0.6.0 evaluation defaults and result keys. PyTorch remains
+optional for evaluation.
 
-- Parallelized distance ordering for Spearman and isotonic regression
-  for non-metric stress during training. Reduced repeated scans for
-  MRRE cutoffs and improved CPU memory access in ND derivatives.
+### Training API
 
-- Accelerated soft neighborhood losses with a safeguarded cutoff solver
-  and adaptive Metal threadgroups. CPU training reuses helper threads
-  and computes two-dimensional float64 Silhouette and DSC derivatives
-  with linear workspace on supported inputs.
+- `ZADU.loss(emb)` returns a scalar on the embedding tensor's device
+  in its float32 or float64 dtype. Gradients propagate through the
+  coordinates to a model that produced them.
+- `ZADU.optimize()` refines a copy of supplied coordinates or starts from
+  PCA or random coordinates. Full-batch Adam defaults to CPU float64,
+  200 steps and `lr=0.1`. Set `random_state` for random initialization.
+- `return_history=True` returns the coordinates and a dictionary of
+  lists. Each list includes the starting value and every update.
+  `loss` tracks the minimized objective. Keys beginning with `soft_`
+  describe approximations. Call `measure()` for evaluation scores.
+- Each training call requires one specification, all observations
+  and no memory budget. Steadiness and Cohesiveness (`snc`) and
+  Clustering and External Validation (`c_evm`) support evaluation only.
 
-- Reduced synchronization in individual MPS `loss()` calls. Supported
-  Metal kernels return input checks and the loss together. DSC computes
-  class centers and total scatter in a single launch.
+### Objectives and options
 
-- Extended Metal training to TopoAE DTM, Silhouette, DSC, sampled CADI
-  and local Procrustes. Non-metric Stress keeps its isotonic fit on CPU.
-  Spearman, Topographic Product, Label T&C and Gap Index support MPS
-  Adam with CPU objectives and gradients.
+- T&C (`tnc`), class-aware T&C (`ca_tnc`) and Label T&C (`l_tnc`)
+  support `"trustworthiness"`, `"continuity"` and `"mean"`. MRRE uses
+  `"false"`, `"missing"` and `"mean"` with either normalization.
+  All four default to the mean. Label T&C always records both directions.
+  It supports soft DSC and directly differentiated CH-A.
+- LCMC minimizes one minus soft neighborhood overlap and records the
+  chance-corrected score. Neighborhood Hit minimizes soft label mismatch.
+  Neighbor Dissimilarity uses squared soft dissimilarity for directed or
+  undirected graphs. Spearman uses soft ranks of projected distances.
+- Distance Consistency uses the nearest rival centroid and gives half
+  credit for zero margins during training. Fixed-label `ivm` supports
+  Silhouette, Caliński–Harabasz and Davies–Bouldin. Sampled CADI draws
+  triples once per optimization. Set `random_seed` in the specification
+  for repeatable samples across runs.
+- Normalized, scale-normalized and non-metric Stress use squared scores.
+  Non-metric Stress refits projected distances under either tie policy.
+  Pearson minimizes one minus the signed correlation. Local Procrustes
+  fits the same original neighborhoods throughout training.
+- KL divergence supports density, SNE and t-SNE with `scale="none"`.
+  Distance-to-Measure supports TopoAE and Chazal with explicit `mass`.
+- Topographic Product minimizes the squared global score. It refreshes
+  projected neighbors each step and records the signed score. Gap Index
+  supports current Delaunay faces (`"fixed"`) and weighted candidates
+  (`"soft"`). Both return the earliest minimum of the exact gap score.
 
-- Added `optimize(device="mps")` for two-dimensional float32 Adam
-  training on Apple GPUs. For Metal objectives it checks
-  groups of updates together and re-evaluates sensitive steps from the
-  last valid optimizer state. The default remains CPU float64.
+### Execution and verification
 
-- Added optional Metal kernels for two-dimensional float32 PyTorch
-  `loss()` calls on MPS. They cover Stress, scale-normalized Stress,
-  Pearson correlation, t-SNE KL, T&C, class-aware T&C, MRRE, LCMC,
-  Neighborhood Hit and Neighbor Dissimilarity. Existing paths handle
-  unsupported shapes, numerical edge cases and unavailable compilers.
+- CPU training streams projected pairs for supported 2D objectives,
+  reuses worker buffers for soft neighborhoods and caches fixed input
+  data and label partitions. Changes to label values invalidate the
+  partition. Serialized runners exclude training caches.
+- `optimize(device="mps")` supports selected 2D float32 objectives.
+  Metal kernels cover distance, neighborhood and class-based objectives.
+  Non-metric Stress fits its monotone regression on CPU. Spearman,
+  Topographic Product, Label T&C and Gap Index use CPU objectives and
+  gradients with Adam on MPS. CUDA users can call `loss()` from PyTorch.
+- Added checks for gradients, optimizer histories and returned coordinates,
+  including a replay of 28 training configurations with PyTorch Adam.
+  The benchmark extra now includes Pillow and psutil.
 
-- Reduced CPU training time for Neighbor Dissimilarity, Spearman
-  correlation, Gap Index and Topographic Product. Gap Index checks the
-  previous triangulation against the current coordinates before reusing
-  input areas. Training caches stay out of serialized runners.
+### Evaluation fix
 
-- Accelerated soft neighborhood training for T&C, class-aware T&C, MRRE,
-  LCMC and Neighborhood Hit. The CPU kernels reuse per-worker buffers and
-  solve successive MRRE cutoffs from the preceding solution. T&C keeps
-  fractional boundary penalties when compressing original ranks.
-
-- Two-dimensional CPU training can now stream projected pairs for Stress,
-  scale-normalized Stress, Pearson correlation, KL divergence and both DTM
-  methods. Repeated CADI calls with the same integer seed and class layout
-  reuse the sampled input angles. Mutable generators still advance.
-
-- Experimental `gi` training supports the exact current triangulation
-  (`objective="fixed"`) and an inclusion-weighted surrogate
-  (`objective="soft"`). Both return the earliest best exact Gap Index
-  checkpoint. History records the loss and exact score for every iterate.
-
-- Experimental `topo` training via `loss()` and `optimize()` minimizes the
-  squared global Topographic Product and preserves the signed score in
-  history. Projected neighbor orders are refreshed at every step.
-- Corrected the NumPy Topographic Product workspace check for wide
+- Corrected the NumPy Topographic Product workspace estimate for wide
   neighborhoods using distance tiles on high-dimensional float64 data.
-
-- Experimental `l_tnc` training via `loss()` and `optimize()` supports
-  matched soft DSC and directly differentiated CH-A. Choose either
-  direction or their mean. History includes both directions.
-
-- Experimental `dsc` training via `loss()` and `optimize()` uses the
-  nearest rival centroid and a scale-invariant sigmoid margin. History
-  includes `soft_distance_consistency`. Both training modes give half
-  credit for ties. Exact scoring keeps the selected tie rule.
-
-- Experimental `srho` training via `loss()` and `optimize()` uses
-  original average ranks and soft ranks of every projected pair distance.
-  History includes `soft_spearman_rho`. Exact scoring retains average ties.
-
-- Experimental `ca_tnc` training via `loss()` and `optimize()` supports
-  fixed labels and the same three objectives as T&C. Class filters
-  apply to penalties after ranking across all classes.
-
-- Experimental `nd` training via `loss()` and `optimize()` supports
-  directed and undirected graphs. It minimizes squared soft Neighbor
-  Dissimilarity with matched temperatures in both spaces. Exact ND
-  continues to use binary neighborhoods and index ties.
-
-- Experimental `nh` training via `loss()` and `optimize()` uses fixed
-  labels and a soft top-k neighborhood. History includes
-  `soft_neighborhood_hit`. Exact NH retains index ties.
-
-- Experimental `lcmc` training via `loss()` and `optimize()` minimizes
-  one minus soft neighborhood overlap. The `soft_lcmc` history includes
-  the chance correction. Exact `measure()` scores retain index ties.
-
-- Experimental `mrre` training via `loss()` and `optimize()` supports
-  `"false"`, `"missing"` and `"mean"` objectives with fixed rank
-  denominators and both existing normalization choices. T&C and MRRE
-  share a soft rank kernel with a compensated summation fallback for
-  large tie groups. Exact evaluation is unchanged.
-
-- Experimental `tnc` training via `loss()` and `optimize()` supports
-  `objective="trustworthiness"`, `"continuity"` or `"mean"` with a
-  positive temperature. The soft histories are separate from exact
-  `measure()` scores, including their projected tie semantics.
-- Copy tensor initializations to CPU before casting to float64 in
-  `optimize()` to preserve MPS input coordinates.
-
-- Experimental `ZADU.loss(emb)` returns differentiable squared Normalized
-  Stress for a single `stress` specification with the optional PyTorch
-  dependency. `measure()` continues to return the original score.
-
-- Experimental `ZADU.optimize()` refines a copy of supplied coordinates
-  or starts from PCA or random coordinates. It minimizes squared Normalized
-  Stress with CPU Adam and optionally returns per-step loss and Stress.
-
-- `loss()` and `optimize()` also accept one `sn_stress` specification.
-  The squared Scale-Normalized Stress objective differentiates through the
-  global scale fit. Its history uses the score key `scale_normalized_stress`.
-
-- The experimental `pr` objective minimizes one minus the signed Pearson
-  correlation of pair distances. `optimize()` reports `pearson_r` and
-  `loss` when history is requested.
-
-- Fixed-scale t-SNE KL (`kl_div`, `method="tsne"`, `scale="none"`) now
-  supports `loss()` and `optimize()`. The objective and the reported
-  `kl_divergence` are both in nats. Density remains the scoring default.
-
-- `kl_div` with `method="sne"` now supports `loss()` and `optimize()`.
-  Both use the sum of conditional Gaussian KL values over all input rows,
-  matching `measure()` and preserving the `kl_divergence` history key.
-
-- The default density `kl_div` now supports `loss()` and `optimize()`.
-  Gradients include the projected diameter and the normalization of all
-  density shares. Tied farthest pairs split the diameter derivative equally.
-
-- `dtm` with `method="topoae"` now supports `loss()` and `optimize()`.
-  The objective is the L1 distance between density shares. Equal shares
-  use a zero subgradient and the history key is `distance_to_measure`.
-
-- `dtm` with `method="chazal"` and explicit `mass` now supports `loss()`
-  and `optimize()`. The objective matches the mean absolute difference of
-  normalized profiles. Tied neighbors share the remaining cutoff weight.
-
-- Fixed-label Silhouette (`ivm`) now supports `loss()` and `optimize()`
-  with `label=`. The objective is one minus mean Silhouette. The optional
-  optimization history includes both `loss` and `silhouette`.
-
-- Fixed-label Caliński–Harabasz (`ivm`, `measure="calinski_harabasz"`)
-  supports `loss()` and `optimize()`. The loss is within-class scatter
-  divided by total scatter. History reports the original CH score too.
-
-- Fixed-label Davies–Bouldin (`ivm`, `measure="davies_bouldin"`) now
-  supports `loss()` and `optimize()` with the original `p` and `q` options.
-  The loss equals the score. Training reports singular gradients when
-  `q < 1` and a member lies at the center of a class with positive scatter.
-
-- Fixed-label CADI (`cadi`) supports direct coordinate refinement with
-  `loss()` and `optimize()` for all existing sampling and scale combinations.
-  Sampled optimization fixes the triples for the whole run. Differentiation
-  requires nonzero projected rays for the triples in use.
-
-- Local Procrustes (`proc`) supports first-order coordinate optimization
-  with fixed original neighborhoods. QR compression preserves the local
-  fits. Rows outside every neighborhood keep their initial coordinates.
-
-- Non-Metric Stress (`nm_stress`) supports first-order coordinate
-  optimization under both tie policies. The objective squares the score
-  and refits the projected lengths at every step. History includes
-  `loss` and the unsquared `non_metric_stress`.
+  The previous estimate could reject a sufficient memory budget.
 
 ## 0.6.0
 

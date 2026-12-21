@@ -121,7 +121,7 @@ indicate closer agreement in the numbers of shared neighbors. To check
 whether the identities of the neighbors also agree, evaluate LCMC alongside
 exact ND.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 spec = make_spec("nd", k=10, graph_mode="directed")

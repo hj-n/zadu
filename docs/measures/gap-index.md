@@ -161,7 +161,7 @@ minimize distortion. They rebuild the projected Delaunay triangulation
 on every forward pass. Evaluation with `measure()` always uses the original
 Gap Index.
 
-```python
+```py
 import torch
 
 runner = ZADU([{"id": "gi"}], original)

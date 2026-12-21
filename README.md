@@ -20,7 +20,8 @@ Jeon et al. introduced ZADU at **IEEE VIS 2023** in
 **[Documentation](https://hyeonword.com/zadu/)** ·
 **[Training](#optimize-an-embedding)** ·
 **[Measures](#supported-measures)** ·
-**[Verification](#verification)**
+**[Verification](#verification)** ·
+**[0.6.1 release notes](docs/releases/0.6.1.md)**
 
 ## Installation
 
@@ -82,7 +83,8 @@ as `X`. Results follow the order of `specs`.
 ## Optimize an embedding
 
 Start from the PCA coordinates above and refine the 15-neighbor relationships.
-The experimental training API requires [the development version with PyTorch](docs/getting-started/installation.md#training-with-pytorch).
+The experimental training API requires [ZADU 0.6.1 with PyTorch](docs/getting-started/installation.md#training-with-pytorch).
+Install it with `python -m pip install "zadu[torch]==0.6.1"`.
 
 ```py
 trainer = ZADU([make_spec("tnc", k=15)], X)
@@ -203,7 +205,7 @@ iterators and shared labels.
 
 </details>
 
-## Migrating to 0.6.0
+## Upgrading from 0.5.4
 
 ZADU 0.6.0 changes several defaults, including how T&C
 handles tied distances and how MRRE scales rank errors. Before comparing
@@ -245,7 +247,23 @@ release below and copy its BibTeX entry. Each software citation
 retains the original ZADU authors and cumulatively adds major contributors
 whose work is included in that or an earlier release.
 
-<!-- zadu-citation-latest: 0.6.0 -->
+<!-- zadu-citation-latest: 0.6.1 -->
+
+<details>
+<summary><strong>ZADU 0.6.1</strong></summary>
+
+```bibtex
+@software{zadu_0_6_1,
+  author = {Jeon, Hyeon and Cho, Aeri and Jang, Jinhwa and Lee, Soohyun and Hyun, Jake and Ko, Hyung-Kwon and Jo, Jaemin and Seo, Jinwook and Kim, Minhyeong and Miller, Jacob L. and Heine, Lukas and Gunaratne, Kaviru and Ros, Jaume},
+  title = {{ZADU: A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections}},
+  version = {0.6.1},
+  year = {2026},
+  month = dec,
+  url = {https://github.com/hj-n/zadu/releases/tag/v0.6.1}
+}
+```
+
+</details>
 
 <details>
 <summary><strong>ZADU 0.6.0</strong></summary>

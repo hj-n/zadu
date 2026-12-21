@@ -78,7 +78,7 @@ The optional PyTorch interface supports three MRRE objectives. Each
 direction penalizes changes in the order of retained neighbors as well
 as changes in membership.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("mrre", k=10)], original)

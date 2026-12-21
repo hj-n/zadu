@@ -183,6 +183,26 @@ def test_guide_example(metric, quickstart):
         assert all(math.isfinite(v) for v in scope["scores"].values())
 
 
+@pytest.mark.parametrize(
+    "metric",
+    [m for m in METRICS if m.alias not in {"snc", "c_evm"}],
+    ids=lambda m: m.alias,
+)
+def test_measure_training_examples(metric, quickstart):
+    pytest.importorskip("torch")
+    path = ROOT.parent / specification(metric)["documentation"]
+    # As in the README, py fences are for optional training examples.
+    training = python_blocks(path, "py")
+    assert training
+    scope = quickstart.copy()
+    with seeded(0), threadpool_limits(limits=1):
+        for block in python_blocks(path):
+            exec(compile(block, str(path), "exec"), scope)
+        for block in training:
+            exec(compile(block, str(path), "exec"), scope)
+            assert all(math.isfinite(value) for value in scope["history"]["loss"])
+
+
 def test_distance_ranks_and_uniform_scaling():
     assert pairs.midranks([3, 0, 3]) == [2.5, 1, 2.5]
     x, y = [[0], [1], [4]], [[0], [2], [8]]

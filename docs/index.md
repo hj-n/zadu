@@ -8,12 +8,13 @@ hide:
 
 Evaluate how well a low-dimensional embedding preserves the original data.
 Compare neighborhoods, distances and groups across projections, or locate
-distortions point by point.
+distortions point by point. With PyTorch, you can also
+[refine a projection or train an encoder](guides/training.md).
 
 [Run the quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
 [Choose a measure](guides/choosing-measures.md){ .md-button }
 
-[What’s new in 0.6.0](releases/0.6.0.md) ·
+[What’s new in 0.6.1](releases/0.6.1.md) ·
 [Upgrading from 0.5.4](guides/migration.md)
 
 ## What does an embedding preserve?

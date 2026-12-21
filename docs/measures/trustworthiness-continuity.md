@@ -89,7 +89,7 @@ The experimental PyTorch interface minimizes a smooth approximation to
 neighbor selection and ranking, with a positive-part penalty for continuity.
 Use the exact scores to evaluate the resulting coordinates.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("tnc", k=10)], original)

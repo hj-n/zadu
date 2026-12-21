@@ -95,7 +95,7 @@ To check preservation, also evaluate original neighbors within each class.
 A permutation of coordinates within a class leaves soft NH unchanged and
 can alter the identities of every nearby point.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("nh", k=10)], original)

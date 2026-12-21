@@ -77,7 +77,7 @@ The optional PyTorch interface maximizes a soft version of neighborhood
 overlap. There is one loss, so omit `objective`. A fixed k gives the same
 chance correction for every projection.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("lcmc", k=10)], original)

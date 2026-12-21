@@ -103,7 +103,7 @@ that beat both rivals at once.
 The optional PyTorch interface minimizes the mean soft failure rate.
 It moves the class centers along with their member points.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("dsc")], original)

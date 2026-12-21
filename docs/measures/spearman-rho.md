@@ -112,7 +112,7 @@ Here the spacing stays fixed and the number of triples increases.
 With the optional PyTorch dependency, minimize one minus the correlation
 between the original average ranks and the projection's soft ranks.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("srho")], original)

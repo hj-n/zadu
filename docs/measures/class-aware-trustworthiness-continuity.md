@@ -78,7 +78,7 @@ to other points tie at any anchor.
 The optional PyTorch interface uses fixed labels with at least two
 classes. Choose an objective as for [ordinary T&C](trustworthiness-continuity.md#optimizing-a-projection).
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("ca_tnc", k=10)], original)

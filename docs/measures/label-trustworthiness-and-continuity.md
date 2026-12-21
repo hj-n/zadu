@@ -132,7 +132,7 @@ Use `objective="trustworthiness"` to penalize lost separation,
 to minimize half the mean absolute change across all pairs. A pair
 with unchanged score contributes zero gradient to either direction.
 
-```python
+```py
 from zadu import ZADU, make_spec
 
 runner = ZADU([make_spec("l_tnc", cvm="dsc")], original)
@@ -157,7 +157,7 @@ above. The derivative includes the centroids and population standard
 deviation of squared radii. History includes `label_trustworthiness`
 and `label_continuity`.
 
-```python
+```py
 runner = ZADU([make_spec("l_tnc", cvm="ch_a")], original)
 projection, history = runner.optimize(
     init="pca", label=labels, objective="mean", steps=100, return_history=True
