@@ -1824,3 +1824,52 @@ python -m pytest -q verification/test_lcmc_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/lcmc --metric lcmc
 ```
+
+## 2026-12-21 · Neighborhood Hit
+
+The loss assigns a unit penalty to projected neighbors of a different
+class. The soft top-k weights sum to k, so the mean mismatch fraction
+equals one minus soft NH. Labels are fixed per optimization. The kernel
+streams mismatch costs and requires no original-space neighbor table.
+An independent dense reference sums matching weights with SciPy's Brent
+solver. Central differences of that reference check the gradient. Tests
+cover class size bounds, label changes, duplicate coordinates, cutoff
+ties, constant objectives, invariances, CPU and MPS. CUDA was unavailable.
+
+### Matched PCA runs
+
+Use the same fixed PCA starts as the LCMC runs. Train on all labels with
+k = 10, CPU float64, 100 Adam steps and a learning rate of 0.03 times
+the initial coordinate standard deviation. The table shows exact NH on
+those same observations with index ties. It measures training agreement
+and gives no estimate of performance on unseen labels.
+
+| Dataset | Rows | PCA | τ = .02 | τ = .05 | τ = .10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Iris | 150 | .93200 | 1.00000 | 1.00000 | 1.00000 |
+| MNIST | 2,000 | .37350 | .91870 | .96060 | .98020 |
+| Fashion-MNIST | 2,000 | .44160 | .94930 | .96600 | .98430 |
+| Digits | 1,797 | .57084 | .94847 | .97674 | .98520 |
+| COIL-20 | 1,000 | .61710 | .94540 | .96760 | .97600 |
+| Mean | | .58701 | .95237 | .97419 | .98514 |
+
+All 15 training losses fell and all 15 exact NH scores rose. Mean absolute
+soft-to-exact gaps were .00078, .01569 and .05891 by increasing temperature.
+A replay reproduced all final coordinates and both histories at all 1,515
+states. Warm optimization took 26.31 s in total with a median of 2.80 s
+for 2,000 rows on the local Apple Silicon host. Timings exclude warm-up
+and exact evaluation. Peak process RSS including data was 1,055 MiB.
+
+To check internal structure, restrict both original and projected candidate
+sets to the anchor's class. Average their 10-neighbor overlap fraction over
+observations, then equally over datasets. This fell from .41123 for PCA to
+.28192, .24364 and .18578 respectively. At each temperature every one of
+the 53 class averages fell. These are paired comparisons on one fixed
+initialization per dataset. All three Iris runs reached exact NH of 1
+before step 20 and continued to change the within-class neighborhoods.
+
+```bash
+python -m pytest -q verification/test_nh_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nh --metric nh
+```

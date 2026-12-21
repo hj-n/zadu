@@ -179,7 +179,9 @@ class ZADU:
         For "tnc" use objective="trustworthiness", "continuity", or
         "mean" (default). For "mrre" use "false", "missing", or "mean"
         (default). For "lcmc" omit objective to minimize one minus soft
-        neighborhood overlap. These first-order surrogates use temperature=0.05
+        neighborhood overlap. For "nh" pass label= and omit objective to minimize
+        the soft fraction of differently labeled neighbors.
+        These first-order surrogates use temperature=0.05
         by default in row RMS units. Projected ties are smoothed.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
@@ -206,16 +208,17 @@ class ZADU:
             "tnc",
             "mrre",
             "lcmc",
+            "nh",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'mrre' or 'lcmc' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'mrre', 'lcmc' or 'nh' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
         if objective is not None and metric not in {"tnc", "mrre"}:
             raise ValueError("objective is only available for tnc and mrre")
-        if temperature is not None and metric not in {"tnc", "mrre", "lcmc"}:
-            raise ValueError("temperature is only available for tnc, mrre and lcmc")
+        if temperature is not None and metric not in {"tnc", "mrre", "lcmc", "nh"}:
+            raise ValueError("temperature is only available for tnc, mrre, lcmc and nh")
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
                 f"{method}() requires scale='none' for KL with method='tsne'"
@@ -244,7 +247,7 @@ class ZADU:
         Generated embeddings default to two components. Only "random" uses
         random_state. Training runs on CPU in float64 using optional PyTorch.
 
-        Pass label= for fixed-label IVM and CADI objectives.
+        Pass label= for fixed-label IVM, CADI and NH objectives.
         Sampled CADI draws once per optimization, controlled by random_seed
         in the specification independently of random_state.
         Return the final NumPy array, or (array, history) with return_history.
@@ -257,6 +260,7 @@ class ZADU:
         History contains loss and the selected soft_trustworthiness and/or
         soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
         For "lcmc" history contains loss and chance-corrected soft_lcmc.
+        For "nh" history contains loss and soft_neighborhood_hit.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

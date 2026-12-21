@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Experimental `nh` training via `loss()` and `optimize()` uses fixed
+  labels and a soft top-k neighborhood. History includes
+  `soft_neighborhood_hit`. Exact NH retains index ties.
+
 - Experimental `lcmc` training via `loss()` and `optimize()` minimizes
   one minus soft neighborhood overlap. The `soft_lcmc` history includes
   the chance correction. Exact `measure()` scores retain index ties.

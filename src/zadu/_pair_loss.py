@@ -192,6 +192,11 @@ def pair_loss(
         return silhouette_loss(
             emb, label, _projection_unit(emb, "Silhouette", allow_collapsed=True)
         )
+    if metric == "nh":
+        from ._rank_loss import prepare_nh, rank_loss
+
+        target = prepare_nh(emb, label, runner._metrics[0].params["k"])
+        return rank_loss(runner, emb, objective, temperature, nh_target=target)
     if label is not None:
         raise ValueError(f"{metric} does not use label")
     if metric in {"tnc", "mrre", "lcmc"}:

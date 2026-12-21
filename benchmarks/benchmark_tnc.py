@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts with T&C, MRRE or LCMC and evaluate exact scores."""
+"""Refine fixed PCA starts with T&C, MRRE, LCMC or NH and evaluate exact scores."""
 
 import argparse
 import json
@@ -58,20 +58,23 @@ def run(name, baseline, output, metric="tnc"):
     mrre = metric == "mrre"
     directions = ("false", "missing", "mean") if mrre else DIRECTIONS
     specs = [spec]
-    if metric in {"mrre", "lcmc"}:
+    if metric in {"mrre", "lcmc", "nh"}:
         specs.append(
             make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
         )
-    if metric == "lcmc":
+    if metric in {"lcmc", "nh"}:
         directions = (None,)
         specs.append(make_spec("lcmc", k=K, tie_method="index"))
+    supervised = {"label": labels} if metric == "nh" else {}
+    if metric == "nh":
+        specs.append(make_spec("nh", k=K, tie_method="index"))
     runner = ZADU([specs[-1]], x)
     evaluator = ZADU(specs, x)
 
     def evaluate(y):
         return {
             key: value
-            for result in evaluator.measure(y)
+            for result in evaluator.measure(y, **supervised)
             for key, value in result.items()
         }
 
@@ -86,10 +89,10 @@ def run(name, baseline, output, metric="tnc"):
             tag = f"{name}-{objective or metric}-{temperature:.2f}"
             kwargs = dict(objective=objective, temperature=temperature)
             y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
-            runner.loss(y, **kwargs).backward()
+            runner.loss(y, **kwargs, **supervised).backward()
             assert torch.isfinite(y.grad).all()
             begin = perf_counter()
-            loss = runner.loss(y, **kwargs)
+            loss = runner.loss(y, **kwargs, **supervised)
             forward = perf_counter() - begin
             before = perf_counter()
             grad = torch.autograd.grad(loss, y)[0]
@@ -97,7 +100,12 @@ def run(name, baseline, output, metric="tnc"):
             np.testing.assert_allclose(grad.numpy(), y.grad.numpy(), atol=1e-12)
             begin = perf_counter()
             final, h = runner.optimize(
-                init=initial, steps=STEPS, lr=lr, return_history=True, **kwargs
+                init=initial,
+                steps=STEPS,
+                lr=lr,
+                return_history=True,
+                **kwargs,
+                **supervised,
             )
             elapsed = perf_counter() - begin
             for values in h.values():
@@ -107,7 +115,10 @@ def run(name, baseline, output, metric="tnc"):
             with torch.no_grad():
                 scores = [
                     runner.loss(
-                        torch.from_numpy(final), objective=key, temperature=temperature
+                        torch.from_numpy(final),
+                        objective=key,
+                        temperature=temperature,
+                        **supervised,
                     ).item()
                     for key in directions[:2]
                 ]
@@ -119,7 +130,15 @@ def run(name, baseline, output, metric="tnc"):
             np.testing.assert_allclose(
                 [loss.item(), selected], [h["loss"][0], h["loss"][-1]], atol=1e-12
             )
-            if metric == "lcmc":
+            if metric == "nh":
+                soft_final = {"neighborhood_hit": 1.0 - selected}
+                np.testing.assert_allclose(
+                    h["soft_neighborhood_hit"],
+                    1.0 - np.array(h["loss"]),
+                    atol=1e-13,
+                    rtol=0,
+                )
+            elif metric == "lcmc":
                 soft_final = {"lcmc": 1.0 - K / (len(x) - 1) - selected}
                 np.testing.assert_allclose(
                     h["soft_lcmc"],
@@ -165,7 +184,9 @@ if __name__ == "__main__":
     parser.add_argument("baseline", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
-    parser.add_argument("--metric", choices=("tnc", "mrre", "lcmc"), default="tnc")
+    parser.add_argument(
+        "--metric", choices=("tnc", "mrre", "lcmc", "nh"), default="tnc"
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)

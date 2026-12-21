@@ -72,7 +72,7 @@ def optimize(
         ) from exc
 
     score_key = runner._definitions[0].id
-    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc"}
+    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc", "nh"}
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
     elif (
@@ -94,11 +94,17 @@ def optimize(
     initial = _initial_coordinates(runner.orig, init, n_components, random_state)
     # Own the storage even when the caller supplied a NumPy view or a tensor.
     initial = np.array(initial, dtype=np.float64, order="C", copy=True)
+    nh_target = None
+    if score_key == "neighborhood_hit":
+        from ._rank_loss import prepare_nh
+
+        nh_target = prepare_nh(initial, label, runner._metrics[0].params["k"])
+    constant_nh = nh_target is not None and nh_target.constant_hit is not None
     full_lcmc = (
         runner._definitions[0].alias == "lcmc"
         and runner._metrics[0].params["k"] == len(initial) - 1
     )
-    if not full_lcmc and np.all(initial == initial[0]):
+    if not (full_lcmc or constant_nh) and np.all(initial == initial[0]):
         raise ValueError("All initial points coincide. Choose a noncollapsed init.")
 
     with torch.inference_mode(False), torch.enable_grad():
@@ -121,13 +127,15 @@ def optimize(
             if rank_objective:
                 from ._rank_loss import rank_loss
 
-                if label is not None:
+                if label is not None and nh_target is None:
                     raise ValueError(
                         f"{runner._definitions[0].alias} does not use label"
                     )
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite rank loss coordinates")
-                return rank_loss(runner, y, direction, temperature, soft_history)
+                return rank_loss(
+                    runner, y, direction, temperature, soft_history, nh_target=nh_target
+                )
             if score_key == "class_angular_distortion_index":
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite CADI coordinates")

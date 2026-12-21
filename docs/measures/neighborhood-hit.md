@@ -86,6 +86,52 @@ The first row selects the other A and the global score is 2/3. Swapping
 the last two rows together with their labels makes B the first row's
 neighbor and reduces the score to 1/3.
 
+## Optimizing a projection
+
+The optional PyTorch interface maximizes soft agreement with fixed class
+labels. This is supervised learning. The initial coordinates may come
+from the original data, but the loss uses only the projection and labels.
+To check preservation, also evaluate original neighbors within each class.
+A permutation of coordinates within a class leaves soft NH unchanged and
+can alter the identities of every nearby point.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("nh", k=10)], original)
+projection, history = runner.optimize(
+    init="pca", label=labels, temperature=0.05, steps=100, return_history=True
+)
+scores = runner.measure(projection, label=labels)[0]
+```
+
+For a trainable float32 or float64 PyTorch coordinate tensor `y`, use
+`runner.loss(y, label=labels, temperature=0.05).backward()`. Both calls
+require labels. Omit `objective`. Temperature must be positive and defaults
+to 0.05. For each anchor i, exclude i and divide projected distances by
+their row root mean square to obtain z. Choose t so the weights sum to k.
+
+```text
+a[j] = sigmoid((t − z[j]) / temperature)
+row loss = sum of a[j] over j with label[j] ≠ label[i], divided by k
+soft NH = 1 − mean row loss
+```
+
+History records `loss` and `soft_neighborhood_hit` at initialization and
+after every step. Exact `measure()` keeps index ties. Equal distances get
+equal soft weights. As temperature approaches zero, soft NH converges
+to the exact score when no tie crosses the cutoff. Very small temperatures
+can give vanishing gradients. Exact NH may reach 1 while training still
+moves points within each class.
+
+With one class, unique labels for all points, or k = n − 1, the score
+is constant with zero gradient, even if all points coincide. Otherwise
+a collapsed projection has no RMS scale. The CPU float64 kernel computes
+first derivatives through both the threshold and RMS scale. Accelerator
+inputs require a CPU transfer. The kernel stores O(n) label IDs, streams
+one row per worker and takes O(n²) work per step at fixed embedding
+width and a bounded number of threshold iterations.
+
 ## Verification
 
 The [Lean proofs and exact results](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/NH)
