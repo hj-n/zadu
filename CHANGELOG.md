@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Experimental `topo` training via `loss()` and `optimize()` minimizes the
+  squared global Topographic Product and preserves the signed score in
+  history. Projected neighbor orders are refreshed at every step.
+- Corrected the NumPy Topographic Product workspace check for wide
+  neighborhoods using distance tiles on high-dimensional float64 data.
+
 - Experimental `l_tnc` training via `loss()` and `optimize()` supports
   matched soft DSC and directly differentiated CH-A. Choose either
   direction or their mean. History includes both directions.

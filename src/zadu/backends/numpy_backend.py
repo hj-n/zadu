@@ -680,7 +680,16 @@ class NumpyResourceProvider:
                 "Topographic Product requires matching planned neighbor tables"
             )
 
-        maximum_dimension = max(orig.shape[1], emb.shape[1])
+        # A distance tile is at most 2*k doubles per row. Only the
+        # gather path allocates a k x dimension array per anchor.
+        def workspace_width(points, geodesic):
+            if not geodesic and topographic.uses_distance_tile(points, plan.k):
+                return 1
+            return points.shape[1]
+
+        maximum_dimension = max(
+            workspace_width(orig, plan.geodesic), workspace_width(emb, False)
+        )
         bytes_per_row = 16 * plan.k * (maximum_dimension + 5)
         if plan.work_budget_bytes < bytes_per_row:
             raise MemoryError(

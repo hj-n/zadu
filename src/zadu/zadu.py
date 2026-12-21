@@ -162,6 +162,7 @@ class ZADU:
         state.pop("_nd_target", None)
         state.pop("_srho_target", None)
         state.pop("_l_tnc_target", None)
+        state.pop("_topo_target", None)
         return state
 
     def loss(self, emb, *, label=None, objective=None, temperature=None):
@@ -197,6 +198,9 @@ class ZADU:
         For "l_tnc" use the same objectives as "tnc" with label=.
         DSC uses matched soft scores with temperature=0.05 by default.
         CH-A differentiates the pair score directly and takes no temperature.
+        For "topo" minimize the squared signed Topographic Product.
+        Recompute projected neighbors for every call and differentiate
+        log distances with those indices fixed. Omit temperature.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -228,9 +232,10 @@ class ZADU:
             "srho",
             "dsc",
             "l_tnc",
+            "topo",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho', 'dsc' or 'l_tnc' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho', 'dsc', 'l_tnc' or 'topo' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
@@ -303,6 +308,7 @@ class ZADU:
         For "dsc" history contains loss and soft_distance_consistency.
         For "l_tnc" pass label=. History includes both label_trustworthiness
         and label_continuity, prefixed with soft_ when using DSC.
+        For "topo" history records loss and the signed topographic_product.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

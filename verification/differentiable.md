@@ -2178,3 +2178,72 @@ python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/dsc --metric dsc
 python benchmarks/benchmark_l_tnc.py benchmarks/result/dsc benchmarks/result/l_tnc
 ```
+
+## 2026-12-21 · Topographic Product
+
+The loss is the square of the global signed Topographic Product. Each
+forward pass computes the projected neighbor order anew. On a fixed
+ordering branch, rank r has weight
+
+```text
+wᵣ = TP / (n k) × sum(1/t for r ≤ t ≤ min(k, n−2)).
+```
+
+For anchor i, add wᵣ times the gradient of log distance to the projected
+rank-r neighbor and subtract the corresponding term for the original
+rank-r neighbor. Both endpoints receive opposite contributions. The
+full prefix contains the same IDs in both spaces and has zero derivative.
+The final divisor still includes that prefix. Positive distance ties
+use the index-selected branch. A change of ordering can cause a jump.
+
+A small direct oracle orders exact squared distances, multiplies rational
+ratios and evaluates every prefix separately. Tests check all 23 scoring
+fixtures, central differences away from ties, both signs, exact cancellation,
+the full-prefix factor, extreme units, geodesic input and repeated updates.
+CPU and MPS inputs passed locally. CUDA was unavailable. The NumPy
+workspace regression checks the wide float64 distance tile that permits
+full-range COIL-20 evaluation without gathering a feature vector for
+every neighbor.
+
+### Fixed PCA and random starts
+
+Use Iris (149 distinct rows), MNIST (2,000), Fashion-MNIST (2,000),
+Digits (1,797) and COIL-20 (1,000). Iris rows 101 and 142 coincide.
+Drop row 142 from both spaces, keeping the previous PCA axes. All
+other datasets use the same fixed samples and PCA coordinates as T&C.
+The random start uses NumPy default_rng(42) and standard normal 2D
+coordinates. Run 100 CPU float64 Adam steps at 0.03 times each start's
+coordinate standard deviation. Each row averages five datasets equally.
+The overlap column always uses ten neighbors with index ties, including
+when training uses every rank. T&C uses expected ties at ten neighbors.
+
+| Start | Training k | Mean absolute TP before → after | Overlap before → after | T after | C after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| PCA | 5 | 0.4270 → 0.1952 | 0.2894 → 0.3796 | 0.8919 | 0.9573 |
+| PCA | 10 | 0.3907 → 0.1951 | 0.2894 → 0.4672 | 0.9135 | 0.9626 |
+| PCA | 20 | 0.3493 → 0.1816 | 0.2894 → 0.5266 | 0.9307 | 0.9669 |
+| PCA | Full | 0.0631 → 0.0377 | 0.2894 → 0.4739 | 0.9524 | 0.9659 |
+| Random | 5 | 0.8970 → 0.6585 | 0.0221 → 0.0254 | 0.5096 | 0.5057 |
+| Random | 10 | 0.8182 → 0.6474 | 0.0221 → 0.0300 | 0.5113 | 0.5085 |
+| Random | 20 | 0.7381 → 0.6066 | 0.0221 → 0.0362 | 0.5187 | 0.5149 |
+| Random | Full | 0.1701 → 0.0892 | 0.0221 → 0.1019 | 0.7046 | 0.6246 |
+
+Absolute TP decreased in all 40 runs. Ten-neighbor overlap increased
+in 35 and decreased in five, all on Iris. At k = 10 on Iris, the PCA
+run ended at TP −0.007670 with 77.65% overlap. The random run ended
+at +0.000023 with 7.38% overlap. Its mean absolute per-anchor contribution
+was 0.2464. The 77 positive and 72 negative contributions nearly canceled.
+The four-point example X = (0, 1, 3, 4), Y = (0, 3, 8, 1) at k = 1
+retained no nearest neighbor at any of the 101 recorded states even as
+TP moved from +0.097236 to −0.000387.
+
+Recomputing the signed prefixes by anchor with the same neighbor IDs
+agreed with the measured scores at both endpoints within 2.2e-15.
+All 40 runs reproduced the saved coordinates and every history entry
+on this host.
+
+```bash
+python -m pytest -q verification/test_topo_loss.py src/zadu/tests/test_topographic_resources.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_topo.py benchmarks/result/stress benchmarks/result/topo
+```

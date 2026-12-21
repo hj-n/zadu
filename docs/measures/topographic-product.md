@@ -106,6 +106,43 @@ coordinates u(i) = m²i + i² for 0 ≤ i < m and give row (i, j) the coordinate
 There are no distance ties at any anchor. Zero overlap holds through k.
 The signed score is zero at every valid cutoff.
 
+## Optimizing a projection
+
+The optional PyTorch interface minimizes the **square of the signed
+global score**, TP². Keep the sign when inspecting training history.
+The optimizer recomputes projected neighbor IDs at every update. It
+holds the selected order fixed while differentiating the log distances.
+This gives a first derivative wherever the ordering stays unchanged.
+At a positive tie, the index rule selects a branch. An order change can
+cause the score to jump.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("topo", k=20, ties="index")], original)
+projection, history = runner.optimize(
+    init="pca", steps=100, lr=0.03, return_history=True
+)
+scores = runner.measure(projection)[0]
+```
+
+For trainable coordinates `y`, call `runner.loss(y).backward()`.
+Omit `label`, `objective` and `temperature`. Both spaces require distinct
+locations. Set `k=None` for the full range. The last prefix contributes
+zero to both the score and its derivative.
+
+History contains `loss` and signed `topographic_product` at initialization
+and after each update. A smaller loss can coincide with fewer original
+neighbors retained. With exact cancellation the gradient is zero, even
+on the disjoint grid above. For a separate check, evaluate
+[LCMC](local-continuity-meta-criteria.md) at a local cutoff.
+
+The first-order implementation uses CPU float64 and transfers the scalar
+and gradient to the input tensor's device and dtype. It reuses original
+neighbor IDs and can cache a table of original log distances up to 64 MiB.
+Larger tables use blockwise evaluation. A full-range run still requires
+quadratic storage for neighbor IDs.
+
 ## Verification
 
 The independent reference orders exact squared distances and combines

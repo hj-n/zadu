@@ -81,6 +81,7 @@ def optimize(
         "nh",
         "nd",
         "srho",
+        "topo",
     }
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
@@ -167,6 +168,10 @@ def optimize(
                     )
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite rank loss coordinates")
+                if score_key == "topographic_product":
+                    from ._topo_loss import topo_loss
+
+                    return topo_loss(runner, y, soft_history)
                 if runner._definitions[0].alias == "srho":
                     from ._srho_loss import srho_loss
 
