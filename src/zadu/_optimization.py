@@ -72,7 +72,14 @@ def optimize(
         ) from exc
 
     score_key = runner._definitions[0].id
-    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc", "nh", "nd"}
+    rank_objective = runner._definitions[0].alias in {
+        "tnc",
+        "ca_tnc",
+        "mrre",
+        "lcmc",
+        "nh",
+        "nd",
+    }
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
     elif (
@@ -94,6 +101,11 @@ def optimize(
     initial = _initial_coordinates(runner.orig, init, n_components, random_state)
     # Own the storage even when the caller supplied a NumPy view or a tensor.
     initial = np.array(initial, dtype=np.float64, order="C", copy=True)
+    ca_classes = None
+    if runner._definitions[0].alias == "ca_tnc":
+        from ._rank_loss import rank_labels
+
+        ca_classes, _ = rank_labels(initial, label, class_aware=True)
     nh_target = None
     if score_key == "neighborhood_hit":
         from ._rank_loss import prepare_nh
@@ -127,14 +139,20 @@ def optimize(
             if rank_objective:
                 from ._rank_loss import rank_loss
 
-                if label is not None and nh_target is None:
+                if label is not None and nh_target is None and ca_classes is None:
                     raise ValueError(
                         f"{runner._definitions[0].alias} does not use label"
                     )
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite rank loss coordinates")
                 return rank_loss(
-                    runner, y, direction, temperature, soft_history, nh_target=nh_target
+                    runner,
+                    y,
+                    direction,
+                    temperature,
+                    soft_history,
+                    nh_target=nh_target,
+                    ca_classes=ca_classes,
                 )
             if score_key == "class_angular_distortion_index":
                 if not torch.isfinite(y).all():

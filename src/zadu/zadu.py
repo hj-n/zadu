@@ -178,7 +178,8 @@ class ZADU:
         Use an integer random_seed for repeatable samples across loss calls.
         "proc" uses the local Procrustes score with a first-order derivative.
         For "tnc" use objective="trustworthiness", "continuity", or
-        "mean" (default). For "mrre" use "false", "missing", or "mean"
+        "mean" (default). For "ca_tnc" use the same objectives with label=
+        to penalize cross-class gains and same-class losses. For "mrre" use "false", "missing", or "mean"
         (default). For "lcmc" omit objective to minimize one minus soft
         neighborhood overlap. For "nh" pass label= and omit objective to minimize
         the soft fraction of differently labeled neighbors.
@@ -209,27 +210,29 @@ class ZADU:
             "proc",
             "nm_stress",
             "tnc",
+            "ca_tnc",
             "mrre",
             "lcmc",
             "nh",
             "nd",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'mrre', 'lcmc', 'nh' or 'nd' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh' or 'nd' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
-        if objective is not None and metric not in {"tnc", "mrre"}:
-            raise ValueError("objective is only available for tnc and mrre")
+        if objective is not None and metric not in {"tnc", "ca_tnc", "mrre"}:
+            raise ValueError("objective is only available for tnc, ca_tnc and mrre")
         if temperature is not None and metric not in {
             "tnc",
+            "ca_tnc",
             "mrre",
             "lcmc",
             "nh",
             "nd",
         }:
             raise ValueError(
-                "temperature is only available for tnc, mrre, lcmc, nh and nd"
+                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh and nd"
             )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
@@ -271,6 +274,8 @@ class ZADU:
         For "tnc" and "mrre", objective and temperature follow loss().
         History contains loss and the selected soft_trustworthiness and/or
         soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
+        For "ca_tnc" pass label= and select the same objective as "tnc".
+        History includes soft_ca_trustworthiness and/or soft_ca_continuity.
         For "lcmc" history contains loss and chance-corrected soft_lcmc.
         For "nh" history contains loss and soft_neighborhood_hit.
         For "nd" history contains loss and soft_neighbor_dissimilarity.

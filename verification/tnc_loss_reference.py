@@ -5,7 +5,7 @@ from scipy.optimize import brentq
 from scipy.special import expit
 
 
-def reference(x, y, k, temperature, ties="expected"):
+def reference(x, y, k, temperature, ties="expected", labels=None):
     n = len(y)
     total = np.zeros(2)
     for i in range(n):
@@ -30,5 +30,10 @@ def reference(x, y, k, temperature, ties="expected"):
         )
         soft = expit((cutoff - z) / temperature)
         rank = 0.5 + expit((z[:, None] - z[None, :]) / temperature).sum(axis=1)
+        if labels is not None:
+            # All candidates enter the threshold and ranks before masking.
+            same_class = np.asarray(labels)[others[order]] == labels[i]
+            penalty[same_class] = 0
+            membership[~same_class] = 0
         total += [penalty @ soft, membership @ np.maximum(rank - k, 0)]
     return total / (n * sum(max(0, r - k) for r in range(n - k, n)))

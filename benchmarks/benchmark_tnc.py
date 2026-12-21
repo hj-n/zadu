@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts with T&C, MRRE, LCMC, NH or ND and evaluate exact scores."""
+"""Refine fixed PCA starts with T&C, CA-T&C, MRRE, LCMC, NH or ND and evaluate exact scores."""
 
 import argparse
 import json
@@ -58,16 +58,19 @@ def run(name, baseline, output, metric="tnc", graph_mode=None):
     mrre = metric == "mrre"
     directions = ("false", "missing", "mean") if mrre else DIRECTIONS
     specs = [spec]
-    if metric in {"mrre", "lcmc", "nh", "nd"}:
+    if metric in {"mrre", "ca_tnc", "lcmc", "nh", "nd"}:
         specs.append(
             make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
         )
-    if metric in {"lcmc", "nh", "nd"}:
-        directions = (None,)
+    if metric in {"lcmc", "nh", "nd", "ca_tnc"}:
+        if metric != "ca_tnc":
+            directions = (None,)
         specs.append(make_spec("lcmc", k=K, tie_method="index"))
-    supervised = {"label": labels} if metric == "nh" else {}
-    if metric == "nh":
+    supervised = {"label": labels} if metric in {"nh", "ca_tnc"} else {}
+    if supervised:
         specs.append(make_spec("nh", k=K, tie_method="index"))
+    if metric == "ca_tnc":
+        specs.append(make_spec("ca_tnc", k=K, tie_method="expected"))
     if metric == "nd":
         specs.append(make_spec("nd", k=K, graph_mode=graph_mode))
     runner = ZADU([specs[-1]], x)
@@ -89,6 +92,8 @@ def run(name, baseline, output, metric="tnc", graph_mode=None):
     for temperature in TEMPERATURES:
         for objective in directions:
             tag = f"{name}-{objective or graph_mode or metric}-{temperature:.2f}"
+            if metric == "ca_tnc":
+                tag = f"{name}-ca-{objective}-{temperature:.2f}"
             kwargs = dict(objective=objective, temperature=temperature)
             y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
             runner.loss(y, **kwargs, **supervised).backward()
@@ -158,7 +163,11 @@ def run(name, baseline, output, metric="tnc", graph_mode=None):
             else:
                 soft_final = dict(
                     zip(
-                        [("mrre_" if mrre else "") + key for key in directions[:2]],
+                        [
+                            ("mrre_" if mrre else "ca_" if metric == "ca_tnc" else "")
+                            + key
+                            for key in directions[:2]
+                        ],
                         (1 - np.array(scores)).tolist(),
                         strict=True,
                     )
@@ -197,7 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
     parser.add_argument(
-        "--metric", choices=("tnc", "mrre", "lcmc", "nh", "nd"), default="tnc"
+        "--metric", choices=("tnc", "ca_tnc", "mrre", "lcmc", "nh", "nd"), default="tnc"
     )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

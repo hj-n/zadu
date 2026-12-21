@@ -1931,3 +1931,57 @@ python -m pytest -q verification/test_nd_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nd --metric nd
 ```
+
+## 2026-12-21 · Class-Aware Trustworthiness and Continuity
+
+The two objectives share ordinary T&C ranks, neighborhoods and divisors.
+CA-T charges original rank excess on cross-class gains. CA-C charges
+projected rank excess on same-class losses. Every candidate enters the
+soft top-k threshold and rank comparisons. Labels are fixed per training
+run and remain separate from the cached original ranks.
+
+A dense reference uses independently solved thresholds and all pairwise
+rank comparisons. Its central differences check both gradients and their
+mean. Tests cover original tie intervals, index ties, projected ties,
+the four-point perfect-score example with no neighbors retained, changing
+labels, singleton classes, geodesic input, CPU and MPS. CUDA was unavailable.
+
+### Matched PCA runs
+
+Use Iris (150), MNIST (2,000), Fashion-MNIST (2,000), Digits (1,797) and
+COIL-20 (1,000). Start with the same two-dimensional PCA coordinates as
+in the T&C and NH experiments. Use k = 10, CPU float64, 100 Adam updates
+and a fixed learning rate of 0.03 times the initial coordinate standard
+deviation. The table averages exact CA-T and CA-C with expected ties
+and exact NH with index ties equally across datasets. Training and
+evaluation share the same labels.
+
+| Objective | Temperature | CA-T | CA-C | NH |
+| --- | ---: | ---: | ---: | ---: |
+| PCA | | .89459 | .96791 | .58701 |
+| Trustworthiness | .02 | .99605 | .95007 | .91930 |
+| Trustworthiness | .05 | .99611 | .94661 | .94643 |
+| Trustworthiness | .10 | .99542 | .94412 | .95316 |
+| Continuity | .02 | .98943 | .99745 | .96018 |
+| Continuity | .05 | .99150 | .99703 | .97099 |
+| Continuity | .10 | .99397 | .99618 | .97963 |
+| Mean | .02 | .99626 | .98130 | .93413 |
+| Mean | .05 | .99714 | .98256 | .96277 |
+| Mean | .10 | .99708 | .98245 | .96815 |
+
+All 45 training losses fell and the selected exact objective improved in
+every run. CA-T alone reduced exact CA-C in all 15 cases. CA-C alone
+improved both scores in all 15 cases, as did their mean. The observations
+are conditional on one fixed initialization per dataset.
+
+All 45 final coordinate arrays and the selected histories at 4,545 states
+reproduced on replay. The 45 warm optimization calls took 76.83 seconds
+in total, with a median of 2.93 seconds for 2,000 rows on the local Apple
+Silicon host. Timings exclude initial ranking, warm-up and exact evaluation.
+Peak process RSS including data was 955 MiB.
+
+```bash
+python -m pytest -q verification/test_ca_tnc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/ca_tnc --metric ca_tnc
+```

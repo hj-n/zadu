@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Experimental `ca_tnc` training via `loss()` and `optimize()` supports
+  fixed labels and the same three objectives as T&C. Class filters
+  apply to penalties after ranking across all classes.
+
 - Experimental `nd` training via `loss()` and `optimize()` supports
   directed and undirected graphs. It minimizes squared soft Neighbor
   Dissimilarity with matched temperatures in both spaces. Exact ND

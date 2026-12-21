@@ -1,4 +1,4 @@
-"""First-order T&C, MRRE, LCMC, NH and ND relaxations. Labels are call-local."""
+"""First-order T&C, CA-T&C, MRRE, LCMC, NH and ND relaxations. Labels are call-local."""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -28,24 +28,32 @@ class _Target:
     constant_hit: float | None = None
 
 
-def prepare_nh(emb, label, k):
-    """Encode fixed labels once per optimization, without building an X graph."""
+def rank_labels(emb, label, *, class_aware):
+    """Validate labels per call, independent of the cached original ranks."""
     import torch
 
     if label is None:
-        raise ValueError("label is required for NH")
+        raise ValueError(
+            "label is required for CA-T&C"
+            if class_aware
+            else "label is required for NH"
+        )
     if isinstance(label, torch.Tensor):
         label = label.detach().cpu().numpy()
-    n = len(emb)
-    labels = validate_labels(label, n)
+    labels = validate_labels(label, len(emb), min_classes=2 if class_aware else 1)
     _, classes, counts = np.unique(labels, return_inverse=True, return_counts=True)
+    return classes.reshape(-1), counts
+
+
+def prepare_nh(emb, label, k):
+    """Encode fixed labels once per optimization, without building an X graph."""
+    n = len(emb)
+    classes, counts = rank_labels(emb, label, class_aware=False)
     constant = None
     if len(counts) in (1, n) or k == n - 1:
         constant = float(counts @ (counts - 1)) / (n * (n - 1))
     empty = np.empty(0, dtype=np.intp)
-    return _Target(
-        k, np.empty((0, 0)), empty, empty, np.empty(0), classes.reshape(-1), constant
-    )
+    return _Target(k, np.empty((0, 0)), empty, empty, np.empty(0), classes, constant)
 
 
 def _target(runner, k, full, metric):
@@ -226,6 +234,8 @@ def _original_neighbors(z, odds, i, k, tau, fast, ids, weights, grad, mrre):
     value = 0.0
     w = np.empty(len(z))
     for pos, j in enumerate(ids):
+        if not mrre and weights[pos] == 0:
+            continue
         # Include the 1/2 self comparison and subtract it below. Anchor
         # contribution is zero. Only original neighbors need soft ranks.
         rank = 0.0
@@ -287,6 +297,7 @@ def _rows(
     offsets,
     weights,
     classes,
+    ca_classes,
     values,
     start,
     end,
@@ -317,7 +328,11 @@ def _rows(
             if mrre:
                 values[i, 0] = _false(z, odds, i, k, tau, fast, penalty[i], grad)
             else:
-                if classes is not None:
+                if ca_classes is not None:
+                    # Use every distance for the cutoff. Only cross-class
+                    # gains incur the original rank excess.
+                    cost = penalty[i] * (ca_classes != ca_classes[i])
+                elif classes is not None:
                     # Stream one row of label mismatches. Self has zero mass.
                     cost = np.empty(n)
                     for j in range(n):
@@ -337,14 +352,27 @@ def _rows(
                 )
         if original:
             a, b = offsets[i], offsets[i + 1]
+            selected = weights[a:b]
+            if ca_classes is not None:
+                # The rank of a same-class neighbor still counts all classes.
+                selected = selected * (ca_classes[ids[a:b]] == ca_classes[i])
             values[i, 1] = _original_neighbors(
-                z, odds, i, k, tau, fast, ids[a:b], weights[a:b], grad, mrre
+                z, odds, i, k, tau, fast, ids[a:b], selected, grad, mrre
             )
         _accumulate_distances(y, i, distances, rms, z, grad, gradient)
     return gradient
 
 
-def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=None):
+def rank_loss(
+    runner,
+    emb,
+    objective,
+    temperature,
+    history=None,
+    *,
+    nh_target=None,
+    ca_classes=None,
+):
     import torch
 
     from ._pair_loss import _projection_unit
@@ -354,9 +382,14 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
     lcmc = metric == "lcmc"
     nh = metric == "nh"
     nd = metric == "nd"
-    name = {"tnc": "T&C", "mrre": "MRRE", "lcmc": "LCMC", "nh": "NH", "nd": "ND"}[
-        metric
-    ]
+    name = {
+        "tnc": "T&C",
+        "ca_tnc": "CA-T&C",
+        "mrre": "MRRE",
+        "lcmc": "LCMC",
+        "nh": "NH",
+        "nd": "ND",
+    }[metric]
     if lcmc or nh or nd:
         projected, original = True, False
     else:
@@ -426,6 +459,7 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
             target.offsets,
             target.weights,
             target.classes,
+            ca_classes,
             values,
             *bounds,
         )
@@ -443,11 +477,12 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
     elif history is not None and lcmc:
         history.setdefault("soft_lcmc", []).append(float(1.0 - k / (n - 1) - losses[0]))
     elif history is not None:
+        prefix = (
+            "soft_mrre_" if mrre else "soft_ca_" if ca_classes is not None else "soft_"
+        )
         for i, key in enumerate(directions[:2]):
             if objective in (key, "mean"):
-                history.setdefault(
-                    ("soft_mrre_" if mrre else "soft_") + key, []
-                ).append(float(1.0 - losses[i]))
+                history.setdefault(prefix + key, []).append(float(1.0 - losses[i]))
     count = int(projected) + int(original)
     return _first_order(
         emb, name, losses.sum() / count, gradient / (denom * count) / unit

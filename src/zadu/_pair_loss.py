@@ -192,6 +192,11 @@ def pair_loss(
         return silhouette_loss(
             emb, label, _projection_unit(emb, "Silhouette", allow_collapsed=True)
         )
+    if metric == "ca_tnc":
+        from ._rank_loss import rank_labels, rank_loss
+
+        classes, _ = rank_labels(emb, label, class_aware=True)
+        return rank_loss(runner, emb, objective, temperature, ca_classes=classes)
     if metric == "nh":
         from ._rank_loss import prepare_nh, rank_loss
 
