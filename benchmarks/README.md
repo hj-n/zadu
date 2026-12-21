@@ -533,3 +533,37 @@ Missing cells, failed runs or drift suppress the validated aggregate.
 The CSV retains the observed ratios, maximum gradient error and RMS
 coordinate differences after training. The matching test suite remains
 necessary even when the performance comparison passes.
+
+## End-to-end training validation
+
+Use the frozen inputs above to check the public CPU optimizer and the
+scores of its returned layouts. The default run covers the 20 primary
+cases and eight extra configurations, with 200 Adam updates at a fixed
+learning rate of 0.1. Use a separate output directory for each setting.
+
+```bash
+python benchmarks/validate_training.py "$root/inputs" "$root/validation"
+python benchmarks/validate_training.py "$root/inputs" "$root/label-lr-001" \
+  --cases l_tnc l_tnc.ch_a --lr 0.01
+python -m pytest -q verification/test_training_integration.py
+```
+
+Each JSON contains the full training history, starting and returned
+losses, the selected step and both `measure()` results from a fresh
+evaluator. Each NPZ contains the initial gradient and returned
+coordinates. Failed cases retain an error record and cause a nonzero
+exit. Running the same command again checks the completed records and
+retries failures.
+
+Check the returned step when interpreting the results. GI returns the
+earliest minimum exact gap score, which can occur before the last step.
+For Topographic Product compare absolute scores. For directional cases
+inspect each direction as well as their mean. CADI reports the training
+sample (seed 42) and a second estimate using 25,600 triples
+(seed 314159) with matched draws at the two endpoints.
+
+The checks compare recorded losses, scores and coordinate selection.
+A lower soft objective can coexist with a worse evaluation score.
+The small offline tests separately replay all configurations using
+`loss()` with PyTorch Adam and compare the entire loss sequence and
+returned coordinates.
