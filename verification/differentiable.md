@@ -1985,3 +1985,64 @@ python -m pytest -q verification/test_ca_tnc_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/ca_tnc --metric ca_tnc
 ```
+
+## 2026-12-21 · Spearman Rank Correlation
+
+The target is the centered, unit-length vector of original average
+ranks over unordered pairs. The projected comparison is a linear ramp
+clipped at ±1 after dividing each distance difference by temperature
+times the global RMS distance. Sorting permits a moving interval to
+count saturated terms and sum the remaining differences. The backward
+pass accumulates derivatives from both endpoints of each comparison
+and differentiates the RMS. The loss is half the squared distance between
+the two centered unit vectors, equal to one minus their correlation.
+
+A dense oracle independently compares every pair of distances and uses
+SciPy average ranks. Tests check central differences, the cold limit,
+coincident rows, rank ties, order permutations, clipping boundaries,
+geodesic input and scale invariance. A three-point reversal illustrates
+a limitation. All comparisons can saturate at an incorrect ordering,
+giving loss 2 and zero gradient. CPU and MPS passed locally. CUDA was
+unavailable.
+
+### Matched PCA runs
+
+Start from fixed two-dimensional PCA coordinates. Apply 100 CPU float64
+Adam steps at 0.03 times the initial coordinate standard deviation.
+Each row reports exact scores averaged equally over Iris (150),
+MNIST (2,000), Fashion-MNIST (2,000), Digits (1,797) and COIL-20 (1,000).
+T&C uses expected ties and LCMC uses index ties, all at k = 10.
+
+| Training | Spearman | Pearson | T | C | LCMC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PCA start | 0.751160 | 0.757828 | 0.871848 | 0.958024 | 0.271190 |
+| Spearman 0.02 | 0.889632 | 0.859237 | 0.896446 | 0.951362 | 0.279096 |
+| Spearman 0.05 | 0.889633 | 0.859251 | 0.896222 | 0.951369 | 0.278946 |
+| Spearman 0.10 | 0.889637 | 0.859328 | 0.896042 | 0.951353 | 0.279117 |
+| Pearson | 0.882827 | 0.870057 | 0.902808 | 0.956085 | 0.286539 |
+
+Exact Spearman improved in all 15 runs. The largest within-dataset
+spread across temperatures was 0.000050 or less. The largest absolute
+difference between final soft and exact Spearman was 0.000114 or less.
+Independent SciPy distances and average ranks reproduced the 25 exact
+Spearman scores within 1.5e-14. On this Apple Silicon host, optimization
+took a median of 10.21 seconds at 2,000 rows (1,999,000 distances),
+excluding target construction, warm-up and exact evaluation.
+
+On all four image datasets, trustworthiness improved and continuity
+declined at each temperature. To inspect the contributions, center and
+unit-normalize the two exact rank vectors u and v. Sum (uᵢ − vᵢ)² / 2
+over pairs that are neighbors in either direction in the original
+index-tied 10-NN graph. Sum separately over the remaining pairs. The
+two terms add to 1 − ρ. For MNIST at 0.05, the first term increased
+from 0.000684 to 0.003016 while the second decreased from 0.498063
+to 0.170332. These are contributions to global rank error. Continuity
+measures rank excess relative to each anchor. One PCA start per
+dataset limits generalization.
+
+```bash
+python -m pytest -q verification/test_srho_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_srho.py benchmarks/result/stress benchmarks/result/srho
+python benchmarks/benchmark_srho.py benchmarks/result/stress benchmarks/result/srho --metric pr
+```

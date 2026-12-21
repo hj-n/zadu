@@ -107,6 +107,50 @@ moves two triples farther apart. Once the distance ordering stabilizes,
 increasing their separation leaves Spearman correlation unchanged.
 Here the spacing stays fixed and the number of triples increases.
 
+## Optimizing a projection
+
+With the optional PyTorch dependency, minimize one minus the correlation
+between the original average ranks and the projection's soft ranks.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("srho")], original)
+projection, history = runner.optimize(
+    init="pca", steps=100, temperature=0.05, return_history=True
+)
+scores = runner.measure(projection)[0]
+```
+
+For trainable coordinates `y`, call `runner.loss(y, temperature=0.05).backward()`.
+Omit `label` and `objective`. History stores `loss` and `soft_spearman_rho`
+at initialization and after each update. Evaluate the exact average-rank
+score with `measure()`.
+
+Let m be the number of unordered pairs, d their projected distances and
+s their root mean square. With positive temperature τ (default 0.05),
+use the following soft rank for pair i.
+
+```text
+R[i] = (m + 1)/2 + 0.5 * sum_j clip((d[i] - d[j]) / (τ * s), -1, 1)
+```
+
+Equal distances always get equal ranks. When all nonzero distance gaps
+exceed τs, the ranks coincide with the exact average ranks. This can
+also leave a poor ordering with zero gradient on small datasets. Try a
+larger temperature if training stalls. At very high temperatures every
+comparison becomes linear, so the projected ranks become an affine
+function of distance. Positive temperatures can change the measured score
+relative to training history.
+
+The implementation sorts all m distances and sweeps a moving interval
+to compute both ranks and their derivatives. Ranking takes O(m log m)
+time and O(m) space. It includes the derivative of s, takes zero slope
+at the clipping boundaries and uses zero norm derivative for coincident
+points. Computation uses CPU float64 and returns first derivatives to
+the input tensor's device and dtype. Constant distances in either space
+make the correlation undefined.
+
 ## Verification
 
 The [Lean proof](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/SRho)

@@ -159,7 +159,11 @@ def test_invalid_or_unsupported_inputs():
         ZADU(SPEC, np.zeros((3, 1))).loss(y)
     with pytest.raises(ValueError, match="finite range"):
         runner.loss(y * 1e200)
-    for specs in ([{"id": "srho"}], SPEC * 2, [*SPEC, {"id": "pr"}]):
+    for specs in (
+        [{"id": "topo", "params": {"k": 1}}],
+        SPEC * 2,
+        [*SPEC, {"id": "pr"}],
+    ):
         with pytest.raises(NotImplementedError, match="one 'stress'"):
             ZADU(specs, y.numpy()).loss(y)
     with pytest.raises(NotImplementedError, match="memory budget"):

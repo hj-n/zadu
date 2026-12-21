@@ -79,6 +79,7 @@ def optimize(
         "lcmc",
         "nh",
         "nd",
+        "srho",
     }
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
@@ -145,6 +146,10 @@ def optimize(
                     )
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite rank loss coordinates")
+                if runner._definitions[0].alias == "srho":
+                    from ._srho_loss import srho_loss
+
+                    return srho_loss(runner, y, temperature, soft_history)
                 return rank_loss(
                     runner,
                     y,

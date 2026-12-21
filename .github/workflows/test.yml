@@ -95,7 +95,7 @@ jobs:
           python -m pytest -q \
             src/zadu/tests/test_torch_backend.py \
             verification/test_stress_loss.py verification/test_sn_stress_loss.py verification/test_nm_stress_loss.py \
-            verification/test_pr_loss.py verification/test_density_loss.py \
+            verification/test_pr_loss.py verification/test_srho_loss.py verification/test_density_loss.py \
             verification/test_topoae_loss.py verification/test_chazal_loss.py \
             verification/test_silhouette_loss.py verification/test_ch_loss.py verification/test_db_loss.py \
             verification/test_cadi_loss.py verification/test_proc_loss.py \

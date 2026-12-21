@@ -160,6 +160,7 @@ class ZADU:
         state.pop("_proc_target", None)
         state.pop("_rank_target", None)
         state.pop("_nd_target", None)
+        state.pop("_srho_target", None)
         return state
 
     def loss(self, emb, *, label=None, objective=None, temperature=None):
@@ -187,6 +188,8 @@ class ZADU:
         same temperature in both spaces and the specified graph mode.
         These first-order surrogates use temperature=0.05
         by default in row RMS units. Projected ties are smoothed.
+        For "srho" minimize one minus soft Spearman correlation. Its
+        temperature defaults to 0.05 in global pair distance RMS units.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -215,9 +218,10 @@ class ZADU:
             "lcmc",
             "nh",
             "nd",
+            "srho",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh' or 'nd' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd' or 'srho' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
@@ -230,9 +234,10 @@ class ZADU:
             "lcmc",
             "nh",
             "nd",
+            "srho",
         }:
             raise ValueError(
-                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh and nd"
+                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd and srho"
             )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
@@ -279,6 +284,7 @@ class ZADU:
         For "lcmc" history contains loss and chance-corrected soft_lcmc.
         For "nh" history contains loss and soft_neighborhood_hit.
         For "nd" history contains loss and soft_neighbor_dissimilarity.
+        For "srho" history contains loss and soft_spearman_rho.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Experimental `srho` training via `loss()` and `optimize()` uses
+  original average ranks and soft ranks of every projected pair distance.
+  History includes `soft_spearman_rho`. Exact scoring retains average ties.
+
 - Experimental `ca_tnc` training via `loss()` and `optimize()` supports
   fixed labels and the same three objectives as T&C. Class filters
   apply to penalties after ranking across all classes.
