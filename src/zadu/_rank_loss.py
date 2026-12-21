@@ -1,4 +1,4 @@
-"""First-order T&C, MRRE, LCMC and NH relaxations. Labels are call-local."""
+"""First-order T&C, MRRE, LCMC, NH and ND relaxations. Labels are call-local."""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -174,13 +174,17 @@ def _soft_top_k(z, odds, k, i, tau, fast, out, offset=0.0):
 def _weighted_top_k(z, odds, i, k, tau, fast, penalty, grad):
     a = np.zeros(len(z))
     _soft_top_k(z, odds, k, i, tau, fast, a)
-    value = a @ penalty
+    _top_k_gradient(a, penalty, tau, grad)
+    return a @ penalty
+
+
+@njit(cache=True)
+def _top_k_gradient(a, penalty, tau, grad):
     w = a * (1.0 - a)
     slope = w.sum()
     if slope > 0:
         # Implicit derivative of the moving cutoff.
         grad[:] = w * ((w @ penalty) / slope - penalty) / tau
-    return value
 
 
 @njit(cache=True)
@@ -255,6 +259,20 @@ def _original_neighbors(z, odds, i, k, tau, fast, ids, weights, grad, mrre):
     return value
 
 
+@njit(cache=True)
+def _accumulate_distances(y, i, distances, rms, z, grad, gradient):
+    # Backpropagate through row RMS and Euclidean lengths. Select
+    # zero for the norm derivative at a coincident pair.
+    radial = (grad @ z) / (len(y) - 1)
+    for j in range(len(y)):
+        if distances[j] > 0:
+            coeff = (grad[j] - z[j] * radial) / rms / distances[j]
+            for axis in range(y.shape[1]):
+                delta = coeff * (y[i, axis] - y[j, axis])
+                gradient[i, axis] += delta
+                gradient[j, axis] -= delta
+
+
 @njit(cache=True, nogil=True)
 def _rows(
     y,
@@ -322,16 +340,7 @@ def _rows(
             values[i, 1] = _original_neighbors(
                 z, odds, i, k, tau, fast, ids[a:b], weights[a:b], grad, mrre
             )
-        # Backpropagate through row RMS and Euclidean lengths. Select
-        # zero for the norm derivative at a coincident pair.
-        radial = (grad @ z) / (n - 1)
-        for j in range(n):
-            if distances[j] > 0:
-                coeff = (grad[j] - z[j] * radial) / rms / distances[j]
-                for axis in range(d):
-                    delta = coeff * (y[i, axis] - y[j, axis])
-                    gradient[i, axis] += delta
-                    gradient[j, axis] -= delta
+        _accumulate_distances(y, i, distances, rms, z, grad, gradient)
     return gradient
 
 
@@ -344,8 +353,11 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
     mrre = metric == "mrre"
     lcmc = metric == "lcmc"
     nh = metric == "nh"
-    name = {"tnc": "T&C", "mrre": "MRRE", "lcmc": "LCMC", "nh": "NH"}[metric]
-    if lcmc or nh:
+    nd = metric == "nd"
+    name = {"tnc": "T&C", "mrre": "MRRE", "lcmc": "LCMC", "nh": "NH", "nd": "ND"}[
+        metric
+    ]
+    if lcmc or nh or nd:
         projected, original = True, False
     else:
         directions = MRRE_DIRECTIONS if mrre else TNC_DIRECTIONS
@@ -366,9 +378,11 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
         if history is not None:
             history.setdefault("soft_neighborhood_hit", []).append(hit)
         return emb[0, 0] * 0.0 + (1.0 - hit)
-    if lcmc and k == n - 1:
+    if (lcmc or nd) and k == n - 1:
         if history is not None:
-            history.setdefault("soft_lcmc", []).append(0.0)
+            history.setdefault(
+                "soft_neighbor_dissimilarity" if nd else "soft_lcmc", []
+            ).append(0.0)
         return emb[0, 0] * 0.0
     if mrre and n == 2:
         if history is not None:
@@ -383,6 +397,18 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
     if unit < 1:
         y = np.where(y.max(axis=0) == y.min(axis=0), 0.0, y)
     y = np.ascontiguousarray(y / unit)
+    workers = min(4, torch.get_num_threads(), max(1, n // 256))
+    if nd:
+        from ._nd_loss import nd_value_gradient
+
+        loss, gradient = nd_value_gradient(
+            runner, y, k, tau, workers, torch.is_grad_enabled() and emb.requires_grad
+        )
+        if history is not None:
+            history.setdefault("soft_neighbor_dissimilarity", []).append(
+                float(np.sqrt(loss))
+            )
+        return _first_order(emb, name, loss, gradient / unit)
     values = np.zeros((n, 2))
     target = nh_target if nh else _target(runner, k, projected and not lcmc, metric)
 
@@ -404,7 +430,6 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
             *bounds,
         )
 
-    workers = min(4, torch.get_num_threads(), max(1, n // 256))
     if workers == 1:
         gradient = block((0, n))
     else:
@@ -424,16 +449,20 @@ def rank_loss(runner, emb, objective, temperature, history=None, *, nh_target=No
                     ("soft_mrre_" if mrre else "soft_") + key, []
                 ).append(float(1.0 - losses[i]))
     count = int(projected) + int(original)
-    value = emb.new_tensor(losses.sum() / count)
+    return _first_order(
+        emb, name, losses.sum() / count, gradient / (denom * count) / unit
+    )
+
+
+def _first_order(emb, name, loss, gradient):
+    import torch
+
+    value = emb.new_tensor(loss)
     if not torch.isfinite(value):
         raise FloatingPointError(f"Nonfinite {name} loss")
     if not (torch.is_grad_enabled() and emb.requires_grad):
         return value
-    grad = (
-        torch.from_numpy(gradient / (denom * count) / unit)
-        .to(dtype=emb.dtype)
-        .to(emb.device)
-    )
+    grad = torch.from_numpy(gradient).to(dtype=emb.dtype).to(emb.device)
     if not torch.isfinite(grad).all():
         raise FloatingPointError(f"Nonfinite {name} gradient")
 

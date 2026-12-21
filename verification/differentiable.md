@@ -1873,3 +1873,61 @@ python -m pytest -q verification/test_nh_loss.py
 python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nh --metric nh
 ```
+
+## 2026-12-21 · Neighbor Dissimilarity
+
+The objective squares soft ND. Both graphs use the same row RMS units
+and temperature. A dense product counts shared membership with the
+diagonal excluded. The derivative includes both factors of the product,
+the optional undirected union, the moving cutoff and the RMS scale. Equal
+positive and negative residual energies receive equal gradient weights.
+
+An independent small reference uses Brent roots and explicit dot sums.
+Central differences check both active signs in both graph modes. Tests
+also cover the full neighborhood, a positive tie of branch energies,
+scale invariance, geodesic input, repeated points, temperature cache
+replacement, CPU and MPS. CUDA was unavailable. The four-point example
+with entirely changed neighbors and exact ND of zero also reaches zero
+in the low-temperature test.
+
+### Exact ND after training
+
+Use the same PCA starts, k = 10, CPU float64, 100 Adam steps and learning
+rate of 0.03 times the initial coordinate standard deviation as in the NH
+runs. Evaluate with the corresponding binary graph and index ties. Lower
+values are better. Compare within each row because ND depends on n and
+graph mode.
+
+| Dataset | Graph | PCA | τ = .02 | τ = .05 | τ = .10 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Iris | directed | 8.73 | 6.17 | 7.18 | 7.59 |
+| Iris | undirected | 12.53 | 8.74 | 10.53 | 11.41 |
+| MNIST | directed | 85.14 | 69.10 | 70.74 | 89.21 |
+| MNIST | undirected | 109.52 | 122.33 | 117.16 | 111.10 |
+| Fashion-MNIST | directed | 88.09 | 66.63 | 73.17 | 81.76 |
+| Fashion-MNIST | undirected | 136.66 | 105.41 | 114.01 | 126.35 |
+| Digits | directed | 76.58 | 57.43 | 63.08 | 65.79 |
+| Digits | undirected | 109.49 | 84.64 | 88.25 | 100.09 |
+| COIL-20 | directed | 52.34 | 28.58 | 37.26 | 44.83 |
+| COIL-20 | undirected | 72.15 | 46.35 | 64.57 | 68.20 |
+
+All 30 soft losses fell. Exact ND improved in 14 of 15 directed runs
+and 12 of 15 undirected runs. Mean reductions relative to each matched
+PCA baseline were 19.0% and 12.3% respectively. All four regressions
+were on MNIST. For example, at .05 with undirected edges, exact ND fell
+to 104.73 at step 10 and rose to 117.16 by step 100. The penalty for
+extra shared neighbors overtook the penalty for lost shared neighbors.
+Exact LCMC increased in all 30 runs. These are exploratory comparisons
+from a single fixed start per dataset.
+
+All 30 coordinate arrays and both histories at 3,030 states reproduced
+on replay. The 30 warm optimization calls took 187.86 s in total on the
+local Apple Silicon host, with a median of 10.18 s for 2,000 observations.
+Timing excludes preparing original targets, warm-up and exact evaluation.
+Peak process RSS including data was 1,260 MiB.
+
+```bash
+python -m pytest -q verification/test_nd_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nd --metric nd
+```

@@ -72,7 +72,7 @@ def optimize(
         ) from exc
 
     score_key = runner._definitions[0].id
-    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc", "nh"}
+    rank_objective = runner._definitions[0].alias in {"tnc", "mrre", "lcmc", "nh", "nd"}
     if score_key == "internal_validation_measure":
         score_key = runner._metrics[0].params["measure"]
     elif (
@@ -100,11 +100,11 @@ def optimize(
 
         nh_target = prepare_nh(initial, label, runner._metrics[0].params["k"])
     constant_nh = nh_target is not None and nh_target.constant_hit is not None
-    full_lcmc = (
-        runner._definitions[0].alias == "lcmc"
+    full_graph = (
+        runner._definitions[0].alias in {"lcmc", "nd"}
         and runner._metrics[0].params["k"] == len(initial) - 1
     )
-    if not (full_lcmc or constant_nh) and np.all(initial == initial[0]):
+    if not (full_graph or constant_nh) and np.all(initial == initial[0]):
         raise ValueError("All initial points coincide. Choose a noncollapsed init.")
 
     with torch.inference_mode(False), torch.enable_grad():

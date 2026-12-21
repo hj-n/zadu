@@ -199,7 +199,7 @@ def pair_loss(
         return rank_loss(runner, emb, objective, temperature, nh_target=target)
     if label is not None:
         raise ValueError(f"{metric} does not use label")
-    if metric in {"tnc", "mrre", "lcmc"}:
+    if metric in {"tnc", "mrre", "lcmc", "nd"}:
         from ._rank_loss import rank_loss
 
         return rank_loss(runner, emb, objective, temperature)

@@ -159,6 +159,7 @@ class ZADU:
         state.pop("_chazal_target", None)
         state.pop("_proc_target", None)
         state.pop("_rank_target", None)
+        state.pop("_nd_target", None)
         return state
 
     def loss(self, emb, *, label=None, objective=None, temperature=None):
@@ -181,6 +182,8 @@ class ZADU:
         (default). For "lcmc" omit objective to minimize one minus soft
         neighborhood overlap. For "nh" pass label= and omit objective to minimize
         the soft fraction of differently labeled neighbors.
+        For "nd" minimize squared soft neighbor dissimilarity using the
+        same temperature in both spaces and the specified graph mode.
         These first-order surrogates use temperature=0.05
         by default in row RMS units. Projected ties are smoothed.
         The full-batch float32 or float64 tensor sets the device and dtype.
@@ -209,16 +212,25 @@ class ZADU:
             "mrre",
             "lcmc",
             "nh",
+            "nd",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'mrre', 'lcmc' or 'nh' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'mrre', 'lcmc', 'nh' or 'nd' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
         if objective is not None and metric not in {"tnc", "mrre"}:
             raise ValueError("objective is only available for tnc and mrre")
-        if temperature is not None and metric not in {"tnc", "mrre", "lcmc", "nh"}:
-            raise ValueError("temperature is only available for tnc, mrre, lcmc and nh")
+        if temperature is not None and metric not in {
+            "tnc",
+            "mrre",
+            "lcmc",
+            "nh",
+            "nd",
+        }:
+            raise ValueError(
+                "temperature is only available for tnc, mrre, lcmc, nh and nd"
+            )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
                 f"{method}() requires scale='none' for KL with method='tsne'"
@@ -261,6 +273,7 @@ class ZADU:
         soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
         For "lcmc" history contains loss and chance-corrected soft_lcmc.
         For "nh" history contains loss and soft_neighborhood_hit.
+        For "nd" history contains loss and soft_neighbor_dissimilarity.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

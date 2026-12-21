@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts with T&C, MRRE, LCMC or NH and evaluate exact scores."""
+"""Refine fixed PCA starts with T&C, MRRE, LCMC, NH or ND and evaluate exact scores."""
 
 import argparse
 import json
@@ -52,22 +52,24 @@ def peak_mib():
     return rss / (1024**2 if sys.platform == "darwin" else 1024)
 
 
-def run(name, baseline, output, metric="tnc"):
+def run(name, baseline, output, metric="tnc", graph_mode=None):
     x, labels, rows, initial = inputs(name, baseline)
     spec = make_spec("tnc", k=K, tie_method="expected")
     mrre = metric == "mrre"
     directions = ("false", "missing", "mean") if mrre else DIRECTIONS
     specs = [spec]
-    if metric in {"mrre", "lcmc", "nh"}:
+    if metric in {"mrre", "lcmc", "nh", "nd"}:
         specs.append(
             make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
         )
-    if metric in {"lcmc", "nh"}:
+    if metric in {"lcmc", "nh", "nd"}:
         directions = (None,)
         specs.append(make_spec("lcmc", k=K, tie_method="index"))
     supervised = {"label": labels} if metric == "nh" else {}
     if metric == "nh":
         specs.append(make_spec("nh", k=K, tie_method="index"))
+    if metric == "nd":
+        specs.append(make_spec("nd", k=K, graph_mode=graph_mode))
     runner = ZADU([specs[-1]], x)
     evaluator = ZADU(specs, x)
 
@@ -86,7 +88,7 @@ def run(name, baseline, output, metric="tnc"):
     print(name, len(x), start, flush=True)
     for temperature in TEMPERATURES:
         for objective in directions:
-            tag = f"{name}-{objective or metric}-{temperature:.2f}"
+            tag = f"{name}-{objective or graph_mode or metric}-{temperature:.2f}"
             kwargs = dict(objective=objective, temperature=temperature)
             y = torch.tensor(initial, dtype=torch.float64, requires_grad=True)
             runner.loss(y, **kwargs, **supervised).backward()
@@ -130,7 +132,15 @@ def run(name, baseline, output, metric="tnc"):
             np.testing.assert_allclose(
                 [loss.item(), selected], [h["loss"][0], h["loss"][-1]], atol=1e-12
             )
-            if metric == "nh":
+            if metric == "nd":
+                soft_final = {"neighbor_dissimilarity": float(np.sqrt(selected))}
+                np.testing.assert_allclose(
+                    h["soft_neighbor_dissimilarity"],
+                    np.sqrt(h["loss"]),
+                    rtol=0,
+                    atol=1e-12,
+                )
+            elif metric == "nh":
                 soft_final = {"neighborhood_hit": 1.0 - selected}
                 np.testing.assert_allclose(
                     h["soft_neighborhood_hit"],
@@ -174,6 +184,8 @@ def run(name, baseline, output, metric="tnc"):
                 torch_version=torch.__version__,
                 threads=torch.get_num_threads(),
             )
+            if metric == "nd":
+                record["graph_mode"] = graph_mode
             np.savez_compressed(output / f"{tag}.npz", final=final, **h)
             (output / f"{tag}.json").write_text(json.dumps(record, indent=2) + "\n")
             print(tag, round(elapsed, 2), end, flush=True)
@@ -185,11 +197,13 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
     parser.add_argument(
-        "--metric", choices=("tnc", "mrre", "lcmc", "nh"), default="tnc"
+        "--metric", choices=("tnc", "mrre", "lcmc", "nh", "nd"), default="tnc"
     )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
     with threadpool_limits(limits=1, user_api="blas"):
         for name in (DATASETS if args.dataset is None else [args.dataset]):
-            run(name, args.baseline, args.output, args.metric)
+            modes = ("directed", "undirected") if args.metric == "nd" else (None,)
+            for mode in modes:
+                run(name, args.baseline, args.output, args.metric, mode)

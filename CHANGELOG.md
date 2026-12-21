@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Experimental `nd` training via `loss()` and `optimize()` supports
+  directed and undirected graphs. It minimizes squared soft Neighbor
+  Dissimilarity with matched temperatures in both spaces. Exact ND
+  continues to use binary neighborhoods and index ties.
+
 - Experimental `nh` training via `loss()` and `optimize()` uses fixed
   labels and a soft top-k neighborhood. History includes
   `soft_neighborhood_hit`. Exact NH retains index ties.
