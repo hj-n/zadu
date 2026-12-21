@@ -72,6 +72,7 @@ def optimize(
         ) from exc
 
     score_key = runner._definitions[0].id
+    label_tnc = runner._definitions[0].alias == "l_tnc"
     rank_objective = runner._definitions[0].alias in {
         "tnc",
         "ca_tnc",
@@ -85,6 +86,7 @@ def optimize(
         score_key = runner._metrics[0].params["measure"]
     elif (
         not rank_objective
+        and not label_tnc
         and score_key
         not in {
             "kl_divergence",
@@ -142,7 +144,16 @@ def optimize(
 
             dsc_args = prepare_dsc(y, label, temperature)
 
+        if label_tnc:
+            from ._l_tnc_loss import prepare_l_tnc
+
+            label_objective = prepare_l_tnc(runner, label, direction, temperature)
+
         def objective():
+            if label_tnc:
+                if not torch.isfinite(y).all():
+                    raise FloatingPointError("Nonfinite Label T&C coordinates")
+                return label_objective(y, soft_history)
             if score_key == "distance_consistency":
                 if not torch.isfinite(y).all():
                     raise FloatingPointError("Nonfinite DSC coordinates")
@@ -211,7 +222,7 @@ def optimize(
     if not return_history:
         return result
     losses.append(final)
-    if rank_objective:
+    if rank_objective or label_tnc:
         return result, {"loss": losses, **soft_history}
     if score_key == "calinski_harabasz":
         return result, {"loss": losses, score_key: ch_scores}

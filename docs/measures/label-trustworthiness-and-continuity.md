@@ -124,6 +124,60 @@ A perfect pairwise result can coexist with a drop in overall DSC. In
 [this six-point example](distance-consistency.md#what-pairwise-scores-miss),
 each pair keeps its score of 1/2 while the all-class score falls to zero.
 
+## Optimizing a projection
+
+The optional PyTorch interface compares every class pair in both spaces.
+Use `objective="trustworthiness"` to penalize lost separation,
+`"continuity"` to penalize excess separation, or `"mean"` (default)
+to minimize half the mean absolute change across all pairs. A pair
+with unchanged score contributes zero gradient to either direction.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("l_tnc", cvm="dsc")], original)
+projection, history = runner.optimize(
+    init="pca", label=labels, objective="mean", temperature=0.05,
+    steps=100, return_history=True,
+)
+scores = runner.measure(projection, label=labels)[0]
+```
+
+With `cvm="dsc"`, apply the same [soft DSC](distance-consistency.md#optimizing-a-projection)
+to the original and projected rows of each pair. The two spaces share
+a positive temperature (default 0.05). Each uses its own mean squared
+radius about the pair mean. This gives zero loss for identical inputs.
+A fully collapsed pair has zero scale and raises an error. For a zero
+margin both tie methods award half credit during training. The author
+scale doubles both penalties. History includes `soft_label_trustworthiness`
+and `soft_label_continuity`. Call `measure()` for the exact tie policy.
+
+With `cvm="ch_a"`, omit `temperature`. Both spaces use the CH-A formula
+above. The derivative includes the centroids and population standard
+deviation of squared radii. History includes `label_trustworthiness`
+and `label_continuity`.
+
+```python
+runner = ZADU([make_spec("l_tnc", cvm="ch_a")], original)
+projection, history = runner.optimize(
+    init="pca", label=labels, objective="mean", steps=100, return_history=True
+)
+scores = runner.measure(projection, label=labels)[0]
+```
+
+For trainable coordinates `y`, call
+`runner.loss(y, label=labels, objective="mean").backward()`.
+The implementation uses PyTorch on CPU in float64 and transfers
+the scalar and gradients to the input tensor's device and dtype.
+It reuses the original pair scores for a fixed label partition and
+temperature. Both directions and `loss` are recorded before training
+and after each update, even for a single-direction objective.
+
+Optimizing one direction can worsen the other. The sigmoid and tanh
+can also saturate, leaving little gradient even with positive loss.
+Preserving pairwise separation alone gives no guarantee that individual
+points keep their original within-class neighbors.
+
 ## Verification
 
 Lean proves the joint bounds under the stated pair-score assumption.

@@ -2103,3 +2103,78 @@ python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/dsc --metric dsc
 python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nh --metric nh
 ```
+
+## 2026-12-21 · Label Trustworthiness and Continuity
+
+Each unordered class pair contributes equally to the two directional
+penalties. For DSC, use the same sigmoid margin in both spaces with a
+separate mean squared radius for each pair and space. For CH-A, use
+the population standard deviation of squared radii and differentiate
+the calibrated tanh expression. A change of zero takes zero subgradient.
+Each forward pass reuses class centers, residuals and within-class sums.
+Only the original training scores are cached across calls for a matching
+label partition and temperature.
+
+A NumPy oracle extracts each pair independently, comparing its two
+centroids for DSC and using the logistic expression for CH-A. Tests
+include central differences, first and second derivatives, exact zero
+at identity, the two DSC tie policies, author scaling, singletons,
+degenerate pairs, saturation, cache invalidation and extreme units.
+CPU and MPS input tests passed locally. CUDA was unavailable.
+
+### Matched initializations
+
+Use Iris (150), MNIST (2,000), Fashion-MNIST (2,000), Digits (1,797)
+and COIL-20 (1,000). Start from either PCA or the previous DSC projection
+trained at 0.10 from that same PCA. Use 100 Adam updates in CPU float64
+at 0.03 times the starting coordinate standard deviation. Optimize
+trustworthiness, continuity and their mean separately. DSC uses three
+temperatures (0.02, 0.05, 0.10). CH-A takes no temperature.
+
+| Pair score | Runs | Exact objective improved | Unchanged | Decreased |
+| --- | ---: | ---: | ---: | ---: |
+| DSC | 90 | 65 | 24 | 1 |
+| CH-A | 30 | 26 | 4 | 0 |
+
+Changes of at most 1e-10 in magnitude count as unchanged. Of 95 runs
+starting below the exact maximum, 91 improved. The remaining four
+used the DSC-trained Iris start and optimized continuity or the mean
+at 0.02 or 0.05. The sigmoid was saturated, with initial gradient norms
+below 1.3e-16 despite positive loss. On Iris from PCA at 0.02, mean
+training loss fell from 0.003501 to 0.000831 while the exact mean fell
+from 1 to 0.998333. The largest final discrepancy between an individual
+soft and strict direction was 0.029505 or less.
+
+### Mean objective
+
+The table averages exact LT and LC under each training configuration's
+own class measure, with equal dataset weights. Retention uses the original
+10 nearest neighbors recomputed within each class, with index ties, as
+in the DSC experiment.
+
+| Start | Pair score | LT before → after | LC before → after | Retention before → after |
+| --- | --- | ---: | ---: | ---: |
+| PCA | DSC 0.05 | 0.9358 → 0.9919 | 0.9999 → 0.9998 | 0.4112 → 0.3515 |
+| PCA | CH-A | 0.9021 → 0.9921 | 0.9797 → 0.9919 | 0.4112 → 0.3698 |
+| DSC | DSC 0.05 | 0.9995 → 0.9992 | 0.9655 → 0.9706 | 0.2459 → 0.2453 |
+| DSC | CH-A | 1.0000 → 0.9970 | 0.8237 → 0.9221 | 0.2459 → 0.2375 |
+
+Within-class retention declined in all 20 mean-objective runs starting
+from PCA. Pooling directed within-class neighbor relations across the
+five datasets, 13,985 original relations were present in PCA and missing
+after DSC training. Subsequent mean optimization recovered 163 with
+DSC at 0.05 and 620 with CH-A. It also lost 347 and 1,576 previously
+retained relations, respectively. These observations describe one fixed
+PCA start per dataset. The two class measures use different score scales.
+
+Independent evaluation of both directions on the ten initial and 120
+final layouts agreed with the exact implementation within 1e-12.
+Replaying all 120 runs on this host reproduced every final coordinate
+and all 101 states of each history.
+
+```bash
+python -m pytest -q verification/test_l_tnc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/dsc --metric dsc
+python benchmarks/benchmark_l_tnc.py benchmarks/result/dsc benchmarks/result/l_tnc
+```

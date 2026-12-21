@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Experimental `l_tnc` training via `loss()` and `optimize()` supports
+  matched soft DSC and directly differentiated CH-A. Choose either
+  direction or their mean. History includes both directions.
+
 - Experimental `dsc` training via `loss()` and `optimize()` uses the
   nearest rival centroid and a scale-invariant sigmoid margin. History
   includes `soft_distance_consistency`. Both training modes give half

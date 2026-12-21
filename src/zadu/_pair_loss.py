@@ -171,6 +171,10 @@ def pair_loss(
         raise ValueError("emb must contain only finite values")
 
     metric = runner._definitions[0].alias
+    if metric == "l_tnc":
+        from ._l_tnc_loss import prepare_l_tnc
+
+        return prepare_l_tnc(runner, label, objective, temperature)(emb)
     if metric == "dsc":
         from ._dsc_loss import dsc_loss, prepare_dsc
 
