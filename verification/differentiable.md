@@ -1,5 +1,13 @@
 # Differentiable ZADU development log
 
+## 0.6.1 scope
+
+The experimental `loss()` and `optimize()` interfaces cover 20 of the 22
+registered metrics. Steadiness and Cohesiveness (`snc`) and Clustering
+and External Validation (`c_evm`) remain available for evaluation through
+`measure()`. The sections below describe the supported training options for
+each metric.
+
 ## 2026-12-20 · Normalized Stress
 
 The approved objective is squared Normalized Stress (option B). The
