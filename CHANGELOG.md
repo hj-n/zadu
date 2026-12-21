@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Experimental `dsc` training via `loss()` and `optimize()` uses the
+  nearest rival centroid and a scale-invariant sigmoid margin. History
+  includes `soft_distance_consistency`. Both training modes give half
+  credit for ties. Exact scoring keeps the selected tie rule.
+
 - Experimental `srho` training via `loss()` and `optimize()` uses
   original average ranks and soft ranks of every projected pair distance.
   History includes `soft_spearman_rho`. Exact scoring retains average ties.

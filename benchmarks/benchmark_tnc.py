@@ -1,4 +1,4 @@
-"""Refine fixed PCA starts with T&C, CA-T&C, MRRE, LCMC, NH or ND and evaluate exact scores."""
+"""Refine fixed PCA starts with T&C, CA-T&C, MRRE, LCMC, NH, ND or DSC and evaluate exact scores."""
 
 import argparse
 import json
@@ -58,17 +58,19 @@ def run(name, baseline, output, metric="tnc", graph_mode=None):
     mrre = metric == "mrre"
     directions = ("false", "missing", "mean") if mrre else DIRECTIONS
     specs = [spec]
-    if metric in {"mrre", "ca_tnc", "lcmc", "nh", "nd"}:
+    if metric in {"mrre", "ca_tnc", "lcmc", "nh", "nd", "dsc"}:
         specs.append(
             make_spec("mrre", k=K, normalization="theoretical", tie_method="index")
         )
-    if metric in {"lcmc", "nh", "nd", "ca_tnc"}:
+    if metric in {"lcmc", "nh", "nd", "dsc", "ca_tnc"}:
         if metric != "ca_tnc":
             directions = (None,)
         specs.append(make_spec("lcmc", k=K, tie_method="index"))
-    supervised = {"label": labels} if metric in {"nh", "ca_tnc"} else {}
+    supervised = {"label": labels} if metric in {"nh", "ca_tnc", "dsc"} else {}
     if supervised:
         specs.append(make_spec("nh", k=K, tie_method="index"))
+    if metric == "dsc":
+        specs.append(make_spec("dsc", tie_method="strict"))
     if metric == "ca_tnc":
         specs.append(make_spec("ca_tnc", k=K, tie_method="expected"))
     if metric == "nd":
@@ -145,10 +147,11 @@ def run(name, baseline, output, metric="tnc", graph_mode=None):
                     rtol=0,
                     atol=1e-12,
                 )
-            elif metric == "nh":
-                soft_final = {"neighborhood_hit": 1.0 - selected}
+            elif metric in {"nh", "dsc"}:
+                key = "neighborhood_hit" if metric == "nh" else "distance_consistency"
+                soft_final = {key: 1.0 - selected}
                 np.testing.assert_allclose(
-                    h["soft_neighborhood_hit"],
+                    h["soft_" + key],
                     1.0 - np.array(h["loss"]),
                     atol=1e-13,
                     rtol=0,
@@ -206,7 +209,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--dataset", choices=DATASETS)
     parser.add_argument(
-        "--metric", choices=("tnc", "ca_tnc", "mrre", "lcmc", "nh", "nd"), default="tnc"
+        "--metric",
+        choices=("tnc", "ca_tnc", "mrre", "lcmc", "nh", "nd", "dsc"),
+        default="tnc",
     )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

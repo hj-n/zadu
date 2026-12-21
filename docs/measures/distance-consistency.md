@@ -98,6 +98,53 @@ Both Label Trustworthiness and Label Continuity equal 1 because all
 three pair scores remain unchanged. The overall DSC counts only points
 that beat both rivals at once.
 
+## Optimizing a projection
+
+The optional PyTorch interface minimizes the mean soft failure rate.
+It moves the class centers along with their member points.
+
+```python
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("dsc")], original)
+projection, history = runner.optimize(
+    init="pca", label=labels, steps=100, temperature=0.05, return_history=True
+)
+scores = runner.measure(projection, label=labels)[0]
+```
+
+For trainable coordinates `y`, use
+`runner.loss(y, label=labels, temperature=0.05).backward()`.
+Pass at least two classes and omit `objective`. Each observation contributes
+equally, including those in singleton classes.
+
+For each projected point, let a be its squared distance to its own
+centroid and b its smallest squared distance to any rival centroid.
+Let s be the mean squared distance of all points to the global mean.
+
+```text
+soft failure = sigmoid((a − b) / (temperature × s))
+loss = mean(soft failure)
+soft_distance_consistency = 1 − loss
+```
+
+The positive temperature defaults to 0.05. Dividing by s makes the loss
+invariant to uniform rescaling. Gradients include both centroids and s.
+Equally close rival centroids share the derivative of the minimum.
+The computation uses PyTorch on the input device. A fully collapsed
+projection has zero scatter and cannot be trained with this loss.
+
+Both tie methods give half credit to a zero margin during training,
+even at very low temperatures. For the four points in the example
+above, the soft score approaches 0.875. The exact strict score is
+0.75. Coincident centers can leave the gradient at zero, and a very
+low temperature can saturate the sigmoid even for incorrect assignments.
+
+History includes `loss` and `soft_distance_consistency` at initialization
+and after every update. Use `measure()` for the selected exact tie rule.
+DSC rewards class separation. To check how much of the original
+neighborhood structure remains, also evaluate [LCMC](local-continuity-meta-criteria.md).
+
 ## Verification
 
 Lean proves the binary bound and its attainability for every pair of

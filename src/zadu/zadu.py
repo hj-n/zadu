@@ -190,6 +190,9 @@ class ZADU:
         by default in row RMS units. Projected ties are smoothed.
         For "srho" minimize one minus soft Spearman correlation. Its
         temperature defaults to 0.05 in global pair distance RMS units.
+        For "dsc" pass label= and minimize soft nearest-centroid failure.
+        Temperature defaults to 0.05 in mean squared radius units. Both
+        tie methods use half credit for a zero margin during training.
         The full-batch float32 or float64 tensor sets the device and dtype.
         The loss caches only fixed original-space and pair information.
         Use measure() for the original score.
@@ -219,9 +222,10 @@ class ZADU:
             "nh",
             "nd",
             "srho",
+            "dsc",
         }:
             raise NotImplementedError(
-                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd' or 'srho' specification"
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho' or 'dsc' specification"
             )
         metric = self._definitions[0].alias
         params = self._metrics[0].params
@@ -235,9 +239,10 @@ class ZADU:
             "nh",
             "nd",
             "srho",
+            "dsc",
         }:
             raise ValueError(
-                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd and srho"
+                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd, srho and dsc"
             )
         if metric == "kl_div" and params.get("scale") == "optimal":
             raise NotImplementedError(
@@ -267,7 +272,7 @@ class ZADU:
         Generated embeddings default to two components. Only "random" uses
         random_state. Training runs on CPU in float64 using optional PyTorch.
 
-        Pass label= for fixed-label IVM, CADI and NH objectives.
+        Pass label= for fixed-label IVM, CADI, DSC and NH objectives.
         Sampled CADI draws once per optimization, controlled by random_seed
         in the specification independently of random_state.
         Return the final NumPy array, or (array, history) with return_history.
@@ -285,6 +290,7 @@ class ZADU:
         For "nh" history contains loss and soft_neighborhood_hit.
         For "nd" history contains loss and soft_neighbor_dissimilarity.
         For "srho" history contains loss and soft_spearman_rho.
+        For "dsc" history contains loss and soft_distance_consistency.
         Use measure() for independent evaluation.
         """
         self._validate_objective("optimize", objective, temperature)

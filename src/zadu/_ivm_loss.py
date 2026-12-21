@@ -5,24 +5,29 @@ import numpy as np
 from .measures.utils.validation import validate_labels
 
 
-def groups(emb, label):
+def label_groups(emb, label, *, metric):
     import torch
 
     if label is None:
-        raise ValueError("label is required for IVM")
+        raise ValueError(f"label is required for {metric}")
     if isinstance(label, torch.Tensor):
         label = label.detach().cpu().numpy()
     labels = validate_labels(label, len(emb), min_classes=2)
     _, first, ids, counts = np.unique(
         labels, return_index=True, return_inverse=True, return_counts=True
     )
-    if len(counts) == len(emb):
-        raise ValueError("IVM requires fewer classes than observations")
     return (
         torch.as_tensor(ids.reshape(-1), dtype=torch.long, device=emb.device),
         torch.as_tensor(counts, dtype=emb.dtype, device=emb.device),
         torch.as_tensor(first, dtype=torch.long, device=emb.device),
     )
+
+
+def groups(emb, label):
+    partition = label_groups(emb, label, metric="IVM")
+    if len(partition[1]) == len(emb):
+        raise ValueError("IVM requires fewer classes than observations")
+    return partition
 
 
 def centered_groups(emb, partition, unit):

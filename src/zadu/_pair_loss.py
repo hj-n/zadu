@@ -171,6 +171,10 @@ def pair_loss(
         raise ValueError("emb must contain only finite values")
 
     metric = runner._definitions[0].alias
+    if metric == "dsc":
+        from ._dsc_loss import dsc_loss, prepare_dsc
+
+        return dsc_loss(emb, *prepare_dsc(emb, label, temperature))
     if metric == "cadi":
         from ._cadi_loss import prepare_cadi
 

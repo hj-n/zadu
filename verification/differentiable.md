@@ -2046,3 +2046,60 @@ python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress
 python benchmarks/benchmark_srho.py benchmarks/result/stress benchmarks/result/srho
 python benchmarks/benchmark_srho.py benchmarks/result/stress benchmarks/result/srho --metric pr
 ```
+
+## 2026-12-21 · Distance Consistency
+
+The loss averages sigmoid((a − b) / (τs)) over observations. Here a is the
+squared distance to the observation's own centroid, b the minimum squared
+distance to another centroid and s the mean squared radius about the grand
+mean. Centering and rescaling preserve this ratio. Autograd differentiates
+the centroids and total scatter, with equal shares for tied rival minima.
+
+Both exact tie policies share a training surrogate. For classes {0, 4}
+and {5, 7}, a soft tie at 4 gives a limiting score of 7/8. Strict scoring
+gives 3/4, and first-label scoring gives 1 when the first class sorts first.
+A separate NumPy calculation loops over rival centroids. Central differences,
+PyTorch first and second derivative checks, singleton labels, joint row
+permutation and extreme rescaling exercise the training path. CPU and MPS
+passed locally. CUDA was unavailable.
+
+### Fixed-label PCA runs
+
+Use the same PCA starts, labels, CPU float64, 100 Adam steps and learning
+rate (0.03 times initial coordinate standard deviation) for NH and DSC.
+The table reports exact strict DSC, NH with index ties at k = 10, and
+within-class retention. For retention, restrict both spaces to each class
+before computing index-tied 10-nearest neighbors. Average the overlap
+fraction across observations. Average all three measures equally across
+Iris (150), MNIST (2,000), Fashion-MNIST (2,000), Digits (1,797) and
+COIL-20 (1,000). The temperature units differ between objectives.
+
+| Training | Exact DSC | NH | Within-class retention |
+| --- | ---: | ---: | ---: |
+| PCA start | 0.580573 | 0.587008 | 0.411230 |
+| DSC 0.02 | 0.865980 | 0.864888 | 0.317534 |
+| DSC 0.05 | 0.949590 | 0.951909 | 0.287608 |
+| DSC 0.10 | 0.987097 | 0.989261 | 0.245878 |
+| NH 0.02 | 0.640607 | 0.952374 | 0.281782 |
+| NH 0.05 | 0.729342 | 0.974188 | 0.243772 |
+| NH 0.10 | 0.802145 | 0.985140 | 0.185646 |
+
+All 15 DSC runs improved exact DSC and NH over PCA. Within-class retention
+declined in every run at k = 5, 10 and 20. The largest absolute gap between
+soft and strict DSC was 0.035722 on COIL-20 at τ = 0.10. None of the 35
+evaluated layouts had an own-centroid tie. For 2,000 observations, the
+median time for 100 DSC updates was 0.0645 seconds on the local Apple
+Silicon CPU, excluding warm-up and exact evaluation.
+
+On MNIST, 1,843 of 2,000 points had ten same-label neighbors after NH
+training at 0.05. Of those, 756 were closer to a rival centroid. After DSC
+training at 0.05, 1,555 points had ten same-label neighbors, of which two
+were closer to a rival centroid. The results describe one fixed PCA start
+per dataset and use the training labels for evaluation.
+
+```bash
+python -m pytest -q verification/test_dsc_loss.py
+python benchmarks/benchmark_stress_optimize.py --output benchmarks/result/stress --download --datasets iris mnist fashion coil20
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/dsc --metric dsc
+python benchmarks/benchmark_tnc.py benchmarks/result/stress benchmarks/result/nh --metric nh
+```

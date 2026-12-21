@@ -89,6 +89,7 @@ def optimize(
         not in {
             "kl_divergence",
             "class_angular_distortion_index",
+            "distance_consistency",
         }
         and np.all(runner.orig == runner.orig[0])
     ):
@@ -136,7 +137,16 @@ def optimize(
 
             angular = prepare_cadi(runner, y, label)
 
+        if score_key == "distance_consistency":
+            from ._dsc_loss import dsc_loss, prepare_dsc
+
+            dsc_args = prepare_dsc(y, label, temperature)
+
         def objective():
+            if score_key == "distance_consistency":
+                if not torch.isfinite(y).all():
+                    raise FloatingPointError("Nonfinite DSC coordinates")
+                return dsc_loss(y, *dsc_args)
             if rank_objective:
                 from ._rank_loss import rank_loss
 
@@ -205,6 +215,11 @@ def optimize(
         return result, {"loss": losses, **soft_history}
     if score_key == "calinski_harabasz":
         return result, {"loss": losses, score_key: ch_scores}
+    if score_key == "distance_consistency":
+        return result, {
+            "loss": losses,
+            "soft_distance_consistency": [1.0 - v for v in losses],
+        }
     scores = np.asarray(losses)
     if score_key in {"pearson_r", "silhouette"}:
         scores = 1.0 - scores
