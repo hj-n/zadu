@@ -154,6 +154,65 @@ one. The global score combines their absolute magnitudes with area weights.
 `measure()` returns the scalar score dictionary. `compute()` returns these
 regional arrays as well. `return_local=True` on the runner does not expose them.
 
+## Training with PyTorch
+
+Use a single `gi` specification and a two-column embedding. Both objectives
+minimize distortion. They rebuild the projected Delaunay triangulation
+on every forward pass. Evaluation with `measure()` always uses the original
+Gap Index.
+
+```py
+import torch
+
+runner = ZADU([{"id": "gi"}], original)
+y = torch.tensor(projection, dtype=torch.float64, requires_grad=True)
+loss = runner.loss(y)  # objective="fixed"
+loss.backward()
+
+best, history = runner.optimize(
+    init=projection, objective="soft", temperature=0.05,
+    lr=0.03 * projection.std(), steps=100, return_history=True,
+)
+step = int(np.argmin(history["gap_index"]))
+assert runner.measure(best)[0]["gap_index"] == history["gap_index"][step]
+```
+
+- **Fixed** uses the exact score and differentiates the projected
+  determinants and area normalization with the current face IDs held
+  fixed for that backward pass. Use this default without a temperature.
+  A change of diagonal can cause a jump in the next score.
+- **Soft** adds both alternative triangles of each flippable convex
+  quadrilateral to the current faces and removes duplicates. For each
+  candidate, let c be its circumcenter, r its radius, d the distance from
+  c to the nearest point outside its three vertex IDs, and L the RMS of
+  its three edge lengths. Its inclusion weight is
+  `s = sigmoid((d − r) / (temperature × L))`. The default temperature
+  is 0.05. With only three points the single face has weight one.
+
+Multiply each face area in **both** spaces by the same s, then normalize
+the two sets of areas separately and apply the GI formula above, including
+`denominator_floor`. Gradients pass through the weights in both sums.
+The original metric must supply valid triangle lengths for every candidate.
+These weights can describe overlapping faces. They do not form a distribution
+over triangulations. This adaptation of the inclusion-score idea in
+[Rakotosaona et al. (2021)](https://doi.org/10.1145/3478513.3480554)
+uses normalized empty-circle clearance and a local candidate set.
+It differs from their reduced Voronoi cell construction.
+
+For a fixed configuration with strict empty-circle decisions, decreasing
+temperature toward zero recovers the hard face selection in exact arithmetic.
+At an empty-circle tie the soft weight is one half. Candidate changes can
+still introduce jumps, and nearest-point switches and absolute values can
+produce kinks. Geometry runs on CPU in float64. Very thin triangles may
+exceed the precision available for derivatives.
+
+For either objective, `optimize()` returns the **earliest lowest exact GI**
+among the initial embedding and all Adam updates. History includes all
+`steps + 1` entries. The last entry describes the final trial, which may
+differ from the returned embedding. Compare `history["loss"]` with
+`history["gap_index"]` to see when the surrogate and exact score disagree.
+Check neighborhood quality separately if the application requires it.
+
 ## Verification
 
 Run `python -m verification.lean_gi` to audit the diagonal change and

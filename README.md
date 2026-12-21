@@ -11,14 +11,17 @@ ZADU is a Python library for evaluating how faithfully a low-dimensional
 embedding represents the original data. Its 22 measures let you compare
 how well different embeddings preserve neighborhoods, distances, and group
 structure. Pointwise scores help you find where a projection brings distant
-points together or separates close neighbors.
+points together or separates close neighbors. With PyTorch, you can also
+refine an embedding or train an encoder using 20 of the 22 measures.
 
 Jeon et al. introduced ZADU at **IEEE VIS 2023** in
 [ZADU: A Python Library for Evaluating the Reliability of Dimensionality Reduction Embeddings](https://doi.org/10.1109/VIS54172.2023.00048).
 
 **[Documentation](https://hyeonword.com/zadu/)** ·
+**[Training](#optimize-an-embedding)** ·
 **[Measures](#supported-measures)** ·
-**[Verification](#verification)**
+**[Verification](#verification)** ·
+**[0.6.1 release notes](docs/releases/0.6.1.md)**
 
 ## Installation
 
@@ -34,7 +37,7 @@ All 22 measures run on CPU with NumPy and SciPy. ZADU requires Python 3.10+.
 | `zadu[mlx]` | MLX on Apple Silicon Macs, CPU or GPU |
 | `zadu[vis]` | Matplotlib for [visualizing pointwise scores](docs/guides/visualization.md) |
 
-Select an optional backend explicitly in `ExecutionConfig`. Device support
+For evaluation, select an optional backend in `ExecutionConfig`. Device support
 varies by operation. See the [backend guide](docs/backends.md).
 
 ## Quick start
@@ -77,9 +80,30 @@ were close in 3D.
 For one embedding, call `runner.measure(pca)`. Keep rows in the same order
 as `X`. Results follow the order of `specs`.
 
+## Optimize an embedding
+
+Start from the PCA coordinates above and refine the 15-neighbor relationships.
+The experimental training API requires [ZADU 0.6.1 with PyTorch](docs/getting-started/installation.md#training-with-pytorch).
+Install it with `python -m pip install "zadu[torch]==0.6.1"`.
+
+```py
+trainer = ZADU([make_spec("tnc", k=15)], X)
+refined = trainer.optimize(init=pca, steps=200, lr=0.1)
+print(runner.measure(refined))
+```
+
+Here, trustworthiness rises from 0.933 to **0.997**, while continuity
+falls from 0.990 to **0.988**. The optimizer minimizes the average of
+two smoothed penalties. Check each score with `measure()` to see what
+changed.
+
+[Choose a direction or train a PyTorch encoder](docs/guides/training.md) ·
+[Supported losses and devices](docs/measures/index.md#experimental-training-api)
+
 ## Supported measures
 
 Choose a measure by the [structure you want to preserve](docs/guides/choosing-measures.md).
+All measures except `snc` and `c_evm` support [training](docs/guides/training.md).
 **Labels** marks measures that require a class label per row.
 **Pointwise** marks measures that return per-row scores with `return_local=True`.
 Select a measure for its formula, parameters, range, and sources.
@@ -181,7 +205,7 @@ iterators and shared labels.
 
 </details>
 
-## Migrating to 0.6.0
+## Upgrading from 0.5.4
 
 ZADU 0.6.0 changes several defaults, including how T&C
 handles tied distances and how MRRE scales rank errors. Before comparing
@@ -223,7 +247,23 @@ release below and copy its BibTeX entry. Each software citation
 retains the original ZADU authors and cumulatively adds major contributors
 whose work is included in that or an earlier release.
 
-<!-- zadu-citation-latest: 0.6.0 -->
+<!-- zadu-citation-latest: 0.6.1 -->
+
+<details>
+<summary><strong>ZADU 0.6.1</strong></summary>
+
+```bibtex
+@software{zadu_0_6_1,
+  author = {Jeon, Hyeon and Cho, Aeri and Jang, Jinhwa and Lee, Soohyun and Hyun, Jake and Ko, Hyung-Kwon and Jo, Jaemin and Seo, Jinwook and Kim, Minhyeong and Miller, Jacob L. and Heine, Lukas and Gunaratne, Kaviru and Ros, Jaume},
+  title = {{ZADU: A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections}},
+  version = {0.6.1},
+  year = {2026},
+  month = dec,
+  url = {https://github.com/hj-n/zadu/releases/tag/v0.6.1}
+}
+```
+
+</details>
 
 <details>
 <summary><strong>ZADU 0.6.0</strong></summary>

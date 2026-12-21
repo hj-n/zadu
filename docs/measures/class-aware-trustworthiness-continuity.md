@@ -73,6 +73,61 @@ to other points tie at any anchor.
 | Neighborhood Hit change | +1 | −1 |
 | Fraction of neighbors retained | 0 | 0 |
 
+## Optimizing a projection
+
+The optional PyTorch interface uses fixed labels with at least two
+classes. Choose an objective as for [ordinary T&C](trustworthiness-continuity.md#optimizing-a-projection).
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("ca_tnc", k=10)], original)
+projection, history = runner.optimize(
+    init="pca", label=labels, objective="mean", temperature=0.05,
+    steps=100, return_history=True
+)
+scores = runner.measure(projection, label=labels)[0]
+```
+
+For a trainable float32 or float64 PyTorch coordinate tensor `y`, call
+`runner.loss(y, label=labels, objective="mean", temperature=0.05).backward()`.
+Both methods accept the same objectives and positive temperature, which
+defaults to 0.05 in row RMS units.
+
+| Objective | Penalty | History score |
+| --- | --- | --- |
+| `"trustworthiness"` | Newly close neighbors of another class | `soft_ca_trustworthiness` |
+| `"continuity"` | Lost original neighbors of the same class | `soft_ca_continuity` |
+| `"mean"` (default) | Arithmetic mean of the two losses | Both scores |
+
+Exclude the anchor and compute the [soft memberships and ranks](trustworthiness-continuity.md#what-the-loss-computes)
+over **all** remaining observations. For each candidate j, let a[j] and
+r[j] denote its projected soft membership and rank. Let P[j] and W[j]
+be its original positive rank excess and original top-k membership.
+The row losses use the same divisor b as exact T&C.
+
+```text
+CA-T loss = sum over different-label j of a[j] P[j] / b
+CA-C loss = sum over same-label j of W[j] max(r[j] − k, 0) / b
+```
+
+A different-class point can push a same-class neighbor down the ranking
+and therefore affect the CA-C gradient. A singleton class contributes
+zero to its own CA-C row. The original ranks are cached independently of
+the labels. Training averages row losses and records `loss` and the selected
+soft scores at initialization and after each update.
+
+Original ties use the specified policy. Projected ties receive symmetric
+soft weights. With distinct projected distances the low-temperature
+limit recovers the exact penalties. At projected ties the surrogate can
+differ from exact shared priorities. Use `measure()` for evaluation.
+Check class agreement and within-class neighborhood preservation separately.
+
+As in ordinary T&C, a fully collapsed projection has no RMS scale.
+First derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+On CPU, CA-T stores a quadratic penalty table. CA-C
+alone stores the original neighborhood prefix including boundary ties.
+
 ## Verification
 
 Lean proves two properties for 1 ≤ k ≤ n − 2 with the full

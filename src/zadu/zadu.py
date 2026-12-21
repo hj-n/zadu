@@ -151,6 +151,218 @@ class ZADU:
         # NumPy copies and some pickle protocols discard read-only flags.
         self.orig.flags.writeable = False
 
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        state.pop("_training_labels", None)
+        state.pop("_pair_target", None)
+        state.pop("_cadi_target", None)
+        state.pop("_kl_target", None)
+        state.pop("_density_target", None)
+        state.pop("_chazal_target", None)
+        state.pop("_proc_target", None)
+        state.pop("_metal_proc_target", None)
+        state.pop("_rank_target", None)
+        state.pop("_metal_rank_target", None)
+        state.pop("_nd_target", None)
+        state.pop("_metal_nd_target", None)
+        state.pop("_srho_target", None)
+        state.pop("_l_tnc_target", None)
+        state.pop("_topo_target", None)
+        state.pop("_gi_target", None)
+        return state
+
+    def loss(self, emb, *, label=None, objective=None, temperature=None):
+        """Return a scalar PyTorch objective for one measure (experimental).
+
+        Supply one full embedding as a float32 or float64 PyTorch tensor.
+        The scalar has the same dtype and device. Pass one label per row
+        for "ca_tnc", "l_tnc", "nh", "dsc", "ivm" and "cadi" only.
+
+        Use squared scores for "stress", "sn_stress" and "nm_stress",
+        1 - r for "pr",
+        or KL in nats for "kl_div" with method="density" (default),
+        method="sne" (sum over rows) or method="tsne" and scale="none".
+        "dtm" uses density L1 ("topoae") or mean absolute differences
+        of normalized distance profiles ("chazal").
+        For "ivm", pass fixed class labels with label= to minimize
+        1 - Silhouette, within / total scatter ("calinski_harabasz"),
+        or the Davies-Bouldin score ("davies_bouldin").
+        For "cadi", pass label= to minimize the selected angular score.
+        Use an integer random_seed for repeatable samples across loss calls.
+        "proc" uses the local Procrustes score with a first-order derivative.
+        For "tnc" use objective="trustworthiness", "continuity", or
+        "mean" (default). For "ca_tnc" use the same objectives with label=
+        to penalize cross-class gains and same-class losses. For "mrre" use "false", "missing", or "mean"
+        (default). For "lcmc" omit objective to minimize one minus soft
+        neighborhood overlap. For "nh" pass label= and omit objective to minimize
+        the soft fraction of differently labeled neighbors.
+        For "nd" minimize squared soft neighbor dissimilarity using the
+        same temperature in both spaces and the specified graph mode.
+        These first-order surrogates use temperature=0.05
+        by default in row RMS units. Projected ties are smoothed.
+        For "srho" minimize one minus soft Spearman correlation. Its
+        temperature defaults to 0.05 in global pair distance RMS units.
+        For "dsc" pass label= and minimize soft nearest-centroid failure.
+        Temperature defaults to 0.05 in mean squared radius units. Both
+        tie methods use half credit for a zero margin during training.
+        For "l_tnc" use the same objectives as "tnc" with label=.
+        DSC uses matched soft scores with temperature=0.05 by default.
+        CH-A differentiates the pair score directly and takes no temperature.
+        For "topo" minimize the squared signed Topographic Product.
+        Recompute projected neighbors for every call and differentiate
+        log distances with those indices fixed. Omit temperature.
+        For "gi" use objective="fixed" (default) for the current Delaunay
+        faces or "soft" for weighted candidates (temperature defaults to 0.05).
+        The loss may cache fixed original-space data and label partitions.
+        Use measure() for the original score.
+        """
+        self._validate_objective("loss", objective, temperature)
+        from ._pair_loss import pair_loss
+
+        return pair_loss(
+            self, emb, label=label, objective=objective, temperature=temperature
+        )
+
+    def _validate_objective(self, method, objective, temperature):
+        if len(self._metrics) != 1 or self._definitions[0].alias not in {
+            "stress",
+            "sn_stress",
+            "pr",
+            "kl_div",
+            "dtm",
+            "ivm",
+            "cadi",
+            "proc",
+            "nm_stress",
+            "tnc",
+            "ca_tnc",
+            "mrre",
+            "lcmc",
+            "nh",
+            "nd",
+            "srho",
+            "dsc",
+            "l_tnc",
+            "topo",
+            "gi",
+        }:
+            raise NotImplementedError(
+                f"{method}() requires exactly one 'stress', 'sn_stress', 'pr', 'kl_div', 'dtm', 'ivm', 'cadi', 'proc', 'nm_stress', 'tnc', 'ca_tnc', 'mrre', 'lcmc', 'nh', 'nd', 'srho', 'dsc', 'l_tnc', 'topo' or 'gi' specification"
+            )
+        metric = self._definitions[0].alias
+        params = self._metrics[0].params
+        if metric == "gi":
+            if objective is not None and (
+                not isinstance(objective, str) or objective not in ("fixed", "soft")
+            ):
+                raise ValueError("GI objective must be 'fixed' or 'soft'")
+            if temperature is not None and objective != "soft":
+                raise ValueError("GI temperature requires objective='soft'")
+        elif objective is not None and metric not in {"tnc", "ca_tnc", "l_tnc", "mrre"}:
+            raise ValueError(
+                "objective is only available for tnc, ca_tnc, l_tnc, mrre and gi"
+            )
+        if temperature is not None and metric not in {
+            "tnc",
+            "ca_tnc",
+            "mrre",
+            "lcmc",
+            "nh",
+            "nd",
+            "srho",
+            "dsc",
+            "l_tnc",
+            "gi",
+        }:
+            raise ValueError(
+                "temperature is only available for tnc, ca_tnc, mrre, lcmc, nh, nd, srho, dsc, soft gi and l_tnc with DSC"
+            )
+        if metric == "l_tnc" and params["cvm"] == "ch_a" and temperature is not None:
+            raise ValueError("CH-A does not use temperature")
+        if metric == "kl_div" and params.get("scale") == "optimal":
+            raise NotImplementedError(
+                f"{method}() requires scale='none' for KL with method='tsne'"
+            )
+        if self.max_memory_bytes is not None:
+            raise NotImplementedError(
+                f"Full-batch {method}() cannot enforce a memory budget"
+            )
+
+    def optimize(
+        self,
+        init="pca",
+        *,
+        label=None,
+        n_components=None,
+        steps=200,
+        lr=0.1,
+        random_state=None,
+        return_history=False,
+        objective=None,
+        temperature=None,
+        device="cpu",
+    ):
+        """Optimize a full embedding with Adam (experimental).
+
+        Start from "pca", "random", or a copy of caller-supplied coordinates.
+        Generated embeddings default to two components. Only "random" uses
+        random_state. The default device="cpu" uses PyTorch float64.
+        Use device="mps" for 2D float32 Adam on Apple GPUs with stress,
+        sn_stress, pr, kl_div (tsne, scale="none"), tnc, ca_tnc, mrre,
+        lcmc, nh, nd, dtm (topoae), ivm (silhouette), dsc, cadi and proc.
+        For nm_stress the isotonic fit runs on CPU. For srho, topo, l_tnc
+        and gi the CPU computes the objective and gradient, with Adam on MPS.
+        The result is a NumPy array in the training dtype.
+        Unsupported kernel sizes and sensitive steps use the existing
+        checked loss calculation, which may involve CPU work.
+
+        Pass label= for "ca_tnc", "l_tnc", "nh", "dsc", "ivm" and "cadi" only.
+        The objective and temperature options follow loss().
+        Sampled CADI draws once per optimization, controlled by random_seed
+        in the specification independently of random_state.
+        Return a NumPy array, or (array, history) with return_history=True.
+        Each history list has steps + 1 entries including the starting
+        coordinates. The array is the final iterate except for "gi" below.
+        "loss" is the minimized objective. Score keys for exact objectives
+        include "stress", "scale_normalized_stress", "non_metric_stress",
+        "pearson_r", "kl_divergence", "distance_to_measure", "procrustes",
+        "silhouette", "calinski_harabasz", "davies_bouldin" and
+        "class_angular_distortion_index".
+        For "tnc" and "mrre", history includes the selected
+        soft_trustworthiness and/or
+        soft_continuity, or soft_mrre_false and/or soft_mrre_missing.
+        For "ca_tnc" pass label= and select the same objective as "tnc".
+        History includes soft_ca_trustworthiness and/or soft_ca_continuity.
+        For "lcmc" history contains loss and chance-corrected soft_lcmc.
+        For "nh" history contains loss and soft_neighborhood_hit.
+        For "nd" history contains loss and soft_neighbor_dissimilarity.
+        For "srho" history contains loss and soft_spearman_rho.
+        For "dsc" history contains loss and soft_distance_consistency.
+        For "l_tnc" pass label=. History includes both label_trustworthiness
+        and label_continuity even for single-direction training. DSC
+        prefixes both keys with soft_.
+        For "topo" history records loss and the signed topographic_product.
+        For "gi" return the earliest iterate with minimum exact gap_index.
+        History contains every loss and gap_index, including the final trial.
+        Use measure() for independent evaluation.
+        """
+        self._validate_objective("optimize", objective, temperature)
+        from ._optimization import optimize
+
+        return optimize(
+            self,
+            init,
+            label=label,
+            n_components=n_components,
+            steps=steps,
+            lr=lr,
+            random_state=random_state,
+            return_history=return_history,
+            direction=objective,
+            device=device,
+            temperature=temperature,
+        )
+
     def measure(self, emb, label=None):
         """Compute every configured metric for *emb* in specification order."""
 

@@ -43,6 +43,15 @@ def _exact_differences(points, a, b, start, space):
     return result
 
 
+def uses_distance_tile(points, k):
+    """The wide Euclidean path reads rows in place and stores only distances."""
+    return (
+        2 * k >= len(points)
+        and points.dtype == np.float64
+        and points.flags.c_contiguous
+    )
+
+
 def _differences(points, space, matrix, geodesic, k):
     """Return a block evaluator for log d(i,b) - log d(i,a)."""
     if matrix is not None:
@@ -68,11 +77,7 @@ def _differences(points, space, matrix, geodesic, k):
 
     elif ranking._guard(points) is None:
         return lambda a, b, start: _exact_differences(points, a, b, start, space)
-    elif (
-        2 * k >= len(points)
-        and points.dtype == np.float64
-        and points.flags.c_contiguous
-    ):
+    elif uses_distance_tile(points, k):
 
         def wide_prefix(a, b, start):
             # For wide prefixes one bounded tile costs less than two
@@ -112,9 +117,15 @@ def scores(
     orig, emb, orig_ids, emb_ids, block_rows, *, matrices=(None, None), geodesic=None
 ):
     """Compute every cutoff in a single traversal of the ordered neighbors."""
-    n, k = orig_ids.shape
+    k = orig_ids.shape[1]
     x = _differences(orig, "original", matrices[0], geodesic, k)
     y = _differences(emb, "embedded", matrices[1], None, k)
+    return prefix_scores(orig_ids, emb_ids, block_rows, x, y)
+
+
+def prefix_scores(orig_ids, emb_ids, block_rows, x, y):
+    """Reduce log differences, including those from cached training distances."""
+    n, k = orig_ids.shape
     lengths = np.arange(1, k + 1, dtype=np.float64)
     totals, errors = np.zeros(k), np.zeros(k)
     for start in range(0, n, block_rows):

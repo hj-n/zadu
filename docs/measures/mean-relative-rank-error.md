@@ -72,6 +72,72 @@ published divisor. Each of these scores is then `−193310915 / 17273270389`,
 approximately **−0.01119**. The sign follows from the exact fractions.
 ZADU preserves the negative result.
 
+## Optimizing a projection
+
+The optional PyTorch interface supports three MRRE objectives. Each
+direction penalizes changes in the order of retained neighbors as well
+as changes in membership.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("mrre", k=10)], original)
+projection, history = runner.optimize(
+    init="pca", objective="mean", temperature=0.05, steps=100, return_history=True
+)
+scores = runner.measure(projection)[0]
+```
+
+For trainable PyTorch coordinates `y`, call
+`runner.loss(y, objective="mean", temperature=0.05).backward()`.
+Both methods accept the same objectives and positive temperature.
+
+| Objective | Minimized quantity | Score keys alongside `history["loss"]` |
+| --- | --- | --- |
+| `"false"` | Relative error in the projected list | `soft_mrre_false` |
+| `"missing"` | Relative error in the original list | `soft_mrre_missing` |
+| `"mean"` (default) | Arithmetic mean of the two losses | Both keys |
+
+The history records the initial state and each update. Its scores are
+one minus each normalized surrogate error. Use `measure()` for exact
+evaluation. Both `normalization` settings reuse the corresponding divisor
+above. The paper option permits negative scores.
+
+### How ranks are relaxed
+
+Each anchor excludes itself. Divide its projected distances by their
+root mean square to obtain *z*. Let *s* be a candidate's original rank
+with index ties, σ the logistic sigmoid and τ the temperature (default
+0.05). Each original rank and each slot denominator stays fixed.
+
+- **False.** For every slot r from 1 to k, choose a threshold so the
+  membership weights A(r,j) = σ((threshold − z[j]) / τ) sum to r.
+  A(0,j) is zero and A(n−1,j) is one. The difference A(r,j) − A(r−1,j)
+  assigns weight to candidate j at position r. Multiply this weight by
+  |s − r| / r and sum over slots and candidates. Even if the projected
+  distances are nearly equal, the first slot still has denominator 1.
+- **Missing.** For the candidate at original position r, compute its
+  soft projected rank q = 1 + ∑ σ((z[j] − z[l]) / τ), summing over the
+  other candidates l. Sum |q − r| / r over the original top k.
+
+Divide by the row divisor and average over anchors. With two observations
+the loss is zero. At other sizes a collapsed projection has no RMS scale.
+The first derivative includes the moving thresholds and the RMS scale,
+with zero selected at an absolute-value kink or a coincident pair.
+
+As temperature approaches zero and projected distances are distinct,
+these losses approach the hard normalized errors. Low temperatures can
+saturate the gradients. Tied projected distances are treated symmetrically
+in training. This can differ from exact index ordering even at tiny
+temperatures. The two soft directions use different approximations and
+need not agree when the spaces are swapped.
+
+For fixed embedding width and a bounded number of threshold iterations,
+one step takes O(n²k) work. False and mean cache a quadratic original rank
+table. Missing alone caches only the original neighbor lists. The kernel
+streams projected positions with linear scratch per CPU worker. First
+derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+
 ## Verification
 
 The [verification results](../correctness/index.md#mean-relative-rank-error)

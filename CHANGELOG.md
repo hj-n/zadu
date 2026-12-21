@@ -1,5 +1,84 @@
 # Changelog
 
+## Unreleased
+
+## 0.6.1
+
+ZADU adds experimental PyTorch training for 20 measures. All 22 measures
+keep their 0.6.0 evaluation defaults and result keys. PyTorch remains
+optional for evaluation.
+
+### Training API
+
+- `ZADU.loss(emb)` returns a scalar on the embedding tensor's device
+  in its float32 or float64 dtype. Gradients propagate through the
+  coordinates to a model that produced them.
+- `ZADU.optimize()` refines a copy of supplied coordinates or starts from
+  PCA or random coordinates. Full-batch Adam defaults to CPU float64,
+  200 steps and `lr=0.1`. Set `random_state` for random initialization.
+- `return_history=True` returns the coordinates and a dictionary of
+  lists. Each list includes the starting value and every update.
+  `loss` tracks the minimized objective. Keys beginning with `soft_`
+  describe approximations. Call `measure()` for evaluation scores.
+- Each training call requires one specification, all observations
+  and no memory budget. Steadiness and Cohesiveness (`snc`) and
+  Clustering and External Validation (`c_evm`) support evaluation only.
+
+### Objectives and options
+
+- T&C (`tnc`), class-aware T&C (`ca_tnc`) and Label T&C (`l_tnc`)
+  support `"trustworthiness"`, `"continuity"` and `"mean"`. MRRE uses
+  `"false"`, `"missing"` and `"mean"` with either normalization.
+  All four default to the mean. Label T&C always records both directions.
+  It supports soft DSC and directly differentiated CH-A.
+- LCMC minimizes one minus soft neighborhood overlap and records the
+  chance-corrected score. Neighborhood Hit minimizes soft label mismatch.
+  Neighbor Dissimilarity uses squared soft dissimilarity for directed or
+  undirected graphs. Spearman uses soft ranks of projected distances.
+- Distance Consistency uses the nearest rival centroid and gives half
+  credit for zero margins during training. Fixed-label `ivm` supports
+  Silhouette, Caliński–Harabasz and Davies–Bouldin. Sampled CADI draws
+  triples once per optimization. Set `random_seed` in the specification
+  for repeatable samples across runs.
+- Normalized, scale-normalized and non-metric Stress use squared scores.
+  Non-metric Stress refits projected distances under either tie policy.
+  Pearson minimizes one minus the signed correlation. Local Procrustes
+  fits the same original neighborhoods throughout training.
+- KL divergence supports density, SNE and t-SNE with `scale="none"`.
+  Distance-to-Measure supports TopoAE and Chazal with explicit `mass`.
+- Topographic Product minimizes the squared global score. It refreshes
+  projected neighbors each step and records the signed score. Gap Index
+  supports current Delaunay faces (`"fixed"`) and weighted candidates
+  (`"soft"`). Both return the earliest minimum of the exact gap score.
+
+### Execution and verification
+
+- CPU training streams projected pairs for supported 2D objectives,
+  reuses worker buffers for soft neighborhoods and caches fixed input
+  data and label partitions. Changes to label values invalidate the
+  partition. Serialized runners exclude training caches.
+- `optimize(device="mps")` supports selected 2D float32 objectives.
+  Metal kernels cover distance, neighborhood and class-based objectives.
+  Non-metric Stress fits its monotone regression on CPU. Spearman,
+  Topographic Product, Label T&C and Gap Index use CPU objectives and
+  gradients with Adam on MPS. CUDA users can call `loss()` from PyTorch.
+- Added checks for gradients, optimizer histories and returned coordinates,
+  including a replay of 28 training configurations with PyTorch Adam.
+  The benchmark extra now includes Pillow and psutil.
+
+### Numerical and device checks
+
+- Recheck density shares against the evaluation provider when the full
+  distributions agree to roundoff. This preserves a zero KL loss and
+  gradient at equality while retaining small nonzero differences.
+- Use PyTorch reductions for both sums of squares in non-metric Stress
+  training to limit sensitivity to the platform BLAS implementation.
+- Reject unsupported MPS dtypes consistently even on machines without
+  an Apple GPU.
+- Corrected the NumPy Topographic Product workspace estimate for wide
+  neighborhoods using distance tiles on high-dimensional float64 data.
+  The previous estimate could reject a sufficient memory budget.
+
 ## 0.6.0
 
 ZADU keeps the 22 measure IDs and result keys from 0.5.4. Several defaults

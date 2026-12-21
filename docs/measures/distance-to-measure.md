@@ -40,6 +40,67 @@ Taking absolute values preserves both contributions. A score of zero establishes
 agreement of density shares. Use [Stress](stress.md) to evaluate the pair lengths
 themselves.
 
+## Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select one DTM specification. This example
+starts from a private copy of the quickstart projection.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("dtm", method="topoae", sigma=0.1)], original)
+embedding, history = runner.optimize(
+    init=projection, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["distance_to_measure"]
+```
+
+For a trainable float32 or float64 PyTorch tensor `y`, use
+`runner.loss(y).backward()`. The loss equals the selected DTM score.
+`history["loss"]` and `history["distance_to_measure"]` both include the
+initial point and every update. The [coordinate optimizer](stress.md#optimize-coordinates)
+defaults to CPU float64 and returns the last update. Only the TopoAE
+variant supports [MPS optimization](index.md#training-devices).
+
+TopoAE uses the same density shares as
+[density KL](kl-divergence.md#density). The gradient includes changes in
+the diameter and the total mass. Tied farthest pairs split the diameter
+derivative equally. At equal shares the absolute value has a kink.
+Autograd selects zero for that term. Where rounding can affect the sign,
+ZADU rechecks the affected differences using the evaluation provider.
+This can require an extra distance pass and a device-to-CPU transfer.
+Small nonzero differences still contribute.
+
+Pair storage grows quadratically with sample count. Use float64 for
+numerical checks. Monitor neighborhood scores separately because even a
+[perfect density fit](kl-divergence.md#can-density-kl-miss-a-change-in-every-nearest-neighbor)
+can change every nearest neighbor.
+
+### Optimizing the Chazal comparison
+
+Choose a fixed `mass` in (1/n, 1). For example, with 2,000 rows,
+`mass=0.1` uses the 200 nearest observations including the query.
+
+```py
+spec = make_spec("dtm", method="chazal", mass=0.1)
+runner = ZADU([spec], original)
+embedding, history = runner.optimize(init=projection, steps=1000, return_history=True)
+```
+
+The loss averages the absolute differences between [normalized profiles](#chazal-comparison).
+Each step recomputes the projected neighborhoods and the diameter.
+The selected distances and the diameter stay in the gradient calculation.
+Membership is constant between changes in distance order. At a cutoff
+tie, all points at the boundary share the remaining weight equally,
+including any fractional weight. Tied farthest pairs share the diameter
+derivative equally.
+
+A zero radius or a zero absolute difference uses a zero subgradient.
+This can leave an embedding with coincident points stationary even at
+[maximum error](#when-the-two-scores-disagree). Try a different start
+in that case. A good fit at one mass can give a poor fit at another.
+Use `measure()` with several specifications to check other scales.
+
 ## How bandwidth limits the score
 
 For n observations and bandwidth σ > 0, each kernel sum lies between

@@ -10,16 +10,20 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import Isomap
 
 
+def roll_style(position):
+    colors = LinearSegmentedColormap.from_list(
+        "roll",
+        ["#52249a", "#3453ce", "#0683bc", "#019887", "#b3b634", "#f79518", "#cf3c30"],
+    )
+    return dict(c=position, cmap=colors, s=14, edgecolors="white", linewidths=0.28)
+
+
 def main():
     x, position = make_swiss_roll(n_samples=800, random_state=42)
     pca = PCA(n_components=2).fit_transform(x)
     isomap = Isomap(n_neighbors=10, eigen_solver="dense").fit_transform(x)
 
-    colors = LinearSegmentedColormap.from_list(
-        "roll",
-        ["#52249a", "#3453ce", "#0683bc", "#019887", "#b3b634", "#f79518", "#cf3c30"],
-    )
-    style = dict(c=position, cmap=colors, s=14, edgecolors="white", linewidths=0.28)
+    style = roll_style(position)
     fig = Figure(figsize=(12, 3.65), facecolor="white")
     ax = fig.add_axes([0, 0.045, 0.29, 0.81], projection="3d")
     # Outline the generating surface to show the folds in the 3D view.

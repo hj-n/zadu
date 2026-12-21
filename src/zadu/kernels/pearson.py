@@ -17,7 +17,7 @@ def scaled_points(points):
         return np.ldexp(np.asarray(points, dtype=np.float64), -exponent)
 
 
-def _shifted_lengths(points, matrix, geodesic_block=None):
+def _shifted_lengths(points, matrix, geodesic_block=None, *, unit=None):
     """Stream differences from the first length, preserving sub-ulp gaps."""
     if geodesic_block is not None:
         first = None
@@ -43,6 +43,9 @@ def _shifted_lengths(points, matrix, geodesic_block=None):
         [a * (denominator // b) for a, b in (v.as_integer_ratio() for v in row)]
         for row in rows
     ]
+    # The differentiable path needs the shifts in the same units as its
+    # live distance vector. Evaluation can omit this common factor.
+    divisor = None if unit is None else Decimal(denominator) * Decimal(unit)
     base = None
     for x, y in combinations(data, 2):
         square = sum((a - b) ** 2 for a, b in zip(x, y, strict=True))
@@ -51,11 +54,12 @@ def _shifted_lengths(points, matrix, geodesic_block=None):
             root = Decimal(base).sqrt()
         # Subtract exact squares first. Rounding two square roots separately
         # can make distinct distances indistinguishable at any fixed precision.
-        yield (
+        shift = (
             Decimal(0)
             if square == base
             else Decimal(square - base) / (Decimal(square).sqrt() + root)
         )
+        yield shift if divisor is None else shift / divisor
 
 
 def refine(statistics, orig, emb, matrices=(None, None), *, geodesic_block=None):

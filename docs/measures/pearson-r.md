@@ -28,6 +28,45 @@ their zero distance.
 Use [normalized Stress](stress.md) when the size of the distance errors matters.
 Use [Spearman correlation](spearman-rho.md) for monotone association.
 
+## Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select one `pr` specification. To refine the
+quickstart projection with full-batch Adam, use the same
+[coordinate optimizer](stress.md#optimize-coordinates) as Stress.
+
+```py
+from zadu import ZADU
+
+runner = ZADU([{"id": "pr"}], original)
+embedding, history = runner.optimize(
+    init=projection, steps=200, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["pearson_r"]
+```
+
+`runner.loss(y)` accepts a float32 or float64 PyTorch tensor and returns
+**1 − r**. A correlation of −1 gives loss 2, zero gives 1 and +1 gives 0.
+The implementation centers the two pair vectors, normalizes each to unit
+length and computes half their squared Euclidean difference. This preserves
+small losses near perfect positive correlation. `history["loss"]` and
+`history["pearson_r"]` include the starting value and every updated value.
+The latter is recovered as one minus the loss.
+
+- A uniform rescaling preserves the score. It changes the gradient and can
+  change optimization speed. Consider rescaling the Adam learning rate with
+  the starting coordinates.
+- Constant distances in either space make the loss undefined. This can
+  happen with distinct points, for example at the vertices of a regular
+  simplex. Distinct rows at the same location remain in the computation.
+  Their projected norm uses a zero gradient at coincidence.
+- For nearly equal lengths the calculation recovers small differences on
+  the CPU using higher precision and retains the differentiable distance
+  changes. This path can be slow. Gradients can grow very large as distance
+  variation approaches zero. Use float64 for validation.
+- At perfect negative correlation the loss is maximal but its gradient can
+  vanish. Use a different starting layout if optimization stalls there.
+  Always check local measures if preserving nearby points matters.
+
 ## What does a perfect score allow?
 
 Take a triangle with vertices (0, 0), (3, 0), (3, 4) and project them

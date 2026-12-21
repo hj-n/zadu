@@ -294,3 +294,19 @@ def test_topographic_metric_rejects_unplanned_statistics_prefixes():
             k=2,
             topographic_product_statistics=statistics,
         )
+
+
+def test_full_rank_float64_tile_avoids_feature_gather_budget(monkeypatch):
+    from zadu.engine import planner
+
+    # Simulate the wide COIL-20 case with a small default work buffer.
+    # A single gathered row would exceed it. The actual cdist tile fits.
+    monkeypatch.setattr(planner, "DEFAULT_RESOURCE_WORK_BYTES", 8192)
+    x, y = _sample(n=32)
+    x = np.tile(x, (1, 10))
+    obj = ZADU([{"id": "topo", "params": {"k": None}}], x)
+    result = obj.measure(y)[0]
+    assert result == pytest.approx(_dense_reference(x, y, 31), abs=1e-13)
+    details = obj.last_run_info["resources"][-1]["details"]
+    assert details["working_bytes"] <= 8192
+    assert details["block_rows"] == 1

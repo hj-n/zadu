@@ -40,7 +40,8 @@ jobs:
           python -m pip install -e ".[dev]"
           ruff check .
           black --check src test scalability_eval benchmarks
-          python -m pytest --cov=zadu --cov=zaduvis --cov-fail-under=85
+          python -m pip install "torch>=2.6" --index-url https://download.pytorch.org/whl/cpu
+          sh verification/coverage.sh
           python -m build
           python -m twine check dist/*
 

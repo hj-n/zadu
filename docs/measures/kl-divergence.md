@@ -68,6 +68,17 @@ For close masses, ZADU sums q[(1+t) log(1+t) − t] over rows, with
 t = (p−q)/q. A series near zero preserves small positive divergences
 that can disappear in a sum of signed terms.
 
+### Can density KL miss a change in every nearest neighbor?
+
+Yes. Consider four points at (0, 0), (1, 0), (1, 2), (0, 2). Swap the
+positions of the second and third points. Every corner still has the
+same three distances 1, 2 and √5, so all four density shares remain 1/4
+at every positive bandwidth. Both density KL and TopoAE DTM are zero.
+
+Yet each point's nearest neighbor is now its former farthest neighbor.
+At k = 1 trustworthiness and continuity are both zero. Check neighborhood
+scores separately when the identities of nearby points matter.
+
 ## How density KL relates to DTM
 
 Let T be the TopoAE DTM score for the same n rows and the same σ.
@@ -114,6 +125,59 @@ Qᵢⱼ = wᵢⱼ / ∑ₖ≠ₗ wₖₗ
 
 At `scale="none"`, α is 1. In either neighborhood method a collapsed
 projection has uniform output probabilities.
+
+## Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select one density, SNE or fixed-scale t-SNE specification.
+The example starts from the [quickstart](../getting-started/quickstart.md)
+projection and refines a private copy of its coordinates.
+
+```py
+from zadu import ZADU, make_spec
+
+spec = make_spec("kl_div")  # Density KL with sigma=0.1
+# To optimize a neighborhood score, choose one of the following instead.
+# spec = make_spec("kl_div", method="sne", perplexity=30)
+# spec = make_spec("kl_div", method="tsne", perplexity=30, scale="none")
+runner = ZADU([spec], original)
+embedding, history = runner.optimize(
+    init=projection, steps=1000, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["kl_divergence"]
+```
+
+For a trainable float32 or float64 PyTorch tensor `y`, call
+`runner.loss(y).backward()` to propagate gradients through the embedding.
+The loss is the same KL in nats as the score. Both `history["loss"]` and
+`history["kl_divergence"]` include the initial value and every update.
+
+The input distribution is computed once. Each forward pass recomputes
+the projected distribution from the current coordinates.
+
+- Density KL includes each point in its own kernel sum. The gradient
+  accounts for changes in the diameter and in the total density. Where
+  multiple pairs attain the maximum, autograd splits the derivative
+  equally among them. This is a choice at a possible nonsmooth point.
+  Uniform rescaling preserves the loss. Both diameters must be positive.
+- SNE excludes the anchor and normalizes Gaussian weights within each row. The loss is
+  the **sum** of all conditional KL values. Divide the reported value by
+  `len(original)` for a per-point summary. Scaling this loss for training
+  also scales its gradient.
+- t-SNE excludes self-pairs and normalizes all Student weights together. A per-point
+  SNE average and the t-SNE score describe different distributions.
+  Use the same scoring method for every layout in a comparison.
+
+Scaling the coordinates changes both SNE and t-SNE. Collapsing all points
+gives a uniform Q and zero gradient for these two objectives. All three
+methods require a noncollapsed start for `optimize()`.
+
+The [coordinate optimizer](stress.md#optimize-coordinates) defaults to
+CPU float64 Adam without random jitter or early exaggeration. Only t-SNE
+with `scale="none"` supports [MPS optimization](index.md#training-devices).
+Other solvers can
+reach different layouts with the same objective. Pair storage grows
+quadratically with the sample count. Use float64 for numerical checks.
+For t-SNE, `scale="optimal"` remains available through `measure()` only.
 
 ## Which perplexities are possible?
 
@@ -218,6 +282,6 @@ for individual results.
 - [Moor et al., Topological Autoencoders, version 1](https://arxiv.org/pdf/1906.00722v1#page=7). Section 5.2, Definition 1, equations (10)–(11).
 - [Michael Moor, Max Horn, Bastian Rieck, Karsten Borgwardt (2020). Topological Autoencoders](https://proceedings.mlr.press/v119/moor20a.html). Section 5.1.3, p. 6.
 - [Moor et al., Topological Autoencoders, evaluation code](https://github.com/BorgwardtLab/topological-autoencoders/blob/db4069a62693320ff22de3373aed8b28543f50a0/src/evaluation/measures_optimized.py#L209-L236). Kernel and probability vectors.
-- [Hinton and Roweis (2002). Stochastic Neighbor Embedding](https://papers.nips.cc/paper_files/paper/2002/hash/6150ccc6069bea6b5716254057a194ef-Abstract.html). Section 2, equations (1)–(4).
+- [Hinton and Roweis (2002). Stochastic Neighbor Embedding](https://papers.nips.cc/paper_files/paper/2002/hash/6150ccc6069bea6b5716254057a194ef-Abstract.html). Section 2, equations (1)–(5).
 - [Van der Maaten and Hinton (2008). Visualizing Data using t-SNE](https://www.jmlr.org/papers/v9/vandermaaten08a.html). Sections 2–3.
 - [Smelser, Gunaratne, Miller and Kobourov (2026). How Scale Breaks “Normalized Stress” and KL Divergence](https://doi.org/10.1109/TVCG.2026.3657654). [Preprint v1, section IV-B](https://arxiv.org/pdf/2510.08660v1#page=7), scale-normalized KL. ZADU includes both limits and uses its own interval search.

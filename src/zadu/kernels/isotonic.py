@@ -28,7 +28,8 @@ def _scaled(value, factor, shift):
 
 
 @njit(cache=True)
-def _fit(keys, values, primary, shift, factor, weights, sums, errors):
+def _pool(keys, values, primary, shift, factor, weights, sums, errors):
+    """Return stack size and block count. An empty stack means an exact fit."""
     # When v is feasible, it is itself a zero-loss solution. Computing
     # rounded means can otherwise merge adjacent, distinct levels.
     blocks = 1
@@ -41,7 +42,7 @@ def _fit(keys, values, primary, shift, factor, weights, sums, errors):
         else:
             blocks += 1
     else:
-        return 0.0, blocks
+        return 0, blocks
 
     top = start = 0
     while start < keys.size:
@@ -70,21 +71,35 @@ def _fit(keys, values, primary, shift, factor, weights, sums, errors):
         top += 1
         start = stop
 
+    return top, top
+
+
+@njit(inline="always")
+def _level(values, start, stop, total, error, factor, shift):
+    level = (total + error) / (stop - start)
+    # For identical observations the fitted level is that exact value.
+    # Rounding the sum and then dividing can move it by one ulp.
+    if stop > start + 1 and values[start] == values[stop - 1]:
+        for j in range(start + 1, stop):
+            if values[j] != values[start]:
+                break
+        else:
+            level = _scaled(values[start], factor, shift)
+    return level
+
+
+@njit(cache=True)
+def _fit(keys, values, primary, shift, factor, weights, sums, errors):
+    top, blocks = _pool(keys, values, primary, shift, factor, weights, sums, errors)
+    if not top:
+        return 0.0, blocks
     # Read each observed length again. Subtracting pooled sums of squares
     # can erase a small residual or manufacture one for a perfect fit.
     start = 0
     energy = energy_err = loss = loss_err = peak = 0.0
     for block in range(top):
         stop = start + weights[block]
-        level = (sums[block] + errors[block]) / weights[block]
-        # For identical observations the fitted level is that exact value.
-        # Rounding the sum and then dividing can move it by one ulp.
-        if stop > start + 1 and values[start] == values[stop - 1]:
-            for j in range(start + 1, stop):
-                if values[j] != values[start]:
-                    break
-            else:
-                level = _scaled(values[start], factor, shift)
+        level = _level(values, start, stop, sums[block], errors[block], factor, shift)
         for i in range(start, stop):
             v = _scaled(values[i], factor, shift)
             energy, energy_err = _add(energy, v * v, energy_err)

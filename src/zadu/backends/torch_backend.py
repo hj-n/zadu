@@ -72,6 +72,8 @@ class TorchResourceProvider(NumpyResourceProvider):
             raise ValueError("PyTorch dtype must be 'float32' or 'float64'")
         if device not in {"auto", "cpu", "mps", "cuda"}:
             raise ValueError("PyTorch device must be 'auto', 'cpu', 'mps', or 'cuda'")
+        if device == "mps" and dtype != "float32":
+            raise ValueError("PyTorch MPS requires dtype='float32'")
         if device == "auto":
             if torch.backends.mps.is_available() and dtype == "float32":
                 device = "mps"
@@ -89,8 +91,6 @@ class TorchResourceProvider(NumpyResourceProvider):
                 "The requested PyTorch CUDA device is unavailable; choose "
                 "device='cpu' explicitly"
             )
-        if device == "mps" and dtype != "float32":
-            raise ValueError("PyTorch MPS requires dtype='float32'")
 
         self._torch = torch
         self.device = device

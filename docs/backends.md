@@ -4,6 +4,10 @@ ZADU uses NumPy/SciPy on the CPU by default. Install an optional backend and
 select it explicitly to run supported distance, neighbor, and rank calculations
 through MLX or PyTorch. Metric reductions may still run on the CPU.
 
+This page covers evaluation. For [training](guides/training.md),
+`loss()` follows the embedding tensor and `optimize()` takes its own
+[`device` argument](measures/index.md#training-devices).
+
 ## Select a backend
 
 Use `original` and `projection` from the [quickstart](getting-started/quickstart.md).

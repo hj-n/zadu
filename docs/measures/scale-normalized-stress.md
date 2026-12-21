@@ -36,6 +36,47 @@ Scale-Normalized Stress is zero. Moving only the last position to 3
 instead gives distance vectors (1, 2, 1) and (1, 3, 2). The best scale
 is 9/14 and the score is 1/√28, about 0.189.
 
+## Experimental PyTorch loss and refinement
+
+Install `zadu[torch]` and select a single `sn_stress` specification. To
+refine the coordinates from the quickstart, use the same optimizer as
+[Normalized Stress](stress.md#optimize-coordinates).
+
+```py
+from zadu import ZADU
+
+runner = ZADU([{"id": "sn_stress"}], original)
+embedding, history = runner.optimize(
+    init=projection, steps=200, lr=0.1, return_history=True
+)
+score = runner.measure(embedding)[0]["scale_normalized_stress"]
+```
+
+`history["loss"]` contains the squared scores. The square roots are in
+`history["scale_normalized_stress"]`. Both lists include the initial
+embedding at index 0 and the final embedding at index 200 in this example.
+The fitted multiplier is used only to compute the residual. The returned
+array contains the optimizer's coordinates at the last step.
+
+For a custom training loop, pass a full float32 or float64 tensor to
+`runner.loss(y)`. Every forward pass fits a single positive multiplier
+over all pairs. Autograd differentiates through both the numerator and
+denominator of this fit. The loss is the sum of squared residuals divided
+by the original distance energy. Computing the residual directly preserves
+small errors that can disappear when subtracting a squared cosine from one.
+
+- Multiplying all coordinates by a positive factor c preserves the loss and
+  divides the coordinate gradient by c. Adam takes steps in coordinate units.
+  When changing the starting scale, consider scaling the learning rate by
+  the same factor. The optimizer does not adjust it automatically.
+- A fully collapsed space makes the fit undefined and raises `ValueError`.
+  Distinct rows at the same location remain in the fit. A zero-length
+  projected pair uses the zero gradient of its norm. When its original
+  length is positive, the derivative at coincidence is undefined.
+- A full pass after caching the original lengths takes O(n²d) time and
+  working memory for n points in d projected dimensions. The full-batch
+  path cannot enforce a configured memory budget.
+
 ## Numerical evaluation
 
 ZADU 0.6.0 uses two passes in NumPy. The first fits one

@@ -114,6 +114,63 @@ matrices have only zeros after clearing the diagonals. ND is exactly
 zero, with no ties in either space. To measure overlap between the
 actual neighbor lists, see [LCMC](local-continuity-meta-criteria.md).
 
+## Optimizing a projection
+
+The optional PyTorch interface minimizes **squared soft ND**. Lower scores
+indicate closer agreement in the numbers of shared neighbors. To check
+whether the identities of the neighbors also agree, evaluate LCMC alongside
+exact ND.
+
+```py
+from zadu import ZADU, make_spec
+
+spec = make_spec("nd", k=10, graph_mode="directed")
+runner = ZADU([spec], original)
+projection, history = runner.optimize(
+    init="pca", steps=100, temperature=0.05, return_history=True
+)
+scores, overlap_scores = ZADU([spec, make_spec("lcmc", k=10)], original).measure(projection)
+```
+
+For a trainable float32 or float64 PyTorch coordinate tensor `y`, call
+`runner.loss(y, temperature=0.05).backward()`. Both methods take a
+positive temperature, defaulting to 0.05. Omit `label` and `objective`.
+Use `graph_mode="undirected"` for the union in both spaces.
+
+Apply the same soft top-k rule separately to the original and projected
+distances. In each row, exclude the anchor, divide distances by their root
+mean square to obtain z, and choose a threshold t so the weights sum to k.
+
+```text
+A[i,j] = sigmoid((t[i] − z[i,j]) / temperature), A[i,i] = 0
+B = A                                    (directed)
+B[i,j] = A[i,j] + A[j,i] − A[i,j] A[j,i] (undirected)
+S = B Bᵀ with the diagonal cleared
+D = (S_original − S_projected) / k
+loss = max(sum(max(D, 0)²), sum(min(D, 0)²))
+soft_neighbor_dissimilarity = sqrt(loss)
+```
+
+The sums include both triangles. At equal energies the derivative is the
+average of the two branches. The implementation differentiates the
+threshold and scale, and uses a zero norm derivative for coincident pairs.
+The full neighborhood k = n − 1 has zero loss and gradient. Otherwise a
+fully collapsed space lacks an RMS scale and raises an error.
+
+History includes `loss` and `soft_neighbor_dissimilarity` before training
+and after each step. The soft score depends on distance gaps in both
+spaces. Identical Euclidean inputs give zero. In the absence of cutoff
+ties in either space, the soft score approaches exact ND as temperature
+tends to zero. A cutoff tie receives equal soft weights, while `measure()`
+selects by index. The exact score can worsen even as the loss falls.
+Check it on the final projection and at intermediate steps when possible.
+
+First derivatives use CPU float64 or a supported [MPS kernel](index.md#training-devices).
+The CPU implementation caches the original shared matrix for the
+latest temperature. Dense products require O(n³) work per optimization step
+at fixed projection width and O(n²) memory. This cost applies to training.
+Exact evaluation continues to use binary graphs and sparse products.
+
 ## Verification
 
 The [Lean proofs and counterexample](https://github.com/hj-n/zadu/tree/12d99b7976baa5aaeb93aeda8ceb9c0bab106090/verification/lean/ND)

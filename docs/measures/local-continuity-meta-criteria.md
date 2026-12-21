@@ -71,6 +71,53 @@ at `k=1`. The first row has two equally close candidates in the projection.
 Swapping the last two rows in both arrays changes the global score from
 1/6 to −1/6 because the tie now selects a different neighbor.
 
+## Optimizing a projection
+
+The optional PyTorch interface maximizes a soft version of neighborhood
+overlap. There is one loss, so omit `objective`. A fixed k gives the same
+chance correction for every projection.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("lcmc", k=10)], original)
+projection, history = runner.optimize(
+    init="pca", temperature=0.05, steps=100, return_history=True
+)
+scores = runner.measure(projection)[0]
+```
+
+For a trainable float32 or float64 PyTorch coordinate tensor `y`, call
+`runner.loss(y, temperature=0.05).backward()`. Both methods use a positive
+temperature with default 0.05. Exclude the anchor and divide each row of
+projected distances by its root mean square to obtain *z*. For each row
+choose a threshold *t* so the sigmoid weights sum to k.
+
+```text
+a[j] = sigmoid((t − z[j]) / temperature)
+row loss = 1 − sum of a[j] over original neighbors / k
+soft LCMC = 1 − mean row loss − k / (n − 1)
+```
+
+The loss equals the mean fraction of weight assigned outside the original
+neighborhood. The derivative includes the moving threshold and the RMS
+scale. The history contains `loss` and `soft_lcmc` at initialization and
+after each step. Use `measure()` for exact index-ordered scores. Improving
+soft overlap can reduce exact overlap, and either can leave a few original
+neighbors very far apart.
+
+Original ties use the index policy. Equal projected distances receive
+equal weights. At a cutoff tie this can differ from exact evaluation even
+as temperature tends to zero. With distinct projected distances the limit
+recovers exact LCMC. A low temperature can saturate the gradients.
+
+When k = n − 1 the loss, score and gradient are zero. Otherwise a collapsed
+projection has no RMS scale. First derivatives use CPU float64 or a
+supported [MPS kernel](index.md#training-devices). The CPU path caches the
+original neighbor IDs and streams projected rows, using O(nk) target
+storage and O(n²) work per step at fixed embedding width and a bounded
+number of threshold iterations.
+
 ## Verification
 
 Lean proves the chance correction, bounds, maximum and invariances.

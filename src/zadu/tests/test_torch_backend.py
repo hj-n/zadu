@@ -232,11 +232,14 @@ def test_torch_mps_float32_pairwise_matches_scipy():
     np.testing.assert_allclose(built.value, expected, rtol=3e-5, atol=3e-6)
 
 
-def test_torch_rejects_unavailable_or_unsupported_devices():
+def test_torch_rejects_unavailable_or_unsupported_devices(monkeypatch):
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available():
         with pytest.raises(RuntimeError, match="CUDA device is unavailable"):
             torch_backend.TorchResourceProvider(device="cuda", dtype="float32")
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    with pytest.raises(RuntimeError, match="MPS device is unavailable"):
+        torch_backend.TorchResourceProvider(device="mps", dtype="float32")
     with pytest.raises(ValueError, match="MPS requires dtype='float32'"):
         torch_backend.TorchResourceProvider(device="mps", dtype="float64")
 

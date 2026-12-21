@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zadu"
-version = "0.6.0"
+version = "0.6.1"
 description = "A Python Toolkit for Evaluating the Reliability of Dimensionality Reduction Projections"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -65,6 +65,8 @@ dev = [
 ]
 benchmark = [
   "bayesian-optimization",
+  "pillow",
+  "psutil>=5.9",
   "pandas",
   "tqdm",
   "umap-learn",

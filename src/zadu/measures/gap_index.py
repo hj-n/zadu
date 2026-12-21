@@ -305,8 +305,8 @@ def _area_block(points, block, metric):
     return [_heron_squared(row) for row in rows], scale
 
 
-def _compute_areas(points, triangles, metric, work_bytes=None):
-    """Normalize before converting to float so extreme coordinate scales cancel."""
+def _area_squares(points, triangles, metric, work_bytes=None):
+    """Keep the per-block integer unit with each squared area."""
     if metric == "precomputed":
         budget = _AREA_WORK_BYTES if work_bytes is None else work_bytes
         size = max(1, budget // gap_row_bytes(2))
@@ -316,6 +316,15 @@ def _compute_areas(points, triangles, metric, work_bytes=None):
     for start in range(0, len(triangles), size):
         squares, scale = _area_block(points, triangles[start : start + size], metric)
         areas.extend((a, scale) for a in squares)
+    return areas
+
+
+def _compute_areas(points, triangles, metric, work_bytes=None):
+    """Normalize before converting to float so extreme coordinate scales cancel."""
+    return _area_shares(_area_squares(points, triangles, metric, work_bytes))
+
+
+def _area_shares(areas):
     # Align squared areas before taking roots so changing the block size
     # cannot change rounding. The metric-specific area factor cancels.
     unit = max(d for _, d in areas)
@@ -358,6 +367,17 @@ def compute(
     work_bytes = workspace.block_bytes(working_memory_bytes)
     triangles, embedded_areas = triangulate(emb_array)
     original_areas = _compute_areas(orig_array, triangles, metric, work_bytes)
+    score, deformations = _score(original_areas, embedded_areas, floor)
+    return GapIndexResult(
+        score=score,
+        triangles=triangles,
+        deformations=np.clip(deformations, -1.0, 1.0),
+        original_relative_areas=original_areas,
+        embedded_relative_areas=embedded_areas,
+    )
+
+
+def _score(original_areas, embedded_areas, floor):
     max_areas = np.maximum(original_areas, embedded_areas)
     denominator = np.maximum(max_areas, floor)
     deformations = np.divide(
@@ -368,13 +388,7 @@ def compute(
     )
     score = float(np.sum(np.abs(deformations) * max_areas) / np.sum(max_areas))
 
-    return GapIndexResult(
-        score=float(np.clip(score, 0.0, 1.0)),
-        triangles=triangles,
-        deformations=np.clip(deformations, -1.0, 1.0),
-        original_relative_areas=original_areas,
-        embedded_relative_areas=embedded_areas,
-    )
+    return float(np.clip(score, 0.0, 1.0)), deformations
 
 
 def gap_index(

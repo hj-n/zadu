@@ -63,6 +63,45 @@ decrease, the algorithm merges the blocks and recomputes their weighted
 mean. A final pass measures residuals directly. External sorting preserves
 the order across run boundaries and stores the block stack on disk.
 
+## Coordinate optimization (experimental)
+
+Install `zadu[torch]` and select a single `nm_stress` specification.
+The default is `ties="secondary"`. Use `ties="primary"` to allow
+different fitted lengths within an original tie.
+
+```py
+from zadu import ZADU, make_spec
+
+runner = ZADU([make_spec("nm_stress", ties="secondary")], original)
+embedding, history = runner.optimize(
+    init=projection, steps=1000, lr=0.1, return_history=True
+)
+print(history["non_metric_stress"][-1])
+```
+
+For a float32 or float64 PyTorch coordinate tensor `y`, `runner.loss(y)`
+returns **squared** Non-Metric Stress. In the example above,
+`history["loss"]` contains the squared objective and
+`history["non_metric_stress"]` contains its square root. Both lists
+include the initial value and the value after each update.
+
+The original distance order and ties stay fixed. Each forward pass
+refits the projected lengths, sorting them within original ties for
+primary treatment. If v is the vector of projected distances and h the
+current fit, the squared objective is L = ‖v − h‖² / ‖v‖². Its derivative
+with respect to v is 2(v − h − Lv) / ‖v‖². This first-order derivative
+includes the changing denominator. Higher derivatives are unsupported.
+
+Coincident projected points contribute zero derivative through their
+mutual distance. Their distances to other points can still contribute.
+Both spaces require a positive distance. An order-preserving start can
+already have loss zero even when metric Stress is positive.
+
+The fit runs on CPU and uses quadratic storage for the pair order and
+working arrays. Device tensors transfer distances and fitted levels on
+each call. Use an in-memory order without a memory budget for training.
+External sorting remains available for evaluation.
+
 ## Why the maximum is below one
 
 A constant fit at the mean projected distance is always allowed.
